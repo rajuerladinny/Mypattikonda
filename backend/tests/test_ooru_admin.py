@@ -1,5 +1,8 @@
 """Mana Ooru phase 3: admins add towns, check they are ready, publish them and see income per town."""
 
+import re
+from pathlib import Path
+
 from app import locations
 from app.models import Payment
 from app.services import local_today
@@ -45,6 +48,32 @@ def test_readiness_counts_the_towns_own_content(client, editor):
     assert rows["adoni"]["pin"]["ok"] is True  # Adoni's PIN and STD codes come from RBI's list (app/town_data.py)
     assert rows["hyderabad"]["pin"]["ok"] is True  # from the district website (app/town_hyderabad.py)
     assert rows["tuggali-town"]["pin"]["ok"] is False and rows["tuggali-town"]["places"]["have"] == 0  # just added
+
+
+def test_checklist_covers_the_work_done_in_the_code(client, editor):
+    """A town just added has a name and nothing else; the older towns have their introductions, logos and distances."""
+    client.post("/api/admin/locations", headers=editor, json=NEW)
+    rows = {r["slug"]: {c["key"]: c for c in r["readiness"]} for r in client.get("/api/admin/locations", headers=editor).json()}
+    new = rows["tuggali-town"]
+    assert {k for k, c in new.items() if c["must"] and not c["ok"]} == {"numbers", "places", "logo", "list", "intro", "photo"}
+    assert new["name"]["ok"] and not new["editors"]["must"] and new["popular"]["have"] == "none"
+    assert "planner" not in new and "area_pages" not in new  # asked of cities only
+    assert all(rows["guntakal"][k]["ok"] for k in ("logo", "list", "popular", "intro", "station", "roads"))
+    assert all(rows["hyderabad"][k]["ok"] for k in ("planner", "intro", "roads"))
+    assert not rows["hyderabad"]["numbers"]["ok"]  # nobody has called them yet
+    assert "station" not in rows["bengaluru"]  # its pages give the nearest metro station
+    assert new["intro"]["tab"] is None and new["photo"]["tab"] == "Photos & slides"
+
+
+def test_checklist_is_in_telugu_and_kannada_too(client, editor):
+    pages = Path(__file__).resolve().parents[2] / "frontend/src/pages/admin"
+    tabs = re.search(r"const TABS = \[(.*?)\]", (pages / "Admin.tsx").read_text(encoding="utf-8"), re.S)[1]
+    lines = [c for r in client.get("/api/admin/locations", headers=editor).json() for c in r["readiness"]]
+    assert {c["group"] for c in lines} == {"basics", "places", "language", "pages", "travel", "local"}
+    for file in ("adminLang.ts", "adminLang_kn.ts"):
+        words = (pages / file).read_text(encoding="utf-8")
+        assert [c["label_en"] for c in lines if f'"{c["label_en"]}":' not in words] == []
+    assert [c["tab"] for c in lines if c["tab"] and f'"{c["tab"]}"' not in tabs] == []
 
 
 def test_income_per_town(client, editor, db):

@@ -14,7 +14,7 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from .. import locations, page_facts, usage
+from .. import exam_timetables, locations, market_page, page_facts, usage
 from .. import services as svc
 from ..area_places import SEO_AREA, section_counts
 from ..weather import cache_key as weather_key
@@ -94,8 +94,9 @@ def sections(db: Session = Depends(get_db)):
         "sports": count(select(func.count()).select_from(Tournament).where(Tournament.status == "published",
                                                                           (Tournament.ends_on.is_(None)) | (Tournament.ends_on >= today - timedelta(days=30)))),
         "exams": count(select(func.count()).select_from(Notice).where(Notice.kind == "exam", Notice.status == "published",
-                                                                       Notice.starts_at >= now - timedelta(days=60))),
-        "prices": count(select(func.count()).select_from(MarketPrice).where(MarketPrice.price_date >= today - timedelta(days=7))),
+                                                                       Notice.starts_at >= now - timedelta(days=60))) + exam_timetables.listed(today),
+        "prices": count(select(func.count()).select_from(MarketPrice).where(
+            MarketPrice.market == market_page.shown(db), MarketPrice.price_date.between(today - timedelta(days=7), today))),
         "cricket": news.get("cricket", 0),
         "cinema": news.get("cinema", 0),
         "tech_news": news.get("tech", 0),
@@ -333,6 +334,9 @@ def today(db: Session = Depends(get_db)):
          "count": _data_requests(db), "tab": "Delete requests"},
         {"key": "board", "label_en": "Approve community board posts", "label_te": "బోర్డు పోస్టులు ఆమోదించండి",
          "count": c(select(func.count()).select_from(Classified).where(Classified.status == "draft", Classified.published_at.is_(None))), "tab": "Board"},
+        {"key": "photos", "label_en": "Approve photo contest photos", "label_te": "ఫోటో పోటీ ఫోటోలు ఆమోదించండి",
+         "count": c(select(func.count()).select_from(ContestEntry).where(ContestEntry.status == "pending", ContestEntry.week >= t - timedelta(days=t.weekday() + 7))),
+         "tab": "Photo contest"},
         {"key": "issues", "label_en": "Check local issues sent by residents", "label_te": "ప్రజలు తెలిపిన స్థానిక సమస్యలు పరిశీలించండి",
          "count": civic_waiting(db), "tab": "Local issues"},
         {"key": "timings", "label_en": "Call temples and clinics that sent their timings", "label_te": "సమయాలు పంపిన గుడులు, క్లినిక్‌లకు ఫోన్ చేయండి",

@@ -229,9 +229,41 @@ def send_event_eve(db: Session, now: datetime) -> int:
 
 # ---------- loop ----------
 
+def send_rentals(db: Session, now: datetime) -> int:
+    """One digest per opted-in area for the 24 hours ending at 6 pm IST."""
+    from sqlalchemy import func, select
+
+    from .models import Property, PushSubscription, Town
+    from .push import send_topic
+
+    if now.hour not in EVENING or locations.here().kind != "city":
+        return 0
+    end = now.replace(hour=18, minute=0, second=0, microsecond=0)
+    audience = select(PushSubscription.area_id).where(PushSubscription.topics.contains(["rentals"]))
+    rows = db.execute(select(Town.id, Town.name_en, func.count(Property.id)).join(Property, Property.town_id == Town.id)
+                      .where(Town.id.in_(audience), Town.kind == "area", Town.status == "published",
+                             Property.deal == "rent", Property.status == "published", Property.resolved_at.is_(None),
+                             Property.expires_on >= now.date(), Property.published_at >= end - timedelta(days=1),
+                             Property.published_at < end).group_by(Town.id, Town.name_en)).all()
+    sent = 0
+    for area, name, count in rows:
+        tag = f"rentals-{area}-{end.date()}"
+        if not claim(db, tag):
+            continue
+        title = {"en": "New rentals", "te": "కొత్త అద్దె ప్రకటనలు", "kn": "ಹೊಸ ಬಾಡಿಗೆ ಜಾಹೀರಾತುಗಳು"}
+        send_topic(db, "rentals", title, {"en": f"{name} · {count}"}, url="/rentals",
+                   area_id=area, tag=tag, ttl=12 * 3600)
+        sent += 1
+    return sent
+
+
 def run_town(db: Session, now: datetime | None = None) -> int:
+    from .contest_alerts import send_open
+    from .exam_timetables import send_eve
+
     now = now or svc.local_now()
-    n = send_tithi(db, now) + send_price_week(db, now) + send_event_eve(db, now) + send_week(db, now)
+    n = send_open(db, now) + send_tithi(db, now) + send_price_week(db, now) + send_event_eve(db, now) + send_eve(db, now) + send_week(db, now)
+    n += send_rentals(db, now)
     if now.hour in EVENING or now.hour in MORNING:
         n += send_weather(db, now, weather.get_forecast(db))
     return n
@@ -246,6 +278,13 @@ def run_all_towns() -> None:
                     log.info("automatic alerts sent for %s: %s", town.slug, n)
         except Exception:  # noqa: BLE001
             log.exception("automatic alerts failed for %s", town.slug)
+    try:
+        from .contest_alerts import remind
+
+        with locations.using(locations.default()), SessionLocal() as db:
+            remind(db, svc.local_now())
+    except Exception:  # noqa: BLE001
+        log.exception("photo reminder failed")
 
 
 async def loop(every_seconds: int = 900) -> None:

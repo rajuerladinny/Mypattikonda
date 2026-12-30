@@ -1,0 +1,648 @@
+{
+ "about": "Entries of a city's list that are one place, and look-alikes that are two. Read by scripts/same_place.py. 'same': {the entry dropped: the one kept, and the name to show}, seen and approved by the owner on 28 and 29 December 2026. 'apart': never made one.",
+ "same": {
+  "anantapur": {
+   "ovt-2f3781f2-2b60-4c9d-b3cb-": {
+    "keep": "osm-node-7812341222",
+    "name": "Gayatri Hospital",
+    "was": "Sri Gayathri Hospital"
+   },
+   "ovt-3fe2f52c-30b8-4ee7-9886-": {
+    "keep": "osm-node-7812518718",
+    "name": "Srinivasa Neuro and Multi Speciality Hospital",
+    "was": "Srinivasa Neuro and Multi Speciality Hospital"
+   },
+   "ovt-0e19243b-b7e7-41fd-b42d-": {
+    "keep": "osm-node-7812518726",
+    "name": "Chandra Super Speciality Hospital",
+    "was": "Chandra Super Specialty Hospital"
+   },
+   "ovt-ea11d1d0-6577-4355-a8d7-": {
+    "keep": "osm-node-7812518709",
+    "name": "Aditya Health Clinic",
+    "was": "Adithya Health Clinic"
+   },
+   "ovt-fa21d815-39fb-4d90-a582-": {
+    "keep": "osm-node-7812225299",
+    "name": "Anantapur Orthopaedic Centre",
+    "was": "Anantapur Orthopaedic Centre"
+   },
+   "ovt-40d4ada5-f18a-4f45-bb5b-": {
+    "keep": "osm-node-4278131890",
+    "name": "shivalayam",
+    "was": "Sivalayam"
+   }
+  },
+  "bengaluru": {
+   "ovt-251d05cb-5119-40b1-86a6-": {
+    "keep": "ovt-a907179e-a79d-42e4-9ff5-",
+    "name": "Popular Vehicles & Services Private Limited",
+    "was": "Popular Vehicles and Services Pvt. Ltd."
+   },
+   "ovt-0c05d2af-c32d-4f18-8e09-": {
+    "keep": "ovt-865f3beb-b1c4-4c61-ab90-",
+    "name": "Bhagatram Sweets",
+    "was": "Bhagathram Sweets"
+   },
+   "ovt-19fc782d-6221-440c-8fec-": {
+    "keep": "ovt-40df7156-4cba-46c7-8972-",
+    "name": "Sri Basavanna Swamy Temple",
+    "was": "Bassavanna Swamy Temple"
+   },
+   "ovt-1d54b99e-a0cf-47c3-aea3-": {
+    "keep": "ovt-8c9802cd-f40e-425a-adec-",
+    "name": "TONI&GUY Essensuals Indira Nagar",
+    "was": "Toni and Guy Essensuals Indiranagar"
+   },
+   "ovt-1a401d6b-dbd1-4e9d-9844-": {
+    "keep": "ovt-59a96359-ca6f-4eb3-88f2-",
+    "name": "ICICI Bank Bangalore Mathikere",
+    "was": "ICICI Bank Limited, Bangalore-Mattikere"
+   },
+   "ovt-de1ed5da-d3fe-4581-bce4-": {
+    "keep": "ovt-efe56840-726a-4f6e-8513-",
+    "name": "Mr Shawarma and Miss Grills",
+    "was": "MrShawarma&MissGrills"
+   },
+   "ovt-920a3e76-095b-4426-afb1-": {
+    "keep": "ovt-a42e7ee6-e55f-4725-8bd3-",
+    "name": "Daarva Gift Shops and Home Decor",
+    "was": "Daarva Gift Shops & Home Decor"
+   },
+   "ovt-e171cb1a-d013-49a1-bb65-": {
+    "keep": "ovt-8fe0cdba-ec72-43cb-8c73-",
+    "name": "Paradise Biryani",
+    "was": "Paradise Biriyani"
+   },
+   "ovt-6494d19d-2757-4ecf-8484-": {
+    "keep": "ovt-b1df4103-bfe7-4f81-a554-",
+    "name": "Don Bosco Institute of Management Studies and Computer Applications",
+    "was": "Don Bosco Institute of Management Studies & Computer Applications"
+   }
+  },
+  "hyderabad": {
+   "ovt-642dd3b4-fbf7-4c5f-a709-": {
+    "keep": "osm-node-6484754716",
+    "name": "Geetha Clinic and Maternity Home",
+    "was": "Geetha Clinic and Maternity Home"
+   },
+   "ovt-e32cbf2f-838c-4624-a23b-": {
+    "keep": "osm-node-6255329590",
+    "name": "Santosh Dabha",
+    "was": "Santosh Dabha"
+   },
+   "ovt-c00b8009-8494-478a-9c55-": {
+    "keep": "osm-node-6549162110",
+    "name": "Mankind Hospital",
+    "was": "Mankind Hospital"
+   },
+   "ovt-a9acaec1-2e34-44e5-89bd-": {
+    "keep": "osm-node-4415288809",
+    "name": "anjaneya swami temple",
+    "was": "Sri Anjaneyaswamy Temple"
+   },
+   "ovt-97bac40a-0318-4a02-bce3-": {
+    "keep": "osm-node-6485441362",
+    "name": "Nisha Hospital",
+    "was": "Nisa Hospital"
+   },
+   "ovt-e0486962-d324-4f48-97c5-": {
+    "keep": "osm-way-570226385",
+    "name": "Hotel Shree Venkateshwara",
+    "was": "Hotel Shree Venkateshwara"
+   },
+   "ovt-b7ba6e95-c9b5-4282-a4a6-": {
+    "keep": "osm-node-6209990588",
+    "name": "Indian Institute of Management and Commerce",
+    "was": "Indian Institute of Management and Commerce"
+   },
+   "ovt-9e3ffc67-1e9d-41dc-945a-": {
+    "keep": "osm-node-6505499664",
+    "name": "Midas ENT Head and Neck Super Speciality Hospital",
+    "was": "Midas ENT Head and Neck Super Specialty Hospital"
+   },
+   "ovt-aa3e2514-3104-492d-a936-": {
+    "keep": "osm-way-238174415",
+    "name": "Sangameshwara Temple",
+    "was": "Sangameswara Temple"
+   },
+   "ovt-df003c58-e4ba-4764-a15e-": {
+    "keep": "osm-way-356535887",
+    "name": "Nirmala Maternity Orthopaedic and General Hospital",
+    "was": "Nirmala Maternity Orthopaedic and General Hospital"
+   },
+   "ovt-083d57aa-726b-414b-8295-": {
+    "keep": "osm-node-6494447237",
+    "name": "Ramanthapur Hospital",
+    "was": "Ramanthapur Hospital"
+   },
+   "ovt-d59b5d0b-f06e-49e1-9c9a-": {
+    "keep": "osm-way-307089927",
+    "name": "Katriya Hotel and Towers",
+    "was": "Katriya Hotel and Towers"
+   },
+   "ovt-728df8c7-4a4c-4461-b6b3-": {
+    "keep": "osm-node-7244487792",
+    "name": "Santosh Nagar Colony Park",
+    "was": "Santosh Nagar Colony Park"
+   },
+   "ovt-7390ba05-2f9f-4ebb-bd4b-": {
+    "keep": "osm-node-6549328982",
+    "name": "SRI SIDDESHWARA HOSPITAL",
+    "was": "Sri Sideshwara Hospital"
+   },
+   "ovt-b1d4a04e-6e92-4d52-a6cc-": {
+    "keep": "osm-way-357444200",
+    "name": "ITMR Speciality Diagnostics",
+    "was": "ITMR Specialty Diagnostics"
+   },
+   "ovt-8ecb8a50-6608-480c-83a2-": {
+    "keep": "osm-way-645161472",
+    "name": "Sri Sri Sri Kalyana Venkateshwara Swamy Temple",
+    "was": "Sri Sri Sri Kalyana Venkateshwara Swamy Temple"
+   },
+   "ovt-c5ef8bab-869c-4f4b-9ff0-": {
+    "keep": "osm-node-6029100806",
+    "name": "Gundamma Gari Ruchulu",
+    "was": "Gundamma Gari Ruchulu"
+   },
+   "ovt-a46be198-443d-4636-9caf-": {
+    "keep": "osm-node-6089840786",
+    "name": "Terrassen Cafe",
+    "was": "Terrassen Cafe"
+   },
+   "ovt-9c2488c5-91a6-4ddd-9b51-": {
+    "keep": "osm-way-274796766",
+    "name": "Yatri Nivas",
+    "was": "Yatri Nivas"
+   },
+   "ovt-b8e39f94-d3d3-4e60-90cc-": {
+    "keep": "osm-node-11690890444",
+    "name": "viyyala vari vindu",
+    "was": "Viyyala Vaari Vindhu"
+   },
+   "ovt-d97691c9-8c8f-4f49-b6b6-": {
+    "keep": "osm-way-1430785676",
+    "name": "Pulse Clinics and Diagnostics",
+    "was": "Pulse Clinics & Diagnostics"
+   },
+   "ovt-2ec2d506-57c7-43e7-96d7-": {
+    "keep": "osm-node-2431975001",
+    "name": "Venkateshwara Swamy Temple",
+    "was": "Sri Venkateswara Swamy Temple"
+   },
+   "ovt-787bc779-5d3b-4c18-bb4c-": {
+    "keep": "osm-way-356234494",
+    "name": "Apollo Cradle Hospital",
+    "was": "Apollo Cradle Hospital"
+   },
+   "ovt-8b7517eb-3713-486d-a93d-": {
+    "keep": "ovt-77d924a2-6d0b-4245-890f-",
+    "name": "Aakaara Salon",
+    "was": "Aakaara Salon"
+   },
+   "ovt-219f06d5-43a2-4c9c-90f2-": {
+    "keep": "osm-node-8110991126",
+    "name": "Suprabhat Tiffins",
+    "was": "Suprabhat Tiffins"
+   },
+   "ovt-1e21bbcf-3048-4f34-b2f0-": {
+    "keep": "osm-node-1435322437",
+    "name": "Zilla Parishad Girls high School",
+    "was": "Zila Parishad Girls High School"
+   },
+   "ovt-930411bf-760f-4393-a23e-": {
+    "keep": "osm-node-10732482012",
+    "name": "Zeeshan Cafe",
+    "was": "Zeeshan Cafe"
+   },
+   "ovt-ea941f77-e781-40f0-9e8c-": {
+    "keep": "osm-node-1866946858",
+    "name": "Baskin Robbins",
+    "was": "Baskin Robbins"
+   },
+   "ovt-7a2ac327-50e9-40cb-86d9-": {
+    "keep": "osm-node-8909248549",
+    "name": "St. Alphonsa High School",
+    "was": "St. Alphonsa High School"
+   },
+   "ovt-3aa9386a-e9f0-491e-adfe-": {
+    "keep": "osm-node-6548796448",
+    "name": "Kruti Hospital Advanced Eye and Dental Care",
+    "was": "Kruti Hospital Advanced Eye and Dental Care"
+   },
+   "ovt-5dada1aa-597f-4d34-b7dc-": {
+    "keep": "osm-node-4791200980",
+    "name": "Shivalayam",
+    "was": "Sivalayam"
+   },
+   "ovt-4e213fac-7d77-4550-92ad-": {
+    "keep": "osm-way-670634159",
+    "name": "vijaya ganapathi devalayam",
+    "was": "Sri Vijaya Ganapati Devalayam"
+   },
+   "ovt-626b9307-7562-46b6-9017-": {
+    "keep": "osm-node-1003619111",
+    "name": "Taruni Super Market",
+    "was": "Tharuni Supermarket"
+   },
+   "ovt-2faffdf5-c358-455e-baf9-": {
+    "keep": "osm-node-2875118608",
+    "name": "Maharaja Chat",
+    "was": "Maharaja Chaat"
+   },
+   "ovt-99a076af-6285-4f8d-b382-": {
+    "keep": "osm-way-232956263",
+    "name": "Sreyas Institute of Engineering and Technology",
+    "was": "Sreyas Institute of Engineering and Technology"
+   },
+   "ovt-1005149e-ef8d-42a0-9ae4-": {
+    "keep": "osm-way-165302486",
+    "name": "Ayyappa Society Park",
+    "was": "Ayyapa Society Park"
+   },
+   "ovt-040f1cef-dfcc-4472-bbca-": {
+    "keep": "osm-node-7248877412",
+    "name": "Pakwaan Grand",
+    "was": "Pakwaan Grand"
+   },
+   "osm-node-11937362043": {
+    "keep": "osm-node-6656722776",
+    "name": "SubCentre, Bhagath Singh Nagar (Urban)",
+    "was": "SubCentre, Bhagathsing Nagar (Urban)"
+   },
+   "ovt-cede4365-fb30-414d-b5d7-": {
+    "keep": "osm-node-8386812942",
+    "name": "yellamma temple",
+    "was": "Yellama Temple"
+   },
+   "ovt-3cb97589-c2e3-4f31-8efb-": {
+    "keep": "osm-way-776658792",
+    "name": "Lords Institute of Engineering and Technology",
+    "was": "Lords Institute of Engineering and Technology"
+   },
+   "ovt-30846634-f445-44d5-ba3e-": {
+    "keep": "osm-node-6505550308",
+    "name": "Prashamsha Hospital",
+    "was": "Prashamsa Hospital"
+   },
+   "ovt-61562f4e-0666-463f-ab43-": {
+    "keep": "osm-node-6482100116",
+    "name": "New Lifeline Multi Speciality Hospital",
+    "was": "New Lifeline Multi Speciality Hospital"
+   },
+   "ovt-548eafe3-464b-4d4b-8581-": {
+    "keep": "osm-node-13020731415",
+    "name": "Reborn Skin and Hair Clinic",
+    "was": "Reborn Skin & Hair Clinic"
+   },
+   "ovt-d4282f64-4eba-47e7-a125-": {
+    "keep": "osm-node-3384194299",
+    "name": "Ghousiya Cafe",
+    "was": "Ghousiya Cafe"
+   },
+   "ovt-c1b91b43-1e0d-4d57-8f9f-": {
+    "keep": "osm-node-3390967828",
+    "name": "Carewell Diabetes and General Hospital",
+    "was": "Carewell Diabetes & General Hospital"
+   },
+   "ovt-8d4fa359-4761-466a-94ee-": {
+    "keep": "osm-node-9903794536",
+    "name": "Tirumala Bakery",
+    "was": "Sri Thirumala Bakery"
+   },
+   "ovt-0b0e9cb9-dd41-42a4-b814-": {
+    "keep": "osm-node-6811749001",
+    "name": "Madhusudhan Hospital",
+    "was": "Madhusudan Hospital"
+   },
+   "ovt-2a706c86-e507-4838-9a06-": {
+    "keep": "osm-node-7123832163",
+    "name": "Marriott Executive Apartments",
+    "was": "Marriott Executive Apartments"
+   },
+   "ovt-06cfde3b-6aea-469a-934d-": {
+    "keep": "osm-node-7114070085",
+    "name": "Shivalayam",
+    "was": "Sivalayam"
+   },
+   "ovt-502bdb1d-35dc-4e22-bc3d-": {
+    "keep": "ovt-12369791-613e-4b67-a4f6-",
+    "name": "Venkateshwara Swamy Temple",
+    "was": "Venkateshwara Swamy Temple"
+   },
+   "ovt-a820d6c8-f06c-4e88-87fc-": {
+    "keep": "osm-node-6549196760",
+    "name": "Amrita ENT Head and Neck Hospital",
+    "was": "Amrita ENT Head and Neck Hospital"
+   },
+   "ovt-a6c29845-ad84-4ff0-955a-": {
+    "keep": "osm-way-574673965",
+    "name": "Sarath City Capital Mall",
+    "was": "Sarath City Capital Mall"
+   },
+   "ovt-30ca58b9-6508-45c5-9f87-": {
+    "keep": "osm-way-355959264",
+    "name": "Shivalayam",
+    "was": "Shivalayam"
+   },
+   "ovt-4856760c-c7e9-40dd-a911-": {
+    "keep": "osm-way-840882469",
+    "name": "Blue Sky Restaurant and Bar",
+    "was": "Blue Sky Restaurant and Bar"
+   },
+   "ovt-e97e5203-211d-43f4-a16d-": {
+    "keep": "osm-way-872822648",
+    "name": "Pragathi Park",
+    "was": "Pragathi Park"
+   },
+   "ovt-1c4b54e7-cf46-46ca-9385-": {
+    "keep": "osm-node-7863571045",
+    "name": "Suraksha Vaccination Centre",
+    "was": "Suraksha Vacination Centre"
+   },
+   "ovt-c47ac6bc-ca4e-4c10-9d44-": {
+    "keep": "osm-way-1015411589",
+    "name": "Patel and Co",
+    "was": "Patel and Co"
+   },
+   "ovt-1ac8e5b0-66a0-4fcf-bf05-": {
+    "keep": "osm-node-6487886439",
+    "name": "Mirra Multispeciality Hospital",
+    "was": "Mirra Multispeciality Hospital"
+   },
+   "ovt-f2511a75-ade5-4876-8f65-": {
+    "keep": "osm-way-158331247",
+    "name": "Deepthisree Community Park",
+    "was": "Deepthisree Community Park"
+   },
+   "ovt-078e7ce0-e8fc-41cc-ac91-": {
+    "keep": "osm-node-8763260113",
+    "name": "Sri Swastik Multispeciality Hospital",
+    "was": "Sri Swastik Multispecialty Hospital"
+   },
+   "ovt-f255c414-9e47-4b90-ba49-": {
+    "keep": "osm-way-339752519",
+    "name": "Seetha Rama Anjaneya Temple",
+    "was": "Seetha Rama Anjaneya Temple"
+   },
+   "ovt-7898dd43-3fd8-4a31-b35c-": {
+    "keep": "ovt-a9f68cd8-ee8f-40db-90c8-",
+    "name": "Interio by Godrej - Furniture and Mattress Store in Sangareddy Dist, Hyderabad",
+    "was": "Interio by Godrej - Furniture & Mattress Store in Sangareddy Dist, Hyderabad"
+   }
+  },
+  "kurnool": {
+   "ovt-6050c202-8604-4a4f-90c1-": {
+    "keep": "osm-way-617365837",
+    "name": "Jyothi Mall",
+    "was": "Jyoti Mall"
+   },
+   "ovt-d102a448-43a3-45dd-a71d-": {
+    "keep": "osm-node-7813312564",
+    "name": "Lakki Reddy Dental Super Speciality Hospital",
+    "was": "Lakki Reddy Dental Super Specialty Hospital"
+   },
+   "osm-node-11990032035": {
+    "keep": "osm-node-6935539038",
+    "name": "Venkateswara Swamy Temple",
+    "was": "Venkateshwara swami temple"
+   },
+   "ovt-e91827a9-22d2-4137-8681-": {
+    "keep": "osm-way-740780066",
+    "name": "Rajiv Gandhi Park",
+    "was": "Rajeev Gandhi Park"
+   },
+   "ovt-95b2466b-8b7c-44ab-97b7-": {
+    "keep": "osm-way-749118987",
+    "name": "G Pullaiah College of Engineering and Technology",
+    "was": "G.Pullaiah College Of Engineering & Technology"
+   },
+   "ovt-b412afe5-710f-487a-8729-": {
+    "keep": "osm-way-613194228",
+    "name": "Sri Roopala Sangameshwara Swamy Temple",
+    "was": "Sri Roopala Sangameshwara Swamy Temple"
+   }
+  },
+  "vijayawada": {
+   "osm-node-12597583482": {
+    "keep": "osm-node-12422552968",
+    "name": "Mamata Restaurant",
+    "was": "mamata restaurent"
+   },
+   "osm-node-12991880239": {
+    "keep": "ovt-4fa57eb7-5be3-4ba5-8c72-",
+    "name": "kanaka durga temple",
+    "was": "Kanakadhurga Temple"
+   },
+   "ovt-37de152c-794b-4f3f-a8da-": {
+    "keep": "osm-node-6758639063",
+    "name": "Raavella Eye Hospital",
+    "was": "Ravella Eye Hospital"
+   },
+   "osm-node-13013158543": {
+    "keep": "ovt-0c7eab0d-34b0-4cef-a95d-",
+    "name": "Purna Heart Institute",
+    "was": "Purma Heart Institute"
+   },
+   "ovt-c4f5829d-e268-4bd9-a7fc-": {
+    "keep": "osm-node-12852900663",
+    "name": "Radhika Children's Hospital",
+    "was": "Radhika Children's Hospital"
+   },
+   "ovt-659303be-fde8-436e-8abd-": {
+    "keep": "osm-node-7799862505",
+    "name": "Blossoms Mother and Child Hospital",
+    "was": "Blossoms Mother and Child Hospital"
+   },
+   "ovt-d267f3c1-908c-4418-992a-": {
+    "keep": "osm-way-343137310",
+    "name": "Parvathaneni Brahmayya Siddhartha College of Arts and Science",
+    "was": "Parvathaneni Brahmayya Siddhartha College of Arts and Science"
+   },
+   "ovt-4727c87f-69ea-4542-970b-": {
+    "keep": "osm-way-1544751982",
+    "name": "Pattana Vaidyashala",
+    "was": "Pattana Vaidyasala"
+   },
+   "ovt-712dc324-66cc-4822-bb7c-": {
+    "keep": "osm-node-13137410531",
+    "name": "Dargha Hazrat Galib Shaheed Rahmatullah ALei and Masjid E Galib Shaheed",
+    "was": "Dargha Hazrat Galib Shaheed Rahmatullah ALei and Masjid E Galib Shaheed"
+   },
+   "ovt-e965ea1f-5a4e-465a-a2f4-": {
+    "keep": "osm-node-12873774916",
+    "name": "City Central Restaurant And Bar",
+    "was": "City Central Restaurant And Bar"
+   },
+   "ovt-8ad7aff7-adf8-44b3-8cd0-": {
+    "keep": "osm-node-12870980484",
+    "name": "Paradise Biryani",
+    "was": "Paradise Biryani"
+   },
+   "ovt-8f08713b-b917-412f-bb4e-": {
+    "keep": "osm-node-12870983909",
+    "name": "Shakes and Burgers",
+    "was": "Shakes and Burgers"
+   },
+   "ovt-93263f46-782e-4db4-98c9-": {
+    "keep": "osm-node-12864001239",
+    "name": "Santhi Endocrine and Diabetes Hospital",
+    "was": "Santhi Endocrine and Diabetes Hospital"
+   },
+   "ovt-c98cf6a9-74fe-4607-bf63-": {
+    "keep": "osm-way-415727546",
+    "name": "Hotel Marg Krishnayya",
+    "was": "Hotel Marg Krishnaaya"
+   },
+   "osm-node-12997305395": {
+    "keep": "ovt-6c63ff62-5bb0-4879-ad8d-",
+    "name": "Kodi Kura Pappucharu",
+    "was": "Kodi kura papu charu"
+   },
+   "ovt-5dfe7239-7020-42ad-b052-": {
+    "keep": "osm-node-7799862492",
+    "name": "Roopa Orthopaedic and Joint Replacement Hospital",
+    "was": "Roopa Orthopaedic and Joint Replacement Hospital"
+   },
+   "ovt-8270faed-3b99-4dc7-88d4-": {
+    "keep": "osm-way-403044192",
+    "name": "Kura Karam",
+    "was": "Kura Kaaram"
+   },
+   "osm-node-5360221528": {
+    "keep": "osm-node-5360217491",
+    "name": "Chukamma Tiffin centre",
+    "was": "Chukama Tiffin Centre"
+   },
+   "osm-node-5640989739": {
+    "keep": "osm-node-5640986424",
+    "name": "Chaitanya godavari grameena bank",
+    "was": "Chaitanya Godavari Gramina Bank"
+   },
+   "osm-node-5640999331": {
+    "keep": "osm-node-5640986424",
+    "name": "Chaitanya godavari grameena bank",
+    "was": "Chaithanya Godavari Grameena Bank"
+   },
+   "osm-node-12991240899": {
+    "keep": "osm-node-12992057843",
+    "name": "Tatineni dentist care",
+    "was": "tatineni denti care"
+   },
+   "osm-node-12993653469": {
+    "keep": "osm-node-12993657060",
+    "name": "Podharillu",
+    "was": "Podarillu"
+   },
+   "osm-node-12993650962": {
+    "keep": "osm-node-12993656947",
+    "name": "Apollo Pharmacy",
+    "was": "Appollo Pharmacy"
+   },
+   "ovt-8bd6a930-deea-4f4d-a310-": {
+    "keep": "osm-node-1725187814",
+    "name": "New Misra Dhaba Hotel",
+    "was": "New Mishra Dhabha Hotel"
+   },
+   "ovt-8a381949-e25d-4e14-9755-": {
+    "keep": "osm-way-1269267932",
+    "name": "Dhanekula Institute of Engineering and Technology",
+    "was": "Dhanekula Institute of Engineering and Technology"
+   }
+  },
+  "visakhapatnam": {
+   "ovt-42cbe3db-e06e-4e36-b16d-": {
+    "keep": "osm-way-133957766",
+    "name": "Shri Venkateshwara Theatre",
+    "was": "Sri Venkateswara Theatre"
+   },
+   "ovt-3ae948d7-1015-47a4-8016-": {
+    "keep": "osm-node-13429829526",
+    "name": "Alkapuri Family Restaurant",
+    "was": "Alkapuri Family Restaurant"
+   },
+   "ovt-0aff1e34-a218-4c72-90c8-": {
+    "keep": "osm-way-133959014",
+    "name": "Prism Degree & P.G. College",
+    "was": "Prism Degree & P.G. College"
+   },
+   "ovt-6f6cdc05-ff52-49f7-9330-": {
+    "keep": "osm-way-1344514585",
+    "name": "Lourdhu Matha Church",
+    "was": "Lourdu Matha Church"
+   },
+   "ovt-95baf3d0-d624-4b94-9b18-": {
+    "keep": "osm-way-1409651593",
+    "name": "Vardhaman Marbles",
+    "was": "Vardhamaan Marbles"
+   },
+   "ovt-37326fd9-1a98-45d9-b933-": {
+    "keep": "osm-node-8768062261",
+    "name": "GJ Hospitals And Trauma Centre",
+    "was": "GJ Hospitals Trauma Centre"
+   },
+   "ovt-485a4fc1-ca8b-4a18-ae20-": {
+    "keep": "osm-way-512024387",
+    "name": "Shanthi Nagar Park",
+    "was": "Shanti Nagar Park"
+   },
+   "ovt-3804cd79-bcb7-4d37-88d1-": {
+    "keep": "osm-node-6789830343",
+    "name": "Sai Satya Hospital",
+    "was": "Sai Sathya Hospital"
+   },
+   "ovt-190d7c34-c35d-466a-be99-": {
+    "keep": "osm-node-3276177568",
+    "name": "Venkateshwara swamy Temple",
+    "was": "Sri Venkateswara Swamy Temple"
+   },
+   "ovt-27f9bcf4-7c2c-415c-8cde-": {
+    "keep": "osm-node-12203546604",
+    "name": "Mitra Super Market",
+    "was": "Mitra Super Market"
+   },
+   "ovt-ab6ad394-8bd8-4f6e-8f53-": {
+    "keep": "osm-way-976874623",
+    "name": "Venkateshwara Swamy Temple",
+    "was": "Sri Venkateswara Swami Temple"
+   },
+   "ovt-4b6b7524-fdf2-40a3-af02-": {
+    "keep": "osm-way-1528794492",
+    "name": "Sri Sri Sri Trishakthi Devalayam",
+    "was": "Sri Sri Sri Thrisakthi Devalayam"
+   },
+   "ovt-2620bb89-f5d5-4af4-94f7-": {
+    "keep": "osm-node-11609359617",
+    "name": "Sri Ambica Sweets and Bakery",
+    "was": "Sri Ambica Sweets and Bakery"
+   }
+  },
+  "pattikonda": {
+   "ovt-477f3376-1924-4123-a8e4-": {
+    "keep": "osm-way-768423584",
+    "name": "St. Joseph's English Medium High School",
+    "was": "St. Joseph's E.M High School"
+   },
+   "ovt-f1f370e9-d4dd-43ae-ae2b-": {
+    "keep": "osm-way-768423584",
+    "name": "St. Joseph's English Medium High School",
+    "was": "St. Joseph's English Medium High School"
+   }
+  }
+ },
+ "apart": {
+  "vijayawada": [
+   {
+    "ids": [
+     "osm-node-6768580043",
+     "ovt-bffb5c58-c7f3-40eb-8b76-"
+    ],
+    "names": [
+     "Giridhar Ent Hospital",
+     "Giridhar hospital"
+    ]
+   }
+  ]
+ }
+}

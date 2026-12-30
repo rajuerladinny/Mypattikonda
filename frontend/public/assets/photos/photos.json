@@ -1296,6 +1296,249 @@
           "file": "_sized/vijayawada/kanaka-durga-1280.webp"
         }
       ]
+    },
+    {
+      "file": "anantapur/clock-tower.jpg",
+      "town": "anantapur",
+      "place": "anantapur-clock-tower",
+      "kind": "landmark",
+      "alt": "The white Clock Tower of Anantapur above a busy junction, under a clear blue sky",
+      "caption": "Clock Tower, Anantapur (September 2012)",
+      "credit": "Chittichanu / Wikimedia Commons (CC BY-SA 3.0, cropped)",
+      "permission": "Free licence: CC BY-SA 3.0, via Wikimedia Commons. Credit the photographer and licence wherever shown.",
+      "taken": null,
+      "focal": [
+        1.0,
+        0.3
+      ],
+      "source_url": "https://commons.wikimedia.org/wiki/File:ANANTAPUR_TOWER_CLOCK.jpg",
+      "order": 1,
+      "slide": {
+        "title_en": "Anantapur Clock Tower",
+        "title_te": "అనంతపురం క్లాక్ టవర్",
+        "action_label": "View place",
+        "order": 1
+      },
+      "width": 803,
+      "height": 412,
+      "variants": [
+        {
+          "width": 480,
+          "height": 246,
+          "file": "_sized/anantapur/clock-tower-480.webp"
+        },
+        {
+          "width": 803,
+          "height": 412,
+          "file": "_sized/anantapur/clock-tower-803.webp"
+        }
+      ]
+    },
+    {
+      "file": "visakhapatnam/dolphins-nose-lighthouse.jpg",
+      "town": "visakhapatnam",
+      "place": "dolphins-nose",
+      "kind": "landmark",
+      "alt": "The lighthouse at Dolphin's Nose, with a black and white tower and a red top, and the sea behind",
+      "caption": "Lighthouse at Dolphin's Nose, Visakhapatnam (before 2012)",
+      "credit": "Utpal Basu / Wikimedia Commons (CC BY-SA 3.0, cropped)",
+      "permission": "Free licence: CC BY-SA 3.0, via Wikimedia Commons. Credit the photographer and licence wherever shown.",
+      "taken": null,
+      "focal": [
+        0.6,
+        0.35
+      ],
+      "source_url": "https://commons.wikimedia.org/wiki/File:Dolphin%27s_Nose_Lighthouse_-_panoramio.jpg",
+      "order": 1,
+      "slide": {
+        "title_en": "Dolphin's Nose Lighthouse",
+        "title_te": "డాల్ఫిన్స్ నోస్ లైట్ హౌస్",
+        "action_label": "View place",
+        "order": 1
+      },
+      "width": 1280,
+      "height": 604,
+      "variants": [
+        {
+          "width": 480,
+          "height": 226,
+          "file": "_sized/visakhapatnam/dolphins-nose-lighthouse-480.webp"
+        },
+        {
+          "width": 960,
+          "height": 453,
+          "file": "_sized/visakhapatnam/dolphins-nose-lighthouse-960.webp"
+        },
+        {
+          "width": 1280,
+          "height": 604,
+          "file": "_sized/visakhapatnam/dolphins-nose-lighthouse-1280.webp"
+        }
+      ]
+    },
+    {
+      "file": "gurugram/cyber-hub.jpg",
+      "town": "gurugram",
+      "place": "cyber-hub",
+      "kind": "landmark",
+      "alt": "Cyber Hub at night, with visitors on the plaza",
+      "caption": "Cyber Hub in the evening",
+      "credit": "Slyronit / Wikimedia Commons (CC BY-SA 4.0)",
+      "permission": "Free licence: CC BY-SA 4.0, via Wikimedia Commons. Credit the photographer and licence wherever shown.",
+      "taken": null,
+      "focal": [
+        0.5,
+        0.5
+      ],
+      "source_url": "https://commons.wikimedia.org/wiki/File:DLF_Cyber_Hub,_Gurgaon.jpg",
+      "order": 1,
+      "slide": {
+        "title_en": "Cyber Hub",
+        "title_te": null,
+        "action_label": "View place",
+        "order": 2
+      },
+      "width": 1600,
+      "height": 1110,
+      "variants": [
+        {
+          "width": 480,
+          "height": 333,
+          "file": "_sized/gurugram/cyber-hub-480.webp"
+        },
+        {
+          "width": 960,
+          "height": 666,
+          "file": "_sized/gurugram/cyber-hub-960.webp"
+        },
+        {
+          "width": 1600,
+          "height": 1110,
+          "file": "_sized/gurugram/cyber-hub-1600.webp"
+        }
+      ]
+    },
+    {
+      "file": "gurugram/cyber-city-metro.jpg",
+      "town": "gurugram",
+      "place": "cyber-hub",
+      "kind": "landmark",
+      "alt": "Metro line beside the office towers of DLF Cyber City at sunset",
+      "caption": "The metro at DLF Cyber City",
+      "credit": "Slyronit / Wikimedia Commons (CC BY-SA 4.0)",
+      "permission": "Free licence: CC BY-SA 4.0, via Wikimedia Commons. Credit the photographer and licence wherever shown.",
+      "taken": "2015",
+      "focal": [
+        0.35,
+        0.6
+      ],
+      "source_url": "https://commons.wikimedia.org/wiki/File:DLF_Cyber_City_with_Rapid_Metro,_Gurgaon.jpg",
+      "order": 2,
+      "slide": {
+        "title_en": "The metro at Cyber City",
+        "title_te": null,
+        "action_label": "View place",
+        "order": 1
+      },
+      "width": 1600,
+      "height": 1200,
+      "variants": [
+        {
+          "width": 480,
+          "height": 360,
+          "file": "_sized/gurugram/cyber-city-metro-480.webp"
+        },
+        {
+          "width": 960,
+          "height": 720,
+          "file": "_sized/gurugram/cyber-city-metro-960.webp"
+        },
+        {
+          "width": 1600,
+          "height": 1200,
+          "file": "_sized/gurugram/cyber-city-metro-1600.webp"
+        }
+      ]
+    },
+    {
+      "file": "gurugram/sultanpur-lake.jpg",
+      "town": "gurugram",
+      "place": "sultanpur-national-park",
+      "kind": "landmark",
+      "alt": "A bare tree standing in the lake at Sultanpur on a foggy morning",
+      "caption": "The lake at Sultanpur on a foggy morning",
+      "credit": "Slyronit / Wikimedia Commons (CC BY-SA 4.0)",
+      "permission": "Free licence: CC BY-SA 4.0, via Wikimedia Commons. Credit the photographer and licence wherever shown.",
+      "taken": "2015",
+      "focal": [
+        0.5,
+        0.5
+      ],
+      "source_url": "https://commons.wikimedia.org/wiki/File:Sultanpur_National_Park_on_a_foggy_morning.jpg",
+      "order": 1,
+      "slide": {
+        "title_en": "Sultanpur bird sanctuary",
+        "title_te": null,
+        "action_label": "View place",
+        "order": 3
+      },
+      "width": 1600,
+      "height": 1067,
+      "variants": [
+        {
+          "width": 480,
+          "height": 320,
+          "file": "_sized/gurugram/sultanpur-lake-480.webp"
+        },
+        {
+          "width": 960,
+          "height": 640,
+          "file": "_sized/gurugram/sultanpur-lake-960.webp"
+        },
+        {
+          "width": 1600,
+          "height": 1067,
+          "file": "_sized/gurugram/sultanpur-lake-1600.webp"
+        }
+      ]
+    },
+    {
+      "file": "hyderabad/charminar.jpg",
+      "quality": 42,
+      "town": "hyderabad",
+      "place": "charminar",
+      "kind": "landmark",
+      "alt": "The arches and two of the four towers of Charminar under a blue sky with white clouds, with scaffolding on one tower",
+      "caption": "Charminar, Hyderabad",
+      "credit": "Craftofolio.media / Wikimedia Commons (CC BY-SA 4.0, cropped)",
+      "permission": "Free licence: CC BY-SA 4.0, via Wikimedia Commons. Credit the photographer and licence wherever shown.",
+      "taken": null,
+      "focal": [
+        0.5,
+        0.5
+      ],
+      "source_url": "https://commons.wikimedia.org/wiki/File:Charminar,_Hyderabad,_Telangana,_India.jpg",
+      "order": 1,
+      "slide": {
+        "title_en": "Charminar",
+        "title_te": "చార్మినార్",
+        "action_label": "View place",
+        "order": 1
+      },
+      "width": 640,
+      "height": 422,
+      "variants": [
+        {
+          "width": 480,
+          "height": 316,
+          "file": "_sized/hyderabad/charminar-480.webp"
+        },
+        {
+          "width": 640,
+          "height": 422,
+          "file": "_sized/hyderabad/charminar-640.webp"
+        }
+      ]
     }
   ]
 }

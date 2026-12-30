@@ -283,8 +283,9 @@ def today_card(db: Session = Depends(get_db)):
     if w and w.value:
         day = next((d for d in w.value.get("days", []) if d.get("date") == today.isoformat()), None)
         cur = w.value.get("current") or {}
+        span = day if day and not day.get("rest") else {}  # late in the day without today's high: the card says the temperature now
         weather = {"temp_c": cur.get("temp_c"), "symbol": cur.get("symbol"),
-                   "min_c": day and day.get("min_c"), "max_c": day and day.get("max_c"),
+                   "min_c": span.get("min_c"), "max_c": span.get("max_c"),
                    "rain_mm": day and day.get("rain_mm"), "rain_prob": day and day.get("rain_prob"),
                    "rain_alert": w.value.get("rain_alert") == today.isoformat()}
 

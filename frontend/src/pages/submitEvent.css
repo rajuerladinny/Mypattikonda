@@ -1,0 +1,23 @@
+.ev-form { max-width:680px }
+.ev-form fieldset { border:1px solid var(--line); border-radius:18px; background:#fff; margin:0 0 16px; padding:14px 16px 18px; min-width:0 }
+.ev-form legend { font-weight:800; font-size:1.1rem; padding:0 6px; color:var(--ink) }
+.ev-form legend b { display:inline-grid; place-items:center; width:28px; height:28px; margin-right:4px; border-radius:50%; background:#14573b; color:#fff; font-size:.9rem }
+.ev-form label { display:block; font-weight:700; margin:14px 0 6px }
+.ev-form fieldset button { min-height:48px; padding:8px 10px; border:1px solid var(--line); border-radius:14px; background:#fff; color:var(--ink); font:inherit; font-weight:700; cursor:pointer }
+.ev-form fieldset button[aria-pressed="true"] { background:#14573b; border-color:#14573b; color:#fff }
+.ev-kinds { display:grid; gap:8px; grid-template-columns:repeat(3,minmax(0,1fr)) }
+.ev-form .ev-kinds button { padding:8px 2px; font-size:.84rem; line-height:1.25 }
+.ev-kinds span { display:block; font-size:1.6rem; line-height:1.3 }
+.ev-picks { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px }
+.ev-picks strong, .ev-picks small { display:block; line-height:1.3 }
+.ev-picks+.input { margin-bottom:12px }
+.ev-times { margin-bottom:0; padding-top:12px; border-top:1px dashed var(--line) }
+.ev-times+.input { margin-top:12px }
+.ev-form details { margin-top:14px }
+.ev-form summary { min-height:44px; display:flex; gap:6px; align-items:center; font-weight:700; cursor:pointer }
+.ev-form textarea { width:100%; min-height:96px }
+.ev-preview { display:grid; grid-template-columns:auto 1fr; gap:4px 12px; align-items:center; margin-bottom:16px; padding:14px 16px; border-radius:18px; background:#eef8f3; overflow-wrap:anywhere }
+.ev-preview small { grid-column:1/-1; font-weight:700; color:#14573b }
+.ev-preview>span { font-size:2rem }
+.ev-preview p { margin:2px 0 0 }
+.ev-send { width:100%; min-height:54px; justify-content:center }

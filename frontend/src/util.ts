@@ -55,14 +55,14 @@ const served = {
     && [...new URLSearchParams(location.search).keys()].every((k) => k === "lang" || k.startsWith("utm_")),
 };
 
-export function useTitle(title: string) {
+export function useTitle(title: string, dynamic = false) {
   const { town } = useOoru();
   const { lang } = useLang();
   useEffect(() => {
-    if (served.own && served.title && served.path === location.pathname && served.lang === lang) { document.title = served.title; return; }
+    if (!dynamic && served.own && served.title && served.path === location.pathname && served.lang === lang) { document.title = served.title; return; }
     if (!title && !IN_APP && served.path === location.pathname && served.title) { document.title = served.title; return; }
     document.title = title ? `${title} · Mana Ooru ${town.name_en}` : `Mana Ooru ${town.name_en} · ${town.name_te}`;
-  }, [title, town, lang]);
+  }, [title, town, lang, dynamic]);
 }
 
 export function timeAgo(iso: string, locale = "en-IN"): string {

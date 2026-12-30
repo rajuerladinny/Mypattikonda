@@ -5,7 +5,7 @@ import { loadNewRelease } from "./components/release";
 import { clearSaved } from "./components/savedCopy";
 import { LowDataBar } from "./components/lowData";
 import { LoadingPanel } from "./components/LoadingPanel";
-import { Suspense, useEffect, type ReactNode } from "react";
+import { Suspense, lazy, useEffect, type ReactNode } from "react";
 import { Route, Routes, useLocation } from "react-router-dom";
 import { CanonicalInStep } from "./components/shareLink";
 import { ConsentBanner } from "./components/ConsentBanner";
@@ -16,7 +16,8 @@ import { MyOoru } from "./components/MyOoru";
 import { Header } from "./components/Header";
 import { InstallPrompt } from "./components/InstallPrompt";
 import { useLang } from "./i18n";
-import { townPath, withOoru } from "./ooru";
+import { TownPicker } from "./components/TownPicker";
+import { townPath, useOoru, withOoru } from "./ooru";
 import { Home } from "./pages/Home";
 import { NotInApp } from "./components/NotInApp";
 import { NotFound } from "./pages/NotFound";
@@ -38,7 +39,8 @@ function ScrollToTop() {
     if (!hash || hash.length < 2) { window.scrollTo(0, 0); return; }
     // A link to a section (e.g. /education#c-schools): wait for the page's data, then scroll to it.
     let tries = 0;
-    const id = decodeURIComponent(hash.slice(1));
+    let id = hash.slice(1);
+    try { id = decodeURIComponent(id); } catch { /* a link cut short: the page still opens */ }
     const timer = setInterval(() => {
       const el = document.getElementById(id);
       if (el || ++tries > 30) {
@@ -81,6 +83,9 @@ function countView(path: string) {
 
 /** Around every page: a placeholder while its code downloads, and an error message (not a blank
  *  screen) if it breaks. */
+const AreaFoot = lazy(() => import("./components/AreaFoot"));
+const HAS_AREAS = /^\/(?:(?:shops|education|cinemas|places|visit|temples)\/[a-z0-9-]+|doctors|education|banks|shops|metro|about|visit)\/?$/;
+
 function PageShell({ children }: { children: ReactNode }) {
   const { pathname, search } = useLocation();
   const { pick } = useLang();
@@ -112,14 +117,31 @@ function usePrefetchOnIntent() {
   }, []);
 }
 
+function DraftNotice() {
+  const { town } = useOoru();
+  const { lang, pick } = useLang();
+  if (town.status !== "draft") return null;
+  return (
+    <aside className="bg-amber-50 text-sm text-amber-950" data-nosnippet="">
+      <div className="wrap flex flex-wrap items-center justify-between gap-2 py-2">
+        <strong>{lang === "kn" ? "ಮುನ್ನೋಟ · ಸ್ಥಳೀಯ ಮಾಹಿತಿ ಪರಿಶೀಲನೆಯಲ್ಲಿದೆ" :
+          pick("Preview · We’re checking local details", "ముందస్తు వీక్షణ · స్థానిక వివరాలను తనిఖీ చేస్తున్నాం")}</strong>
+        <TownPicker />
+      </div>
+    </aside>
+  );
+}
+
 export function App() {
   usePrefetchOnIntent();
+  const { pathname } = useLocation();
   return (
     <>
       <ScrollToTop />
       <CanonicalInStep />
       <Header />
       <main id="main" tabIndex={-1}>
+        <DraftNotice />
         <LowDataBar />
         <PageShell>
         <Routes>
@@ -139,7 +161,18 @@ export function App() {
           <Route path="/places/:slug" element={<P.PlacePage />} />
           <Route path="/buses" element={<P.Buses />} />
           <Route path="/help-check" element={<P.HelpCheck />} />
+          <Route path="/sankranti" element={<P.Sankranti />} />
+          <Route path="/whatsapp-sim" element={<P.WhatsappSim />} />
+          <Route path="/shivaratri" element={<P.Shivaratri />} />
+          <Route path="/ugadi" element={<P.Ugadi />} />
+          <Route path="/distance" element={<P.Distance />} />
+          <Route path="/distance/:slug" element={<P.Distance />} />
+          <Route path="/trips" element={<P.Trips />} />
+          <Route path="/trips/my" element={<P.MyTrip />} />
           <Route path="/journey/hyderabad" element={<P.Journey />} />
+          <Route path="/journey/visakhapatnam" element={<P.Journey />} />
+          <Route path="/journey/bengaluru" element={<P.Journey />} />
+          <Route path="/journey/vijayawada" element={<P.Journey />} />
           <Route path="/journey" element={<P.Journey />} />
           <Route path="/gold" element={<P.Gold />} />
           <Route path="/links" element={<P.Links />} />
@@ -243,6 +276,7 @@ export function App() {
           <Route path="/feedback" element={<P.Feedback />} />
           <Route path="/deadlines" element={<P.Deadlines />} />
           <Route path="/metro" element={<P.Metro />} />
+          <Route path="/metro/:slug" element={<P.MetroStation />} />
           <Route path="/play" element={<P.Play />} />
           <Route path="/get-a-website" element={<P.Studio />} />
           <Route path="/photo-contest" element={<P.PhotoContest />} />
@@ -268,6 +302,7 @@ export function App() {
           <Route path="/admin" element={<P.Admin />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
+        {HAS_AREAS.test(pathname) && <Suspense fallback={null}><AreaFoot /></Suspense>}
         </PageShell>
       </main>
       <MyOoru navigationOnly />

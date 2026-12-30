@@ -45,6 +45,7 @@ Exit when a repeat import preserves verified changes, disputed edits are reversi
 - [x] **M4.1** Offer Home, Nearby, Community and My Ooru in the homepage panel. Save up to four shortcuts, directory bookmarks and optional recent views per town on this device. Follow the device colour scheme in the panel.
 - [x] **M4.2 shared components** Reuse the home navigation and icons before the footer on public inner pages. Follow the device theme on shared surfaces and loading states. Recommend related sections from custom shortcuts and similar Kodigehalli places from neighbourhood stars. Neither uses browsing history.
 - [x] **M4.2 visual pass** Check mobile search suggestions, directory loading, pilgrimage guides, Tirumala links and neighbourhood saved places in device dark mode. Share action icons and translated loading states.
+- [ ] **Homepage town switcher** Verify that the control beside the town name opens the existing picker on small screens and that a visitor who declines location can still choose and keep a city. See [progress](PROGRESS.md).
 - [ ] **Further QA** Review remaining custom layouts, particularly map overlays and forms, on physical devices.
 
 Exit when users can switch language, reset preferences and reach existing services on a small phone or keyboard without losing deep links.
@@ -156,6 +157,8 @@ Exit when automated tests cover cross-town isolation and sensitive actions, and 
 - [x] **Part 1** Show administrators which pages Google and Bing have read in each town, what they could not open, and how people arrive (app/found.py). Released.
 - [ ] **Part 2** Links between pages (released), one main copy of pages shared by towns (released), shorter titles (released), fuller pages (released). Then act on a week of real numbers.
 
+- [ ] **30 December follow-up** Review the city and search changes below after deployment. Recheck locality canonicals and old error examples after Google's next crawl. Compare the two Kasapuram pilots with unchanged routes using clicks and directions per 100 views. Keep city publication and listing corrections with local editors.
+
 Exit when every open town's main pages have been read by Google and none are refused.
 
 ### M18 · Fill the empty pages
@@ -182,9 +185,108 @@ Exit when each open town's Shops, Doctors, Education and Services pages show its
 - [x] **Part 1** Temples, churches, mosques and dargahs, bus stands and railway stations from each town's open map list (released, #341).
 - [x] **Part 2** Petrol bunks, post offices, police stations and cinemas from the open map (released, #342).
 - [ ] **Part 3** Bring shop owners in: a ready WhatsApp message and a printable card that open a shop's "Is this your shop?" page. (invite screen, message and cards released, #343; tracking and count released, #345)
-- [ ] **Part 4** Daily market prices, once an official source we may use is confirmed.
+- [x] **Part 4** Daily Agmarknet prices via data.gov.in and comparisons with nearby markets ([#447](https://github.com/rajuerladinny/Mypattikonda/pull/447)). The public API returned dated prices on 30 December 2026.
+- [ ] **Part 5** In review. District import coverage, consistent titles, dated sharing, saved markets, basket and net estimates, alerts and comparisons. After deployment verify Bengaluru on a real report day and check two weeks of aggregate usage. See the [market backlog](MARKET_PRICE_BACKLOG.md).
 
 Exit when parts 1 and 2 are live in each open town and market prices either show from a named source or stay out of the menus.
+
+### M26 · Family trips
+
+- [x] **Part 1** Visakhapatnam and Araku trip planner (live, #379).
+- [x] **Part 2** Bengaluru and Vijayawada trips (live, #380).
+- [x] **Part 3** One "Trips" page with every trip, linked from each town's home page (live, #381).
+- [x] **Part 4** My own trip: families choose their own places and days. Step 4a: choose, add own stops, times, budget, save on the phone, share (live, #382). Step 4b: "Put in a good order", warnings, ready trips, print page (live, #383).
+
+Exit when each trip shows hours and prices only from named official pages and can be shared on WhatsApp.
+
+### M27 · Sankranti in our towns
+
+- [x] One festival page per town: days, greeting picture, muggulu photo contest, events and trips (live, #384).
+
+Exit when the page is live before 11 January 2027 and an editor approves contest photos daily that week.
+
+### M28 · Complete the places to visit
+
+- [x] Hours from official and government pages, map positions and Kannada names (27 December 2026).
+- [ ] Hours for the other 26 places, when an official source can be read or an editor calls.
+- [ ] Photos for places without one, free licence only.
+
+Exit when every place shows checked hours or clearly says to check before going.
+
+### M29 · Sankranti week
+
+- [x] Alert when the photo contest opens, reminder for admins about waiting photos, and the winner's picture to share.
+- [x] M35: the whole week rehearsed on a private copy, with fixes for crowds, weak signal and shared networks.
+- [x] Police station pages for the towns that list stations. Left: call the draft numbers and publish the ones that answer.
+- [ ] After 18 January: check that the alert went out, how many tapped it, and that each town's winner shows.
+
+### M30 · Fill the empty pages
+
+- [x] Part 1: an events form that is quick on a phone.
+- [ ] Part 2: 2027 holidays from the two government orders (waiting for the owner's PDFs).
+- [ ] Part 3: train times from the January 2027 timetable.
+
+### M32 · Maha Shivaratri
+
+- [x] Festival page for every town: date, greeting picture, nearest Shiva temples, programmes.
+- [ ] Festival timings of the temples, only once they announce them (late February).
+
+### M33 · Exam season
+
+- [x] Part 1: exam page, own timetable to share, reminder the evening before.
+- [ ] Add the 2027 dates from the boards' own PDFs (waiting for the owner's files).
+- [ ] Results season: links to the official results pages on the day (April to May).
+
+### M34 · Ugadi
+
+- [x] Page, greeting picture, links from mid-March, full text for search engines.
+- [ ] Temple programmes, only once they announce them (late March).
+
+### M36 · Answer what people already search for
+
+- [x] **Part 1** A town's own name: facts, a real About page and a title that begins with the town, for all nine towns (Pattikonda and Guntakal first).
+- [x] **Part 2** A map data refresh can never drop an area page that search engines have.
+- [x] **Part 3** Railway station to bus stand, and more distances people ask for.
+- [ ] **Part 4** NTR Bharosa pension page (its official website refuses automated reading; needs the owner's screenshot or PDF).
+
+### M37 · Help search engines show more of our pages
+
+- [ ] **Part 1** Pages that are nearly the same in every town get the town's own content: temple trips first (live, #409), then news (live, #410), then weather, timings and emergency (live, #413), then temples and sights (live, #415).
+- [ ] **Part 2** Area pages answer at the top (a hospital, bank and school close by, distance to the bus stand; live, #411).
+- [ ] **Part 3** Clean the lists: a place shown once (in review), then names that say nothing hidden.
+- [ ] **Part 4** More links from town and place pages to nearby areas.
+
+### M38 · A better home page for the towns
+
+One home page for every town that isn't a big city, with the design the owner approved on 29 December 2026: today's cards, eight large buttons, the nearest hospital, medical shop, bank and bus station, places to go, the town in a few facts and short news. Built for six towns; new towns get it by default. Live (#435). Next: compare visits and taps in mid-January.
+
+### M39 · A better Buses page for every town
+
+The bus stand, road distances and railway station first, next buses where a town has real times, and one card to add a time. Live (#436). Next: train times after the January 2027 timetable.
+
+### M40 · A better Shops page for every town
+
+Search first, then the kinds of shops with their number and the nearest by name; in a town with few known shops, all of them, a card to add the missing ones and the towns nearby. The made-up example shops leave the lists. Live (#437).
+
+### M41 · Road distances between more towns
+
+A page for each pair of our towns and for the places people go to from the big cities, measured by two route planners. Live (#438).
+
+### M42 · A better Places to visit page for every town
+
+The best-known place first, close places as photo cards, ready-made trips, farther places, search and "Near me"; road distances from every town. Live (#440).
+
+### M43 · A better page for each temple and place to visit
+
+Timings and the route first, the road from each of our towns, the closest places and the trips that stop there. Live (#441). Next: a map point for Urukunda.
+
+### M44 · More taps from Google
+
+One kind of page at a time; titles that already get taps and all addresses stay. Part 1, area lists for every city (closest place, small map, groups), live (#443). Next: police stations with checked numbers, vegetable rates when the price key is saved, then a comparison in mid January, which also shows how the trip pages of 28 December do.
+
+### M23 · Hyderabad ready to publish
+
+Introduction, photo, stations and its own road distances. Live (#439); published by the owner on 30 December 2026. Next: train times after the January 2027 timetable.
 
 ### City, engagement and Android milestones
 
@@ -193,3 +295,4 @@ Exit when parts 1 and 2 are live in each open town and market prices either show
 - **M23 · Open the big Telugu cities** (Vijayawada and Visakhapatnam published by the owner; Hyderabad still a draft; review tools merged in #353, Vijayawada prepared in #355, Hyderabad and Visakhapatnam previews merged in #356, expanded lists for Visakhapatnam in #358 and Hyderabad in #361; the owner publishes each) Hyderabad, Vijayawada and Visakhapatnam: a native speaker's check of area names, tidied lists, then publish one at a time.
 - **M24 · Reasons to come back** (part 1, "This week" writes itself every Monday; part 2, a Sunday evening message people can choose; part 3, real events from organisers' own pages, as drafts; part 4, a count of whether people come back, first answer on 11 January 2027; weekly digest already available, opt-in event reminders and daily in-portal stock review merged in #353, next-stop suggestions merged in #356, shareable city day plans merged in #359) A reminder the evening before an event, a weekly summary to share on WhatsApp, and a daily "is this still in stock?" question for shops.
 - **M25 · Android app on the Play Store** (release checker merged in #353, device verification tooling merged in #356, part 1, name, icon, store page and answers, and the posting rules and hiding a person's posts, which Google asks for, 23 December 2026; next: part 2, the app in Play Console; live app association outstanding) Tests on real phones (M14), a signed release and app links.
+  - 30 December 2026. Google rejected an inaccessible government information source. [Source checks before another closed test submission](ANDROID_APP.md#government-source-checks) remain open until the changes are deployed and tested from a signed-out phone.

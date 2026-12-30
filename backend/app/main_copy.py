@@ -8,12 +8,14 @@ from time import monotonic
 from sqlalchemy import inspect, select
 from sqlalchemy.orm import Session
 
-from . import locations
+from . import distances, locations
 from . import services as svc
 from .models import Category, Guide, Place, Scheme
+from .seo import TRIPS
 
 # Section pages with the same text in every town of a state. Pages with town news, listings or prices are never here.
-SHARED = ("agri", "tech", "nipah", "pilgrimage", "temple-trip", "tirumala", "privacy", "terms")
+SHARED = ("agri", "tech", "nipah", "pilgrimage", "temple-trip", "tirumala", "sankranti", "whatsapp-sim", "privacy", "terms")
+TRIP_PAGES = ("trips", "trips/my", *(f"journey/{trip}" for trip in TRIPS))  # the same in every state
 KEEP_S = 600  # every page view asks; the answer changes when an editor changes a page
 _kept: tuple[float, tuple[str, ...], dict[tuple[str, str], locations.Here]] | None = None
 
@@ -33,7 +35,7 @@ def main_town(db: Session, path: str) -> locations.Here | None:
 
 def is_shared(path: str) -> bool:
     """A page about something wider than the current town, in the towns that share a main copy (the first town's state)."""
-    if path.strip("/") == "journey/hyderabad":
+    if path.strip("/") in TRIP_PAGES or path.startswith("/distance/"):
         return True
     section, _, rest = path.strip("/").partition("/")
     return locations.here().state == locations.default().state and (
@@ -48,7 +50,13 @@ def _copies(db: Session, towns: list[locations.Here]) -> dict[tuple[str, str], l
     fields = [c.key for c in inspect(Place).column_attrs if c.key not in _ROW_ONLY]
     for t in towns:
         with locations.using(t):
-            same.setdefault(("/journey/hyderabad", t.second_lang), []).append(t)
+            for p in TRIP_PAGES:
+                if t.second_lang == "hi":  # in English only, so the first town's English page is the same; its own trips aren't
+                    if p == "trips":
+                        continue
+                    same.setdefault((f"/{p}", "te"), []).append(t)
+                else:
+                    same.setdefault((f"/{p}", t.second_lang), []).append(t)
             for p in SHARED:
                 same.setdefault((f"/{p}", t.state), []).append(t)
             for model, section in ((Guide, "guides"), (Scheme, "schemes")):  # one row for a whole state, or for all
@@ -66,4 +74,7 @@ def _copies(db: Session, towns: list[locations.Here]) -> dict[tuple[str, str], l
         if lat is not None and lon is not None:  # a place belongs to the town nearest to it: Gooty Fort to Gooty
             main = min(group, key=lambda t: math.hypot(t.latitude - lat, (t.longitude - lon) * math.cos(math.radians(lat))))
         out.update({(t.slug, k[0]): main for t in group if t is not main})
+    for pair in distances.pairs():
+        if home := next((t for t in towns if t.slug == pair["town"]), None):
+            out.update({(t.slug, f"/distance/{distances.slug(pair)}"): home for t in towns if t is not home})
     return out

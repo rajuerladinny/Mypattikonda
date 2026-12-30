@@ -43,7 +43,9 @@ export function PriceFigure({ latest, previous, big = false, unit = "kg" }: { la
         </p>
       )}
       <p className="small muted" style={{ margin: "4px 0 0" }}>
-        {stale ? t("price.stale") : t("price.updated", { date: shortDate(latest.price_date, locale) })}
+        {stale && <>{t("price.stale")} </>}
+        {t("price.updated", { date: shortDate(latest.price_date, locale) })}
+        {latest.source && <> · {t("price.source")} {latest.source}</>}
       </p>
     </div>
   );

@@ -1,0 +1,118 @@
+/* The home page of a town (TownHome.tsx) */
+/* No layer of its own: the "Change town" panel opens over the cards below, which sit on the edge of the photo. */
+.town-hero { position:relative; background:#04261c; color:#fff; padding:28px 0 74px }
+.town-hero.has-photo { padding-top:112px }
+.town-hero-photo { position:absolute; inset:0 0 auto; height:300px; overflow:hidden }
+.town-hero-photo img { width:100%; height:100%; object-fit:cover }
+.town-hero-photo::after { content:""; position:absolute; inset:0; background:linear-gradient(rgb(4 38 28 / .3),rgb(4 38 28 / .78) 48%,#04261c 98%) }
+.town-hero:not(.has-photo) .town-hero-photo { display:none }
+.town-hero-credit { position:absolute; top:8px; right:12px; margin:0; padding:2px 10px; border-radius:99px; background:rgb(4 38 28 / .72); color:#fff; font-size:.75rem }
+.town-hero .wrap { position:relative }
+.town-hero-words { max-width:42rem }
+.town-hero-tag { margin:0 0 16px; color:#e8f5ee }
+.town-hero-acts { z-index:3; display:flex; flex-wrap:wrap; align-items:flex-start; gap:10px; margin-top:12px }
+.town-hero-acts [data-testid=near-you] button { margin:0 }
+@media (min-width:900px) {
+  .town-hero.has-photo { padding:72px 0 104px }
+  .town-hero-photo { left:36%; height:100% }
+  .town-hero-photo::after { background:linear-gradient(90deg,#04261c,rgb(4 38 28 / .35) 45%,rgb(4 38 28 / .1)) }
+}
+
+.today-row { position:relative; z-index:1; margin-top:-48px; min-height:142px }
+.today-row ul { display:flex; gap:10px; margin:0 auto; max-width:var(--max); padding:0 var(--gutter) 10px; list-style:none; overflow-x:auto; scrollbar-width:none; scroll-snap-type:x proximity; scroll-padding-left:var(--gutter) }
+.today-row ul::-webkit-scrollbar { display:none }
+.today-row li { flex:none; display:flex; scroll-snap-align:start }
+.today-card { width:146px; display:flex; flex-direction:column; padding:12px 14px; border-radius:20px; background:#fff; color:var(--ink); line-height:1.3; text-decoration:none; box-shadow:0 6px 18px rgb(4 38 28 / .14) }
+.today-card.wide { width:196px }
+.today-card:hover { background:#f1f8f4 }
+.today-card:focus-visible, .need-grid a:focus-visible, .go-row a:focus-visible, .family-grid a:focus-visible { outline:3px solid #ffd36b; outline-offset:-3px }
+.today-icon { font-size:1.4rem; line-height:1.3 }
+.today-card small { color:var(--ink-2); font-size:.8125rem }
+.today-card b { font-family:var(--font-display, inherit); font-size:1.0625rem; line-height:1.25; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden }
+.today-card > span:last-child:not(.today-icon) { color:#146145; font-size:.8125rem; font-weight:600; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden }
+.today-card.gold { background:#ffd166 }
+.today-card.gold small, .today-card.gold > span:last-child { color:#3d3210 }
+.today-card.alert { background:#fdecea }
+/* On phones every card is low: the icon stands beside the label (or the words, without one), and no card is more than the
+   label and three lines, because the tallest one sets the height of the whole row. */
+@media (max-width:759px) {
+  .today-row { min-height:112px }
+  .today-row ul { gap:8px }
+  .today-card { width:124px; display:grid; grid-template-columns:auto minmax(0,1fr); align-content:start; column-gap:6px; padding:9px 12px; border-radius:16px; line-height:1.25 }
+  .today-card.wide { width:172px }
+  .today-icon { align-self:center; font-size:1.05rem; line-height:1.25 }
+  .today-card small { align-self:center; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+  .today-card b, .today-card > span:last-child:not(.today-icon) { grid-column:1 / -1 }
+  .today-card b { margin-top:2px; font-size:1rem; line-height:1.35 } /* room for the letters Telugu puts below the line */
+  .today-card.sim-strip { width:220px }
+  .today-card.bare .today-icon { align-self:start }
+  .today-card.bare:not(.sim-strip) { width:196px } /* no label: the words themselves need the room */
+  .today-card.bare b { grid-column:2; margin-top:0; font-size:.9375rem }
+  .today-card.bare b:last-child { -webkit-line-clamp:4 }
+}
+
+/* The market's prices, moving under the cards. One or two of them stand still, one below the other, and so does the whole
+   strip for someone who asked for less motion. */
+.price-ticker { box-shadow:0 4px 14px rgb(4 38 28 / .1) !important }
+.price-ticker .ticker-run { gap:22px }
+.price-ticker .town-tick { font-weight:600 }
+.price-ticker[data-still] .ticker-run { flex:1; flex-direction:column; gap:0; min-width:0 }
+.price-ticker[data-still] .ticker-track { mask-image:none }
+.price-ticker[data-still] .ticker-run { padding:0 }
+.price-ticker[data-still] .town-tick { min-height:30px; white-space:normal; font-size:.875rem; line-height:1.4 }
+@media (prefers-reduced-motion:reduce) {
+  .price-ticker .ticker-run { flex:1; flex-direction:column; gap:0; min-width:0 }
+  .price-ticker .town-tick { min-height:30px }
+}
+
+.town-part { margin-top:30px }
+.town-part h2 { margin:0 0 12px; font-size:1.45rem }
+.town-head { display:flex; align-items:baseline; justify-content:space-between; gap:12px }
+.town-head a { font-weight:700; white-space:nowrap }
+.need-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; margin:0; padding:0; list-style:none }
+.need-grid a { display:flex; flex-direction:column; align-items:center; gap:4px; height:100%; min-height:84px; padding:11px 2px; border:1px solid #dcebe3; border-radius:18px; background:#fff; color:var(--ink); text-align:center; font-size:.8125rem; font-weight:600; line-height:1.25; text-decoration:none }
+.need-grid a span { font-size:1.65rem; line-height:1.2 }
+.need-grid a:hover { background:#f1f8f4; border-color:#9ccab3 }
+.need-grid a.urgent { background:#fdecea; border-color:#f6c7c2; color:#9d2018 }
+@media (min-width:760px) { .need-grid { grid-template-columns:repeat(8,minmax(0,1fr)); gap:12px } .need-grid a { font-size:1rem; min-height:112px; justify-content:center } }
+.need-all { display:flex; justify-content:center; align-items:center; width:100%; min-height:48px; margin-top:10px; border:0; border-radius:99px; background:#e9f6ef; color:#0f5138; font:inherit; font-weight:700; text-decoration:none; cursor:pointer }
+.need-all:hover { background:#d8eee2 }
+
+.near-box { border:1px solid #dcebe3; border-radius:22px; background:#fff; padding:8px }
+.near-box .answer-list { gap:0 }
+.near-box .answer-list li + li { border-top:1px solid #e8f2ec }
+.near-foot { padding:12px 8px 6px }
+.near-foot > p { margin:10px 0 0 }
+@media (min-width:760px) { .near-box .answer-list { gap:8px; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)) } .near-box .answer-list li + li { border:0 } }
+
+.go-row { display:flex; gap:12px; margin:0 auto; max-width:var(--max); padding:0 var(--gutter) 4px; list-style:none; overflow-x:auto; scrollbar-width:none; scroll-snap-type:x proximity; scroll-padding-left:var(--gutter) }
+.go-row::-webkit-scrollbar { display:none }
+.go-row li { flex:none; width:min(64vw,260px); scroll-snap-align:start }
+.go-row a { position:relative; display:flex; align-items:flex-end; height:250px; border-radius:22px; overflow:hidden; background:#04261c; color:#fff; text-decoration:none }
+.go-row img, .go-row .photo-off { position:absolute; inset:0; width:100%; height:100%; object-fit:cover }
+.go-row a::after { content:""; position:absolute; inset:0; background:linear-gradient(transparent 30%,rgb(4 38 28 / .92)) }
+.go-words { position:relative; z-index:1; display:flex; flex-direction:column; padding:14px; line-height:1.3 }
+.go-words b { font-size:1.2rem; line-height:1.2 }
+.go-words > span { color:#ffd98a; font-weight:600 }
+.go-words small { margin-top:2px; font-size:.7rem; opacity:.9 }
+
+.glance-box { border-radius:26px; padding:20px 18px; background:#04261c; color:#fff }
+.glance-box h2 { color:#fff }
+.tell-town { display:flex; align-items:center; gap:12px; margin-bottom:12px; padding:12px 14px; border:1px solid #f3dda5; border-radius:18px; background:#fff6df; color:var(--ink); text-decoration:none }
+.tell-town > span:first-child { font-size:1.5rem }
+.tell-town > span:nth-child(2) { flex:1; line-height:1.3 }
+.tell-town b, .tell-town small { display:block }
+.tell-town small { color:#5b5230; font-size:.875rem }
+.family-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:0; padding:0; list-style:none }
+.family-grid a { display:flex; flex-direction:column; justify-content:space-between; gap:8px; height:100%; min-height:104px; padding:14px; border-radius:20px; color:#fff; font-size:1.0625rem; font-weight:700; line-height:1.25; text-decoration:none }
+.family-grid a span { font-size:1.6rem; line-height:1 }
+.family-grid .gold { background:#ffd166; color:#3d3210 }
+.family-grid li:last-child { grid-column:1/-1 }
+.family-grid li:last-child a { flex-direction:row; align-items:center; justify-content:flex-start; gap:12px; min-height:60px }
+.family-grid a:hover { filter:brightness(1.12) }
+.family-grid .plum { background:#7a3b8f } .family-grid .rust { background:#a8441a } .family-grid .leaf { background:#146145 } .family-grid .blue { background:#1f5c8a }
+@media (min-width:760px) { .family-grid { grid-template-columns:repeat(4,1fr) } }
+.town-extras { display:grid; gap:14px; margin-top:16px; grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr)); align-items:start }
+.all-sections { display:flex; flex-wrap:wrap; gap:8px; margin:0; padding:0; list-style:none }
+.all-sections a { display:inline-flex; align-items:center; gap:7px; min-height:44px; padding:0 14px; border:1px solid #dcebe3; border-radius:99px; background:#fff; color:var(--ink); font-size:.9375rem; font-weight:600; text-decoration:none }
+.all-sections a:hover { background:#f1f8f4; border-color:#9ccab3 }

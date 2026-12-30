@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 import threading
 import time
 from collections.abc import Callable
@@ -21,9 +22,9 @@ from fastapi.encoders import jsonable_encoder
 from pydantic import TypeAdapter
 from sqlalchemy.orm import Session
 
-from . import locations
+from . import bus_page, locations, market_page, train_page, visit_list
 from . import schemas as s
-from .routers import ads, bot, community, deadlines, holidays, live, local, panchang, public, safety, site
+from .routers import ads, bot, community, deadlines, directory, holidays, live, local, panchang, positions, public, safety, site
 from .routers import ooru
 
 KEEP_SECONDS = 60
@@ -45,6 +46,7 @@ EVERY_PAGE: list[Item] = [
 HOME: list[Item] = [
     (["slides"], "/slides", lambda db: public.list_slides(db), list[s.SlideOut]),
     (["history"], "/history", lambda db: public.get_history(db), s.HistoryOut),
+    (["town-facts"], "/town-facts", lambda db: directory.at_a_glance(Response(), db), None),
     (["ticker"], "/ticker", lambda db: live.ticker(Response(), db), None),
     (["news", "health", "alert"], "/news?section=health&limit=1", lambda db: public.news("health", None, 1, db), s.NewsOut),
     (["price-summary", ""], "/market-prices/summary", lambda db: local.price_summary(None, db), None),
@@ -111,6 +113,46 @@ def answers(db: Session, home: bool) -> list:
     return found
 
 
+def of_page(db: Session, path: str) -> list:
+    """The answer one page is about, for area pages ("Pharmacies near Hoodi"): search engines open thousands of them, and
+    one that had to ask a busy server again could look like a page that doesn't exist."""
+    if path.strip("/") == "emergency":  # so the list below it isn't pushed down when they arrive
+        found = _answer(db, (["places", {"category": ["hospitals", "police"]}], "/places", lambda db: public.list_places(
+            q=None, category=["hospitals", "police"], near_lat=None, near_lng=None, radius_km=None, area=None, limit=30, offset=0, db=db), s.PlaceList))
+        return [] if found is None else [[["places", {"category": ["hospitals", "police"]}], found]]
+    if path.strip("/") == "buses":
+        found = _answer(db, (["bus-page"], "/buses/page", bus_page.data, None))
+        return [] if found is None else [[["bus-page"], found]]
+    if path.strip("/") == "trains":
+        found = _answer(db, (["train-page", ""], "/trains/page", train_page.data, None))
+        return [] if found is None else [[["train-page", ""], found]]
+    if path.strip("/") == "visit":
+        found = _answer(db, (["visit-page"], "/visit/page", visit_list.data, None))
+        return [] if found is None else [[["visit-page"], found]]
+    if m := re.fullmatch(r"/?visit/([a-z0-9-]{1,120})/?", path):
+        slug = m[1]
+        asked = [(["place", slug], f"/places/{slug}", lambda db: public.get_place(slug, db), s.PlaceDetail),
+                 (["visit-place", slug], f"/visit/places/{slug}", lambda db: public.visit_place_data(slug, db), None)]
+        return [[item[0], found] for item in asked if (found := _answer(db, item)) is not None]
+    if m := re.fullmatch(r"/?market-prices(?:/([a-z-]{1,40}))?/?", path):
+        crop = m[1] or ""
+        found = _answer(db, (["market-page", "", crop], "/market-prices/page", lambda db: market_page.data(db, None, crop), None))
+        return [] if found is None else [[["market-page", "", crop], found]]
+    if path.strip("/") == "shops":
+        found = _answer(db, (["shops-page"], "/nearby/shops", lambda db: positions.shops_near(None, None, db), None))
+        return [] if found is None else [[["shops-page"], found]]
+    if (m := re.fullmatch(r"/?near/([a-z0-9-]{1,80})(?:/([a-z-]{1,40}))?/?", path)) is None:
+        return []
+    value = _answer(db, (["near", m[1]], f"/near/{m[1]}", lambda db: positions.near_area(m[1], db), None))
+    if value is None:
+        return []
+    out = [[["near", m[1]], value]]
+    if m[2] and (rows := _answer(db, (["near-list", m[1], m[2]], f"/near/{m[1]}/{m[2]}",
+                                      lambda db: positions.near_kind_list(m[1], m[2], db), None))) is not None:
+        out.append([["near-list", m[1], m[2]], rows])
+    return out
+
+
 def script(found: list) -> str:
     body = {"town": locations.here().slug, "at": int(time.time() * 1000), "data": found}
     # Escape "<" so the JSON can never close the script tag.
@@ -119,9 +161,13 @@ def script(found: list) -> str:
 
 def first_photo(found: list) -> dict | None:
     """The photo a town's home page opens with: its largest thing on a phone. Old photos of its stories come before
-    the slides, so without that answer it isn't known."""
+    the slides, so without that answer it isn't known. A town whose slides are all of draft places opens with the picture
+    of its About page (useHeroSlides in home/parts.tsx)."""
     by = {json.dumps(k): v for k, v in found}
     history, slides = by.get('["history"]'), by.get('["slides"]')
-    if history is None or not slides or any(x.get("photo") for x in history.get("stories", [])):
+    if history is None or slides is None or any(x.get("photo") for x in history.get("stories", [])):
         return None
-    return slides[0]["photo"]
+    if slides:
+        return slides[0]["photo"]
+    cover = (by.get('["town-facts"]') or {}).get("cover")
+    return cover["photo"] if cover else None

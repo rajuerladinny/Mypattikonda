@@ -45,6 +45,7 @@ const STRINGS = {
   "nav.holidays": ["Holidays and festivals", "సెలవులు, పండుగలు"],
   "nav.thisWeek": ["This week", "ఈ వారం"],
   "nav.trains": ["Trains", "రైళ్లు"],
+  "nav.trips": ["Family trips", "కుటుంబ యాత్రలు"],
   "nav.tirumala": ["Tirumala darshan and TTD news", "తిరుమల దర్శనం, టీటీడీ వార్తలు"],
   "ntc.societyAsk": ["Apartment or residents' association? Post water, power and meeting notices for your area.", "అపార్ట్‌మెంట్ లేదా నివాసితుల సంఘమా? మీ ప్రాంతానికి నీరు, కరెంటు, సమావేశ ప్రకటనలు పెట్టండి."],
   "ntc.societyJoin": ["Ask to join", "చేరడానికి అడగండి"],
@@ -161,6 +162,7 @@ const STRINGS = {
   "price.pageTitle": ["Market prices at {town}", "{townTe} మార్కెట్ ధరలు"],
   "price.cropTitle": ["{c} price", "{c} ధర"],
   "price.crops": ["Crops", "పంటలు"],
+  "price.disclaimerGov": ["Wholesale prices at the {m} market, from the government's Agmarknet price reports. Tomato and onion are shown per kg, other crops per quintal (100 kg). Retail prices are higher. Check at the market before selling.", "{m} మార్కెట్ హోల్‌సేల్ ధరలు, ప్రభుత్వ అగ్‌మార్క్‌నెట్ ధరల నివేదికల నుండి. టమాటా, ఉల్లి కిలోకు; ఇతర పంటలు క్వింటాల్‌కు (100 కిలోలు). అమ్మే ముందు మార్కెట్‌లో నిర్ధారించుకోండి."],
   "price.disclaimerAll": ["Wholesale prices at the {m} market from the market committee's rates (Agmarknet). Tomato and onion are shown per kg, other crops per quintal (100 kg). Check at the market before selling.", "{m} మార్కెట్ హోల్‌సేల్ ధరలు, మార్కెట్ కమిటీ ధరల (Agmarknet) నుండి. టమాటా, ఉల్లి కిలోకు; ఇతర పంటలు క్వింటాల్‌కు (100 కిలోలు). అమ్మే ముందు మార్కెట్‌లో నిర్ధారించుకోండి."],
 
   // shops
@@ -221,6 +223,7 @@ const STRINGS = {
   // not found / errors
   "nf.title": ["We couldn't find that page", "ఆ పేజీ దొరకలేదు"],
   "nf.text": ["It may have moved or not be published yet. Try searching, or suggest it.", "అది మారి ఉండవచ్చు లేదా ఇంకా ప్రచురించలేదు. వెతకండి లేదా మాకు తెలియజేయండి."],
+  "err.again": ["Try again", "మళ్లీ ప్రయత్నించండి"],
   "err.load": ["Couldn't load this page. Check your connection and try again.", "పేజీ లోడ్ కాలేదు. ఇంటర్నెట్ చూసి మళ్ళీ ప్రయత్నించండి."],
 
   // share photos
@@ -285,17 +288,6 @@ const STRINGS = {
   "about.nameIntro": ["No source we have found settles where the name comes from. These are the accounts we know of.", "పేరు ఎలా వచ్చిందో ఖచ్చితంగా చెప్పే ఆధారం మాకు దొరకలేదు. మాకు తెలిసిన కథనాలు ఇవి."],
   "about.timeline": ["Through the years", "కాలక్రమం"],
   "about.undated": ["Undated", "తేదీ లేదు"],
-  "shopSlide.label": ["Shops in town", "ఊరిలోని దుకాణాలు"],
-  "shopSlide.featured": ["Local shop", "స్థానిక దుకాణం"],
-  "shopSlide.view": ["View shop", "దుకాణం చూడండి"],
-  "shopSlide.prev": ["Previous slide", "ముందు స్లైడ్"],
-  "shopSlide.next": ["Next slide", "తర్వాతి స్లైడ్"],
-  "shopSlide.listTitle": ["Get your shop online", "మీ దుకాణాన్ని ఆన్‌లైన్‌లో పెట్టండి"],
-  "shopSlide.listText": ["A page with your photos, hours, call, WhatsApp and directions buttons, in English and Telugu. ₹499 a year.", "మీ ఫోటోలు, సమయాలు, కాల్, వాట్సాప్, దారి బటన్లతో తెలుగు, ఇంగ్లీషులో పేజీ. ఏడాదికి ₹499."],
-  "shopSlide.demoTitle": ["See what a shop page looks like", "దుకాణ పేజీ ఎలా ఉంటుందో చూడండి"],
-  "shopSlide.demoText": ["Share it on WhatsApp so customers can call you, find you and see what you sell.", "వాట్సాప్‌లో పంచుకోండి — కస్టమర్లు కాల్ చేయడానికి, మిమ్మల్ని కనుగొనడానికి."],
-  "shopSlide.findTitle": ["Find shops near a landmark", "గుర్తు దగ్గరి దుకాణాలు కనుగొనండి"],
-  "shopSlide.findText": ["Search by a place everyone knows, like the bus stand or the market, or open the map.", "బస్టాండ్, మార్కెట్ వంటి అందరికీ తెలిసిన చోటుతో వెతకండి, లేదా మ్యాప్ చూడండి."],
   "place.prevPhoto": ["Previous photo", "ముందు ఫోటో"],
   "place.nextPhoto": ["Next photo", "తర్వాతి ఫోటో"],
   "site.tagline": ["Our town, our information · మన ఊరు, మన సమాచారం", "మన ఊరు, మన సమాచారం · Our town, our information"],
@@ -578,7 +570,7 @@ const STRINGS = {
   "privacy.updated": ["Last updated: {d}", "చివరి మార్పు: {d}"],
   "privacy.intro": ["{town} is a community guide. We collect as little as possible, and never sell personal information.", "{townTe} ఒక సామాజిక గైడ్. వీలైనంత తక్కువ సమాచారం సేకరిస్తాం, వ్యక్తిగత సమాచారాన్ని ఎప్పుడూ అమ్మం."],
   "privacy.h1": ["What we count", "మేం ఏం లెక్కిస్తాం"],
-  "privacy.p1": ["Daily totals of page views and searches, and views and clicks on sponsored ads. We don't use cookies for this and don't store IP addresses or anything that identifies you. To count how many people come back, your phone keeps the date of your first visit on the phone itself and tells us once a day only “new” or “returning”. If you came from a search engine or an app, we count its name (for example \"Google\"), not the page you were on or what you searched for. If you tap an alert, we add one to the day's total for that page, not which phone it was.", "పేజీ చూపులు, వెతుకులాటలు, ప్రాయోజిత ప్రకటనల చూపులు, క్లిక్‌ల రోజువారీ మొత్తాలు మాత్రమే. దీనికి కుకీలు వాడం, IP అడ్రస్ లేదా మిమ్మల్ని గుర్తించే వివరాలు నిల్వ చేయం. ఎంతమంది మళ్లీ వస్తున్నారో లెక్కించడానికి, మీ మొదటి సందర్శన తేదీని మీ ఫోన్‌లోనే ఉంచి, రోజుకు ఒకసారి “కొత్త” లేదా “మళ్లీ” అని మాత్రమే మాకు చెబుతుంది. మీరు సెర్చ్ ఇంజిన్ లేదా యాప్ నుండి వస్తే, దాని పేరు మాత్రమే (ఉదాహరణకు \"Google\") లెక్కిస్తాం; మీరు ఉన్న పేజీని లేదా వెతికిన మాటలను కాదు. మీరు అలర్ట్‌ను నొక్కితే ఆ పేజీ రోజువారీ మొత్తానికి ఒకటి కలుపుతాం; ఏ ఫోనో లెక్కించం."],
+  "privacy.p1": ["Daily totals of page views and searches, and views and clicks on sponsored ads. We don't use cookies for this and don't store IP addresses or anything that identifies you. To count how many people come back, your phone keeps the date of your first visit on the phone itself and tells us once a day only “new” or “returning”. If you came from a search engine or an app, we count its name (for example \"Google\"), not the page you were on or what you searched for. If you tap an alert, we add one to the day's total for that page, not which phone it was. The same goes for our links to the family trips and Sankranti.", "పేజీ చూపులు, వెతుకులాటలు, ప్రాయోజిత ప్రకటనల చూపులు, క్లిక్‌ల రోజువారీ మొత్తాలు మాత్రమే. దీనికి కుకీలు వాడం, IP అడ్రస్ లేదా మిమ్మల్ని గుర్తించే వివరాలు నిల్వ చేయం. ఎంతమంది మళ్లీ వస్తున్నారో లెక్కించడానికి, మీ మొదటి సందర్శన తేదీని మీ ఫోన్‌లోనే ఉంచి, రోజుకు ఒకసారి “కొత్త” లేదా “మళ్లీ” అని మాత్రమే మాకు చెబుతుంది. మీరు సెర్చ్ ఇంజిన్ లేదా యాప్ నుండి వస్తే, దాని పేరు మాత్రమే (ఉదాహరణకు \"Google\") లెక్కిస్తాం; మీరు ఉన్న పేజీని లేదా వెతికిన మాటలను కాదు. మీరు అలర్ట్‌ను నొక్కితే ఆ పేజీ రోజువారీ మొత్తానికి ఒకటి కలుపుతాం; ఏ ఫోనో లెక్కించం. కుటుంబ యాత్రలు, సంక్రాంతి లింక్‌లకూ ఇదే పద్ధతి."],
   "privacy.h2": ["What you send us", "మీరు పంపేవి"],
   "privacy.p2": ["Messages, photos, job posts and shop applications are seen by our editors. A phone number or email you give for a reply is never published. A job's contact number is published with the job, as the form says. Photos are published only with your permission and credit.", "సందేశాలు, ఫోటోలు, ఉద్యోగ ప్రకటనలు, దుకాణ దరఖాస్తులను మా ఎడిటర్లు చూస్తారు. జవాబు కోసం ఇచ్చిన ఫోన్ లేదా ఈమెయిల్ ఎప్పుడూ ప్రచురించం. ఫారంలో చెప్పినట్టు, ఉద్యోగ ప్రకటనతో ఫోన్ నంబర్ కనిపిస్తుంది. ఫోటోలు మీ అనుమతి, క్రెడిట్‌తోనే ప్రచురిస్తాం."],
   "privacy.h3": ["Your device", "మీ పరికరం"],
@@ -640,7 +632,7 @@ const STRINGS = {
   "visit.totalKm": ["About {k} km in all, in straight lines from {town} and back; the road distance is more.", "{townTe} నుండి వెళ్ళి రావడానికి సరళ రేఖలో మొత్తం సుమారు {k} కి.మీ; రోడ్డు దూరం ఎక్కువ."],
   "visit.leg": ["{k} km from the previous stop", "ముందు క్షేత్రం నుండి {k} కి.మీ"],
   "visit.legFirst": ["{k} km from {town}", "{townTe} నుండి {k} కి.మీ"],
-  "visit.timingsNote": ["Timings, fees and darshan rules change; always confirm with the temple.", "సమయాలు, రుసుములు, దర్శన నియమాలు మారుతుంటాయి; ఆలయం వద్ద తప్పక నిర్ధారించుకోండి."],
+  "visit.timingsNote": ["Timings, fees and darshan rules change; always confirm before you go.", "సమయాలు, రుసుములు, దర్శన నియమాలు మారుతుంటాయి; వెళ్లే ముందు తప్పక నిర్ధారించుకోండి."],
   "visit.notChecked": ["Compiled from public sources and not yet checked locally. Spotted a mistake? Tell us.", "ప్రచురిత ఆధారాల నుండి సేకరించాం, ఇంకా స్థానికంగా సరిచూడలేదు. తప్పు కనిపిస్తే మాకు చెప్పండి."],
   "visit.sources": ["Sources", "ఆధారాలు"],
   "visit.buses": ["Buses from {town}", "{townTe} నుండి బస్సులు"],
@@ -712,10 +704,7 @@ const STRINGS = {
 
   // event submissions
   "evs.title": ["Tell us about an event", "కార్యక్రమం గురించి తెలియజేయండి"],
-  "evs.intro": ["Organising a jatara, festival, school event or tournament? Send the details; an editor checks them before they appear on the calendar.", "జాతర, పండుగ, బడి కార్యక్రమం లేదా టోర్నమెంట్ నిర్వహిస్తున్నారా? వివరాలు పంపండి; ఎడిటర్ పరిశీలించాక క్యాలెండర్‌లో కనిపిస్తుంది."],
   "evs.what": ["Event name", "కార్యక్రమం పేరు"],
-  "evs.kind": ["Type", "రకం"],
-  "evs.when": ["Date and start time", "తేదీ, ప్రారంభ సమయం"],
   "evs.where": ["Where", "ఎక్కడ"],
   "evs.details": ["Details", "వివరాలు"],
   "evs.contact": ["Your phone or email, for the editor", "ఎడిటర్ కోసం మీ ఫోన్ లేదా ఈమెయిల్"],
@@ -798,7 +787,8 @@ export function LangProvider({ children }: { children: ReactNode }) {
   const [pref, setPref] = useState<Pref>(initialPref);
   const { town } = useOoru();
   const local: "te" | "kn" = town.second_lang === "kn" ? "kn" : "te";
-  const lang: Lang = pref === "en" ? "en" : local;
+  const englishOnly = town.second_lang === "hi"; // Hindi names, but no Hindi pages yet
+  const lang: Lang = pref === "en" || englishOnly ? "en" : local;
   const saving = useLowData();
   const city = town.kind === "city";
   useEffect(() => {
@@ -813,8 +803,9 @@ export function LangProvider({ children }: { children: ReactNode }) {
       ? raw.replaceAll("{townTe}", town.name_te || town.name_en).replaceAll("{town}", town.name_en) : raw;
     // In a Kannada town the "other language" is Kannada: "in English and Telugu" reads "in English and Kannada".
     if (kannadaTown) text = text.replace(/\bTelugu\b/g, "Kannada");
+    if (englishOnly) text = text.replace(/\b(?:Telugu (?:and|or) English|English (?:and|or) Telugu)\b/g, "English").replace(" or the Telugu name", " or its Hindi name").replaceAll("Telugu cinema", "Cinema");
     return text;
-  }, [town, kannadaTown]);
+  }, [town, kannadaTown, englishOnly]);
   useEffect(() => {
     document.documentElement.lang = lang;
   }, [lang]);
@@ -839,6 +830,8 @@ export function LangProvider({ children }: { children: ReactNode }) {
       const app = IN_APP ? APP_WORDS[key] : undefined;
       if (app) s = app[lang === "en" ? 0 : lang === "te" ? 1 : 2];
       else if (city && CITY[key]) s = CITY[key][lang === "en" ? 0 : lang === "te" ? 1 : 2];
+      else if (englishOnly && key === "site.tagline") s = "Our town, our information";
+      else if (englishOnly && key === "nav.metro") s = "Metro stations";
       else if (local === "kn" && key === "site.tagline") s = KN[key]; // bilingual line: Kannada half, never Telugu
       else if (key === "lang.switch") s = lang === "en" ? SWITCH[local].label : "English";
       else if (key === "lang.switchLabel") s = lang === "en" ? SWITCH[local].aria : "Read this site in English";
@@ -853,7 +846,7 @@ export function LangProvider({ children }: { children: ReactNode }) {
     // The second argument is the town's own language: Telugu interface text, or the database's local
     // field (Kannada for Bengaluru). In a Kannada town, Telugu text is skipped for English.
     pick: (en, te) => withTown(lang === "en" || !te || (lang === "kn" && TELUGU_SCRIPT.test(te)) ? en : te),
-  }), [lang, local, city, town.slug, setLang, withTown]);
+  }), [lang, local, englishOnly, city, town.slug, setLang, withTown]);
   return <LangContext.Provider value={value}>{children}</LangContext.Provider>;
 }
 
@@ -876,6 +869,15 @@ export function formatTime(hhmm: string, lang: Lang): string {
     ? (h < 5 ? "ಮುಂಜಾನೆ" : h < 12 ? "ಬೆಳಿಗ್ಗೆ" : h < 16 ? "ಮಧ್ಯಾಹ್ನ" : h < 19 ? "ಸಂಜೆ" : "ರಾತ್ರಿ")
     : (h < 5 ? "తెల్లవారుజాము" : h < 12 ? "ఉదయం" : h < 16 ? "మధ్యాహ్నం" : h < 19 ? "సాయంత్రం" : "రాత్రి");
   return `${part} ${clock}`;
+}
+
+/** From one time to another, with the part of the day said once when it is the same: "12:21 – 1:46 pm", "మధ్యాహ్నం 12:21 – 1:46".
+ *  The two times stay on one line: the joiner keeps a narrow card from breaking after the dash. */
+export function formatTimeRange(from: string, to: string, lang: Lang): string {
+  const a = formatTime(from, lang), b = formatTime(to, lang);
+  const [i, j] = [a.lastIndexOf(" "), b.lastIndexOf(" ")];
+  if (lang === "en") return a.slice(i) === b.slice(j) ? `${a.slice(0, i)} – ${b}` : `${a} – ${b}`;
+  return a.slice(0, i) === b.slice(0, j) ? `${a}\u00a0–\u2060\u00a0${b.slice(j + 1)}` : `${a} – ${b}`;
 }
 
 export function dayName(weekday: number, lang: Lang): string {

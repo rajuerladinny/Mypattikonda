@@ -1,7 +1,7 @@
 """Each town's own emblem: a coloured disc with a white picture of what the town is known for.
 
 One definition per emblem (simple shapes on a 64×64 grid) is drawn two ways: as SVG for the page
-header, footer and browser tab, and with Pillow as PNG for phone app icons and the WhatsApp share image.
+header, footer and browser tab, and with Pillow for phone app icons and the picture of a shared link (share_card.py).
 
 The built-in emblems use only well-known facts about each town. A town with none (or a new town)
 gets its initial on a colour of its own; an admin can pick another emblem or colour for any town.
@@ -35,6 +35,7 @@ MOTIFS: dict[str, tuple[str, str]] = {
     "barrage": ("River barrage", "A long barrage of arches across a river, a temple hill behind."),
     "lighthouse": ("Lighthouse", "A port city by the sea."),
     "charminar": ("Charminar", "Four minarets and a great arch: Hyderabad's old-city landmark."),
+    "skyline": ("City towers", "A city of tall office towers."),
     "letter": ("First letter", "The town's initial, when no picture fits yet."),
 }
 
@@ -50,6 +51,7 @@ BUILT_IN: dict[str, tuple[str, str]] = {
     "hyderabad": ("charminar", "#6B4C9A"),
     "vijayawada": ("barrage", "#1F6F78"),  # Prakasam Barrage on the Krishna, Indrakeeladri hill behind
     "visakhapatnam": ("lighthouse", "#0E5E9C"),  # by the Bay of Bengal
+    "gurugram": ("skyline", "#1D4E6B"),  # the office towers of Cyber City and Golf Course Road
 }
 PALETTE = ("#145A3E", "#2F6690", "#8C2F39", "#6B4C9A", "#9A5B1E", "#1F6F78", "#A13D63", "#4F6D1F")
 
@@ -115,6 +117,11 @@ def shapes(motif: str, letter: str = "") -> list[tuple]:
         s += [("rect", 28.5, 34, 7, 18, WHITE), ("rect", 15, 50, 34, 3.5, WHITE),
               ("circle", 32, 19, 10, WHITE), ("circle", 22, 28, 9, WHITE), ("circle", 42, 28, 9, WHITE),
               ("circle", 32, 30, 10, WHITE)]
+    elif motif == "skyline":  # five towers, the middle one tallest, their windows cut out
+        for x, y, w in ((10.5, 33, 8), (20, 22, 8), (29.5, 11, 8), (39, 19, 8), (48.5, 30, 6)):
+            s.append(("rect", x, y, w, 52 - y, WHITE))
+            s += [("rect", x + 1.8 + 2.7 * i, wy, 1.6, 2.6, "bg") for i in range(2) for wy in range(int(y) + 4, 47, 6) if w > 6 or i == 0]
+        s += [("poly", [(29.5, 11.2), (37.5, 11.2), (37.5, 6)], WHITE), ("rect", 9, 52, 46, 2.6, WHITE)]
     elif motif == "tower":
         s += [("rect", 20, 25, 24, 30, WHITE), ("rect", 17.5, 21, 29, 5, WHITE),
               ("rect", 17.5, 14, 6, 8, WHITE), ("rect", 29, 14, 6, 8, WHITE), ("rect", 40.5, 14, 6, 8, WHITE),
@@ -256,65 +263,18 @@ def icon_png(motif: str, colour: str, letter: str, size: int, kind: str = "any")
     return _png(img, (size, size))
 
 
-@lru_cache(maxsize=32)
-def share_png(motif: str, colour: str, letter: str, name: str, tagline: str) -> bytes:
-    """1200×630 share picture (WhatsApp, Facebook): the emblem, the town's name and a line about the site."""
-    return _share(motif, colour, letter, name, tagline, lambda size, bold: _font(size, bold))
+# ---------- the family trips' cards (drawn in share_card.py) ----------
+
+TRIP_CARDS = {  # emblem, colour, letter, then the city's name in each language
+    "hyderabad": ("charminar", "#115950", "H", {"en": "Hyderabad", "te": "హైదరాబాద్", "kn": "ಹೈದರಾಬಾದ್"}),
+    "visakhapatnam": ("lighthouse", "#0E5E9C", "V", {"en": "Visakhapatnam", "te": "విశాఖపట్నం", "kn": "ವಿಶಾಖಪಟ್ಟಣ"}),
+    "bengaluru": ("tree", "#2F7D4A", "B", {"en": "Bengaluru", "te": "బెంగళూరు", "kn": "ಬೆಂಗಳೂರು"}),
+    "vijayawada": ("barrage", "#1F6F78", "V", {"en": "Vijayawada", "te": "విజయవాడ", "kn": "ವಿಜಯವಾಡ"}),
+}
+THREE_DAYS = {"vijayawada"}  # the others are four
+TRIP_LINE = {"te": "{} రోజుల కుటుంబ యాత్ర, మ్యాప్‌లు, బడ్జెట్", "kn": "{} ದಿನಗಳ ಕುಟುಂಬ ಪ್ರವಾಸ, ನಕ್ಷೆ, ಬಜೆಟ್", "en": "{} days with the family, maps and a trip budget"}
+TRIP_DAYS = {"te": ("నాలుగు", "మూడు"), "kn": ("ನಾಲ್ಕು", "ಮೂರು"), "en": ("Four", "Three")}
 
 
-FONTS = Path(__file__).resolve().parent / "fonts"
-LOCAL = {"te": ("noto-sans-telugu-bold.ttf", "మన ఊరు", "మార్కెట్ ధరలు, బస్సులు, ప్రకటనలు, వైద్యులు, దుకాణాలు, తెలుగులో"),
-         "kn": ("noto-sans-kannada-bold.ttf", "ನಮ್ಮ ಊರು", "ಮಾರುಕಟ್ಟೆ ಬೆಲೆ, ಬಸ್ಸುಗಳು, ಪ್ರಕಟಣೆಗಳು, ವೈದ್ಯರು, ಅಂಗಡಿಗಳು, ಕನ್ನಡದಲ್ಲಿ")}
-
-
-@lru_cache(maxsize=16)
-def share_png_local(motif: str, colour: str, letter: str, name: str, lang: str) -> bytes | None:
-    """The same picture in Telugu or Kannada. None when this machine can't join their letters properly (Pillow needs
-    the FriBiDi library for that): broken letters would be worse than the English picture."""
-    if lang not in LOCAL or not features.check("raqm"):
-        return None
-    file, site, tagline = LOCAL[lang]
-    return _share(motif, colour, letter, name, tagline, lambda size, bold: ImageFont.truetype(str(FONTS / file), size), site)
-
-
-def _share(motif: str, colour: str, letter: str, name: str, tagline: str, font, site: str = "Mana Ooru") -> bytes:
-    W, H, k = 1200, 630, 2
-    img = Image.new("RGBA", (W * k, H * k), CREAM)
-    d = ImageDraw.Draw(img)
-    d.rectangle((0, 0, W * k, 14 * k), fill=colour)
-    d.rectangle((0, (H - 14) * k, W * k, H * k), fill=GREEN_DARK)
-    _draw(img, motif, colour, letter, 90 * k, 165 * k, 300 * k)
-    title = font(int(96 * k if len(name) <= 11 else 72 * k), True)
-    d.text((450 * k, 270 * k), name, font=title, fill="#1E2A24", anchor="ls")
-    # Two pieces: the Telugu and Kannada fonts have no English letters.
-    d.text((452 * k, 345 * k), site, font=font(40 * k, True), fill=GREEN_DARK, anchor="ls")
-    d.text((452 * k + d.textlength(site, font=font(40 * k, True)), 345 * k), " · mana-ooru.com", font=_font(40 * k), fill=GREEN_DARK, anchor="ls")
-    words, lines, line = tagline.split(), [], ""
-    for w in words:  # wrap to the space on the right
-        if len(line) + len(w) + 1 > 34 and line:
-            lines.append(line)
-            line = w
-        else:
-            line = f"{line} {w}".strip()
-    lines.append(line)
-    for i, ln in enumerate(lines[:3]):
-        x = 452 * k
-        for n, part in enumerate(ln.split(",")):  # the Telugu and Kannada fonts have no comma either
-            for text, f in ((",", _font(34 * k, bold=False)), (part, font(34 * k, False)))[0 if n else 1:]:
-                d.text((x, (410 + i * 48) * k), text, font=f, fill="#4A564F", anchor="ls")
-                x += d.textlength(text, font=f)
-    return _png(img, (W, H))
-
-
-@lru_cache(maxsize=3)
-def hyderabad_card(lang: str) -> bytes:
-    """One public image per language, independent of the sender's private itinerary."""
-    args = ("charminar", "#115950", "H")
-    if lang in LOCAL and features.check("raqm"):
-        file, site, _ = LOCAL[lang]
-        name, caption = {
-            "te": ("హైదరాబాద్", "నాలుగు రోజుల కుటుంబ యాత్ర, మ్యాప్‌లు, బడ్జెట్"),
-            "kn": ("ಹೈದರಾಬಾದ್", "ನಾಲ್ಕು ದಿನಗಳ ಕುಟುಂಬ ಪ್ರವಾಸ, ನಕ್ಷೆ, ಬಜೆಟ್"),
-        }[lang]
-        return _share(*args, name, caption, lambda size, bold: ImageFont.truetype(str(FONTS / file), size), site)
-    return share_png(*args, "Hyderabad", "Four days with the family, maps and a trip budget")
+# The page that lists them all.
+ALL_TRIPS = ("charminar", "#115950", "T", {"en": "Family trips", "te": "కుటుంబ యాత్రలు", "kn": "ಕುಟುಂಬ ಪ್ರವಾಸಗಳು"})

@@ -1,3 +1,4 @@
+import { TripsLink } from "../components/SeasonLink";
 import { TownList, TownPlaces, useOnMap } from "../components/TownPlaces";
 import { KodigehalliNearby } from "../components/KodigehalliNearby";
 import { CityTrip } from "../components/CityTrip";
@@ -10,10 +11,13 @@ import { Link, useParams, useSearchParams } from "react-router-dom";
 import { ApiError, api, request } from "../api";
 import { useLang } from "../i18n";
 import { formatDate, useTitle } from "../util";
+import { LoadFailed, unlessMissing } from "../components/LoadFailed";
 import { NotFound } from "./NotFound";
 import { ShareButton } from "../components/Share";
 import { ConfirmedByResidents, StillRight } from "../components/stillRight";
 import { contestDevice } from "../components/contest";
+import { useT3 } from "../components/useT3";
+import { BusHero, BusStand, ByTrain, WhereTo } from "./buses/BusTop";
 
 /* Buses from Pattikonda: a "next buses" board with live countdowns, and a full timetable per
    destination. Times come from the bus station board and residents, checked by editors. */
@@ -94,10 +98,11 @@ function BusTip() {
     onSuccess: (r) => { setTime(""); if (r.added) qc.invalidateQueries({ queryKey: ["bus-board"] }); },
   });
   const list = opts.data?.destinations ?? [];
+  if (opts.isLoading) return <div className="panel skeleton mt-4 min-h-96" aria-busy="true" />;
   if (!list.length) return null;
   const r = m.data;
   return (
-    <section className="panel" style={{ marginTop: 32 }} aria-labelledby="tip-h">
+    <section className="panel mt-4" aria-labelledby="tip-h">
       <h2 id="tip-h" style={{ marginTop: 0 }}>{say("Know a bus time? Add it", "బస్సు సమయం తెలుసా? చేర్చండి", "ಬಸ್ ಸಮಯ ಗೊತ್ತೇ? ಸೇರಿಸಿ")}</h2>
       <p className="small muted">{say(`When ${opts.data?.needed ?? 3} different people report the same bus, it goes on the timetable by itself, marked "reported by residents".`,
         `${opts.data?.needed ?? 3} మంది వేర్వేరుగా ఒకే బస్సు గురించి చెబితే, అది "నివాసితులు తెలిపినది" అని గుర్తుతో టైమ్‌టేబుల్‌లో తనంతట తానే చేరుతుంది.`,
@@ -123,6 +128,22 @@ function BusTip() {
   );
 }
 
+/** The way to the form; it opens in its place. */
+function KnowATime({ timed }: { timed: boolean }) {
+  const say = useT3();
+  const [open, setOpen] = useState(false);
+  if (open) return <BusTip />;
+  return (
+    <button type="button" className="tell-card" onClick={() => setOpen(true)}>
+      <span aria-hidden="true">🕒</span>
+      <span><b>{say(["Know a bus time?", "బస్సు సమయం తెలుసా?", "ಬಸ್ ಸಮಯ ಗೊತ್ತೇ?"])}</b>
+        <small>{timed ? say(["Add one we are missing.", "ఇక్కడ లేనిది ఉంటే చేర్చండి.", "ಇಲ್ಲಿ ಇಲ್ಲದ್ದನ್ನು ಸೇರಿಸಿ."])
+          : say(["No times here yet. Add one you know: it shows once 3 people say the same.", "ఇక్కడ సమయాలు ఇంకా లేవు. మీకు తెలిసినది చేర్చండి: 3 మంది ఒకటే చెబితే కనిపిస్తుంది.", "ಇಲ್ಲಿ ಸಮಯ ಇನ್ನೂ ಇಲ್ಲ. ನಿಮಗೆ ಗೊತ್ತಿರುವುದನ್ನು ಸೇರಿಸಿ: 3 ಜನ ಒಂದೇ ಹೇಳಿದರೆ ಕಾಣುತ್ತದೆ."])}</small></span>
+      <b aria-hidden="true">→</b>
+    </button>
+  );
+}
+
 const MetroFares = lazy(() => import("../components/MetroFares"));
 
 export function Buses() {
@@ -137,11 +158,10 @@ function BusBoard() {
   const { town } = useOoru();
   const { has, data: counts } = useSections();
   const onMap = useOnMap(); // the stands and stations on the town's map
-  const noTimes = onMap && counts?.bus_times === 0;
   const city = town.slug === "bengaluru";
   const kn = lang === "kn";
   const { pick, inMins } = useBusText();
-  const title = noTimes ? pick("Bus stands and railway stations in {town}", "{townTe}: బస్టాండ్లు, రైల్వే స్టేషన్లు") : t("bus.title");
+  const title = t("bus.title");
   useTitle(title);
   const [sp, setSp] = useSearchParams();
   const to = sp.get("to");
@@ -165,19 +185,22 @@ function BusBoard() {
   }, [routes, to, clock]);
   const telling = sp.has("tell"); // from the notice at the bus stand: the form comes first
   const hasTimes = routes.some((r) => r.departures.length > 0);
+  const timed = hasTimes || (counts?.bus_times ?? 0) > 0; // the counts come with the page, before the timetable
   const shown = showAll ? ahead : ahead.slice(0, 10);
   const selected = routes.find((r) => r.slug === to);
 
+  const nextOf = (slug: string) => {
+    const next = routes.find((r) => r.slug === slug)?.departures.find((d) => runsOn(d, clock.weekday) && mins(d.time) >= clock.minutes - 1);
+    return next ? `${pick("Next", "తదుపరి")} ${next.time}` : pick("Bus times", "బస్సు సమయాలు");
+  };
+
   return (
-    <div className="wrap" style={{ maxWidth: 960 }}>
-      <nav className="crumbs" aria-label="Breadcrumb"><Link to="/">{t("nav.home")}</Link> / {t("cat.buses")}</nav>
-      <div className="section-head" style={{ marginBottom: 8 }}>
-        <h1 style={{ margin: 0 }}>🚌 {title}</h1>
-        <span className="bus-clock" aria-label={pick("Time now", "ఇప్పటి సమయం")}>🕒 {clock.hhmm}</span>
-      </div>
-      {telling && <div style={{ marginBottom: 24 }}><BusTip /></div>}
-      {city && <><Link className="btn btn-secondary mb-3" to="/buses?mode=metro">🚇 {kn ? "ಮೆಟ್ರೋ ದರಗಳು" : "Metro fares"} →</Link><CityTrip /></>}
-      {city ? <section className="panel panel-mist mb-4">
+    <>
+    <BusHero title={title}>{telling ? <BusTip /> : <BusStand />}</BusHero>
+    <div className="wrap page-body">
+      {telling && <div className="mt-6"><BusStand /></div>}
+      {city && <><div className="mt-5"><Link className="btn btn-secondary mb-3" to="/buses?mode=metro">🚇 {kn ? "ಮೆಟ್ರೋ ದರಗಳು" : "Metro fares"} →</Link></div><CityTrip /></>}
+      {city && <section className="panel panel-mist mb-4">
         <h2>{kn ? "ನಗರ ಮತ್ತು ವಿಮಾನ ನಿಲ್ದಾಣದ ಬಸ್ಸುಗಳು" : "City and airport buses"}</h2>
         <p>{kn ? "ಮಾರ್ಗ ಮತ್ತು ಸಮಯವನ್ನು ಪ್ರಯಾಣಕ್ಕೂ ಮೊದಲು ಬಿಎಂಟಿಸಿ ಆ್ಯಪ್‌ನಲ್ಲಿ ಪರಿಶೀಲಿಸಿ." : "Check routes and timings with BMTC before you travel. This board shows community timetables. For live updates, open Namma BMTC."}</p>
         <div className="btn-row">
@@ -186,15 +209,10 @@ function BusBoard() {
             : <a className="btn btn-secondary" href={sources.metro}>BMRCL ↗</a>}
           <Link to="/notices?kind=road">{kn ? "ಸಂಚಾರ ಸೂಚನೆಗಳು" : "Traffic notices"}</Link>
         </div>
-      </section> : noTimes ? <p className="muted" style={{ marginTop: 0 }}>{pick("Bus times from {town} are not added yet. These are the stands, stops and stations on the map.",
-        "{townTe} నుండి బస్సు సమయాలు ఇంకా చేర్చలేదు. మ్యాప్‌లో ఉన్న బస్టాండ్లు, స్టాపులు, స్టేషన్లు ఇవి.")}</p> : <>
-      <p className="muted" style={{ marginTop: 0 }}>{pick("Departures from {town} bus station. Pick where you're going.", "{townTe} బస్ స్టేషన్ నుండి బయలుదేరే బస్సులు. ఎక్కడికి వెళ్తున్నారో ఎంచుకోండి.")}</p>
-      <p><Link to="/journey" className="btn btn-secondary">🧭 {pick("Plan a journey with changes (bus and train)", "మార్పులతో ప్రయాణం ప్లాన్ (బస్సు, రైలు)")}</Link></p>
+      </section>}
 
-      </>}
-
-      {routes.length > 0 && !noTimes && (
-        <div className="seg bus-dest" role="group" aria-label={t("bus.where")}>
+      {routes.length > 0 && timed && (
+        <div className="seg bus-dest mt-6" role="group" aria-label={t("bus.where")}>
           <button type="button" aria-pressed={!to} onClick={() => { setSp({}); setShowAll(false); }}>{pick("All", "అన్నీ")}</button>
           {routes.map((r) => (
             <button key={r.slug} type="button" aria-pressed={to === r.slug} onClick={() => { setSp({ to: r.slug }); setShowAll(false); }}>{pick(r.destination, r.destination_te)}</button>
@@ -202,12 +220,13 @@ function BusBoard() {
         </div>
       )}
 
-      {q.isLoading && !noTimes && <div className="skeleton" style={{ height: 280, marginTop: 16 }} aria-hidden="true" />}
+      {q.isLoading && timed && <div className="skeleton" style={{ height: 280, marginTop: 16 }} aria-hidden="true" />}
 
-      {q.data && !noTimes && (!city || routes.length > 0) && (
+      {q.data && timed && (
         <section className="panel bus-board" aria-labelledby="next-h">
           <div className="live-head">
             <h2 id="next-h">{selected ? pick(`Next buses to ${selected.destination}`, `${selected.destination_te ?? selected.destination}కు తదుపరి బస్సులు`) : pick("Next buses", "తదుపరి బస్సులు")}</h2>
+            <span className="bus-clock" aria-label={pick("Time now", "ఇప్పటి సమయం")}>🕒 {clock.hhmm}</span>
             {selected && <Link to={`/buses/${selected.slug}`} className="small">{pick("Full timetable", "పూర్తి టైమ్‌టేబుల్")} →</Link>}
           </div>
           {justLeft.length > 0 && (
@@ -261,36 +280,17 @@ function BusBoard() {
         </section>
       )}
 
-      {onMap && (noTimes || !q.isLoading) && <TownPlaces more={false}>{(start) => <TownList start={start} category="transport-stops" />}</TownPlaces>}
-
-      {routes.length > 0 && !to && (
-        <section style={{ marginTop: 32 }} aria-labelledby="dest-h">
-          <h2 id="dest-h">{pick("Destinations", "గమ్యస్థానాలు")}</h2>
-          <ul className="cards-grid grid-3 bus-cards">
-            {routes.map((r) => {
-              const today = r.departures.filter((d) => runsOn(d, clock.weekday));
-              const next = today.find((d) => mins(d.time) >= clock.minutes - 1);
-              return (
-                <li key={r.slug}>
-                  <Link to={`/buses/${r.slug}`} className="panel bus-card">
-                    <strong className="bus-card-dest">{pick(r.destination, r.destination_te)}</strong>
-                    {r.departures.length === 0 ? <span className="small muted">{pick("Timings being collected", "సమయాలు సేకరిస్తున్నాం")}</span>
-                      : next ? <span>{pick("Next", "తదుపరి")} <strong>{next.time}</strong> · <span className="small muted">{pick(`${today.length} buses today`, `ఈరోజు ${today.length} బస్సులు`)}</span></span>
-                        : <span className="small muted">{pick("No more today", "ఈరోజు ఇక లేవు")}</span>}
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-      )}
-
-      {/* After the timetable has loaded, so it doesn't push these down when it arrives. */}
-      {!q.isLoading && <>{!telling && <BusTip />}<BusNotes /></>}
-      {q.data && routes.length === 0 && !onMap && <p className="muted">{t("bus.none")}</p>}
+      <WhereTo next={timed ? nextOf : undefined} />
+      {!telling && <KnowATime timed={timed} />}
+      <ByTrain />
+      {timed && <p className="mt-5"><Link to="/journey" className="btn btn-secondary">🧭 {pick("Plan a journey with changes (bus and train)", "మార్పులతో ప్రయాణం ప్లాన్ (బస్సు, రైలు)")}</Link></p>}
+      {onMap && <TownPlaces more={false}>{(start) => <TownList start={start} category="transport-stops" />}</TownPlaces>}
+      <div className="my-5 max-w-md"><TripsLink on="buses" /></div>
+      <BusNotes timed={timed} />
       <KodigehalliNearby category="transport-stops" en="Bus stops and Metro stations near Kodigehalli" kn="ಕೊಡಿಗೇಹಳ್ಳಿ ಬಳಿಯ ಬಸ್ ನಿಲ್ದಾಣಗಳು, ಮೆಟ್ರೋ ನಿಲ್ದಾಣಗಳು"
         note={["Stops only; BMTC route numbers and timings are not added yet.", "ನಿಲ್ದಾಣಗಳು ಮಾತ್ರ; BMTC ಮಾರ್ಗ ಸಂಖ್ಯೆ ಮತ್ತು ಸಮಯ ಇನ್ನೂ ಸೇರಿಸಿಲ್ಲ."]} />
     </div>
+    </>
   );
 }
 
@@ -378,7 +378,7 @@ function TimesFrom({ source }: { source?: string | null }) {
   return text ? <p className="small muted" data-testid="times-from" style={{ marginTop: 0 }}>{text}</p> : null;
 }
 
-function BusNotes() {
+function BusNotes({ timed = true }: { timed?: boolean }) {
   const { pick, lang } = useLang();
   const { town, ready } = useOoru();
   if (!ready) return null;
@@ -387,8 +387,8 @@ function BusNotes() {
   </p>;
   return (
     <div className="panel panel-mist small" style={{ marginTop: 24 }}>
-      <p style={{ marginTop: 0 }}>ℹ️ {pick("Timings come from the bus station timetable and from residents (three people must report the same bus before it is added). Buses can run late or be cancelled — when in doubt, ask at the enquiry counter.",
-        "సమయాలు బస్ స్టేషన్ టైమ్‌టేబుల్ నుండి, ప్రజల నుండి వచ్చినవి (ఒకే బస్సు గురించి ముగ్గురు చెప్పిన తర్వాతే చేరుస్తాం). బస్సులు ఆలస్యం కావచ్చు, రద్దు కావచ్చు — సందేహం ఉంటే ఎంక్వైరీ కౌంటర్‌లో అడగండి.")}</p>
+      {timed && <p style={{ marginTop: 0 }}>ℹ️ {pick("Timings come from the bus station timetable and from residents (three people must report the same bus before it is added). Buses can run late or be cancelled — when in doubt, ask at the enquiry counter.",
+        "సమయాలు బస్ స్టేషన్ టైమ్‌టేబుల్ నుండి, ప్రజల నుండి వచ్చినవి (ఒకే బస్సు గురించి ముగ్గురు చెప్పిన తర్వాతే చేరుస్తాం). బస్సులు ఆలస్యం కావచ్చు, రద్దు కావచ్చు — సందేహం ఉంటే ఎంక్వైరీ కౌంటర్‌లో అడగండి.")}</p>}
       <p>👩 {pick("Free for women: Palle Velugu, Ultra Palle Velugu and Express buses are free for girls, women and transgender persons living in Andhra Pradesh (Stree Shakti). Show a photo ID.",
         "మహిళలకు ఉచితం: పల్లె వెలుగు, అల్ట్రా పల్లె వెలుగు, ఎక్స్‌ప్రెస్ బస్సుల్లో ఆంధ్రప్రదేశ్ బాలికలు, మహిళలు, ట్రాన్స్‌జెండర్లకు ఉచితం (స్త్రీ శక్తి). ఫోటో గుర్తింపు కార్డు చూపించండి.")} <Link to="/schemes/stree-shakti-free-bus">{pick("Details", "వివరాలు")}</Link></p>
       <p style={{ marginBottom: 0 }}>📍 {pick("Where is my bus? Use APSRTC's official Live Track with the bus service number.", "నా బస్సు ఎక్కడుంది? సర్వీస్ నంబర్‌తో APSRTC అధికారిక లైవ్ ట్రాక్ వాడండి.")} <a href={LIVE_TRACK} target="_blank" rel="noopener noreferrer">APSRTC Live Track ↗</a></p>
@@ -407,12 +407,13 @@ export function BusRoutePage() {
   const { pick, inMins, days } = useBusText();
   const say = (en: string, te: string, kn: string) => (lang === "kn" ? kn : pick(en, te));
   const clock = useIndiaClock();
-  const r = useQuery({ queryKey: ["bus-route", slug], queryFn: () => api.busRoute(slug!), retry: false });
+  const r = useQuery({ queryKey: ["bus-route", slug], queryFn: () => api.busRoute(slug!), retry: unlessMissing });
   const status = useBusStatus();
   const dest = r.data ? pick(r.data.destination, r.data.destination_te) : "";
   const origin = r.data ? pick(r.data.origin, r.data.origin_te) : "";
   useTitle(r.data ? t("bus.to", { a: origin, b: dest }) : t("cat.buses"));
   if (r.error instanceof ApiError && r.error.status === 404) return <NotFound />;
+  if (r.isError && !r.data) return <LoadFailed again={() => void r.refetch()} />;
   if (!r.data) return <div className="wrap" aria-busy="true"><div className="skeleton" style={{ height: 240, marginTop: 48 }} /></div>;
   const route = r.data;
   const deps = (route.departures ?? []) as Departure[];
@@ -484,7 +485,8 @@ export function BusRoutePage() {
       </div>
 
       <div className="btn-row" style={{ marginTop: 16 }}>
-        <ShareButton small={false} card="bus" text={pick(`🚌 {town} → ${route.destination} bus timings`, `🚌 {townTe} → ${route.destination_te ?? route.destination} బస్సు సమయాలు`)} />
+        <ShareButton small={false} card="bus" text={deps.length ? pick(`🚌 {town} → ${route.destination} bus timings`, `🚌 {townTe} → ${route.destination_te ?? route.destination} బస్సు సమయాలు`)
+          : pick(`🚌 {town} → ${route.destination} bus: where to board`, `🚌 {townTe} → ${route.destination_te ?? route.destination} బస్సు: ఎక్కే చోటు`)} />
       </div>
       {deps.length > 0 && (
         <StillRight path={`/buses/${encodeURIComponent(route.slug)}/confirm`} storeKey={`bus:${route.slug}`} show={!!route.ask_confirm}

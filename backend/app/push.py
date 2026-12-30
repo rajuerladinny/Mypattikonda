@@ -36,6 +36,7 @@ TOPIC_LABELS = {
     "week": ("Your week in town: one message on Sunday evening", "ఈ వారం మీ ఊర్లో: ఆదివారం సాయంత్రం ఒకే సందేశం"),
     "notices": ("Power cuts, water timings and town notices", "కరెంట్ కోతలు, నీటి సమయాలు, పట్టణ ప్రకటనలు"),
     "prices": ("Today's tomato price, and the week's prices every Sunday evening", "నేటి టమాటా ధర, ప్రతి ఆదివారం సాయంత్రం వారపు ధరలు"),
+    "rentals": ("New rentals in your area, once in the evening", "మీ ప్రాంతంలో కొత్త అద్దె ప్రకటనలు, సాయంత్రం ఒక్కసారి"),
     "event_eve": ("Tomorrow’s events, from 6 pm", "రేపటి కార్యక్రమాలు, సాయంత్రం 6 నుంచి"),
     "events": ("Festivals and events", "పండుగలు, కార్యక్రమాలు"),
     "exams": ("Exam dates, hall tickets and results", "పరీక్ష తేదీలు, హాల్ టికెట్లు, ఫలితాలు"),
@@ -125,6 +126,8 @@ def phone_lang(sub: PushSubscription) -> str:
     if sub.lang not in ("te", "kn"):
         return "en"
     town = locations.by_id(sub.location_id)
+    if town is not None and town.second_lang not in ("te", "kn"):
+        return "en"  # no messages in Hindi yet
     return town.second_lang if town is not None else sub.lang
 
 
@@ -136,8 +139,9 @@ def town_icon(location_id: int | None) -> str:
     return f"/api/brand/{town.slug}/icon-192.png?v={version(town)}"
 
 
-def send_one(db: Session, sub: PushSubscription, title: str, body: str, url: str, tag: str) -> str:
-    result = _deliver(sub, _vapid(db), _subject(), {"title": title, "body": body, "url": locations.path(url if url.startswith("/") else "/", locations.by_id(sub.location_id)), "tag": tag,
+def send_one(db: Session, sub: PushSubscription, title: str, body: str, url: str, tag: str, town=None) -> str:
+    """`town`: whose page the tap opens, when it isn't the phone's own town."""
+    result = _deliver(sub, _vapid(db), _subject(), {"title": title, "body": body, "url": locations.path(url if url.startswith("/") else "/", town or locations.by_id(sub.location_id)), "tag": tag,
                                                     "icon": town_icon(sub.location_id)})
     if result == "gone":
         db.delete(sub)

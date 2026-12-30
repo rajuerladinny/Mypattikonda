@@ -6,14 +6,14 @@ Also which pages are left out of the sitemap: those with nothing in them yet, an
 from __future__ import annotations
 
 import html
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from . import locations
 from . import services as svc
-from .models import BankBranch, BloodDonor, Classified, Holiday, Memory, Notice, Poll, Property, ServiceWorker, Train, WeeklyDigest
+from .models import BankBranch, BloodDonor, Classified, Holiday, Memory, Notice, Poll, Property, ServiceWorker, WeeklyDigest
 
 e = html.escape
 DAYS = (("Monday", "సోమవారం", "ಸೋಮವಾರ"), ("Tuesday", "మంగళవారం", "ಮಂಗಳವಾರ"), ("Wednesday", "బుధవారం", "ಬುಧವಾರ"),
@@ -63,16 +63,61 @@ def _timings(db: Session, lang: str) -> str:
                     "<table><tr>" + "".join(f"<th>{e(h)}</th>" for h in heads) + "</tr>" + "".join(rows) + f"</table><p>{e(how)}</p>")
 
 
-def _trains(db: Session, lang: str) -> str:
-    from .routers.trains import _at, station
+def _forecast(db: Session) -> tuple[dict | None, dict | None]:
+    """The kept forecast without days that are over, and its sentence. Every page already asks for it (page_data.py)."""
+    from . import weather
 
-    rows = sorted(db.scalars(select(Train).where(Train.status == "published")), key=lambda t: (_at(t), t.number))
-    st = station(db)
-    items = []
-    for t in rows:
-        days = ", ".join(DAYS[d][{"te": 1, "kn": 2}.get(lang, 0)] for d in t.days) or _t(lang, "Daily", "ప్రతిరోజూ", "ಪ್ರತಿದಿನ")
-        items.append(e(f"{_at(t):%H:%M} · {t.number} {_own(lang, t.name, t.name_te)} · {t.origin} → {t.destination} · {days}"))
-    return _section(_own(lang, st["name"], st.get("name_te")) if st else _t(lang, "Trains", "రైళ్లు", "ರೈಲುಗಳು"), _ul(items))
+    today = svc.local_today().isoformat()
+    data = weather.get_forecast(db)
+    if data is None:
+        return None, None
+    return {**data, "days": [d for d in data["days"] if d["date"] >= today]}, weather.week_line(data, today)
+
+
+def _weather(db: Session, lang: str) -> str:
+    data, _ = _forecast(db)  # the sentence is the page's description, just above
+    if data is None:
+        return ""
+    here, today = locations.here(), svc.local_today()
+    # Without today's high (weather.py), the table starts tomorrow.
+    rows = [d for d in data["days"] if not d.get("rest")]
+    heads = [_t(lang, *x) for x in (("Day", "రోజు", "ದಿನ"), ("High", "గరిష్ఠం", "ಗರಿಷ್ಠ"), ("Low", "కనిష్ఠం", "ಕನಿಷ್ಠ"), ("Rain", "వర్షం", "ಮಳೆ"))]
+    mm = _t(lang, "mm", "మి.మీ", "ಮಿ.ಮೀ")
+    table = "<table><tr>" + "".join(f"<th>{e(h)}</th>" for h in heads) + "</tr>" + "".join(
+        "<tr>" + "".join(f"<td>{e(c)}</td>" for c in (_day(date.fromisoformat(d["date"]), lang), f"{d['max_c']}°C", f"{d['min_c']}°C", f"{d['rain_mm']:g} {mm}")) + "</tr>"
+        for d in rows) + "</table>"
+    return _section(_t(lang, f"{here.name_en}: the days ahead", f"{here.name_te}: రాబోయే రోజులు", f"{here.name_te}: ಮುಂದಿನ ದಿನಗಳು"),
+                    table + f"<p>{e(data['attribution'])}</p>")
+
+
+def _emergency(db: Session, lang: str) -> str:
+    """The town's own police stations and hospitals. The phone numbers themselves come from seo.py."""
+    from .models import Category, Place
+    from .seo import _link
+
+    here, out = locations.here(), ""
+    for slug, *title in (("police", f"Police stations in {here.name_en}", f"{here.name_te} పోలీస్ స్టేషన్లు", f"{here.name_te} ಪೊಲೀಸ್ ಠಾಣೆಗಳು"),
+                         ("hospitals", f"Hospitals in {here.name_en}", f"{here.name_te} ఆసుపత్రులు", f"{here.name_te} ಆಸ್ಪತ್ರೆಗಳು")):
+        rows = db.scalars(svc.public_places_query().where(Category.slug == slug).order_by(Place.name_en).limit(30)).all()
+        out += _section(_t(lang, *title), _ul([_link(f"/places/{p.slug}", _own(lang, p.name_en, p.name_te), lang)
+                                              + (f": {e(p.address)}" if p.address else "") for p in rows]))
+    return out
+
+
+def description(head: str, db: Session, lang: str) -> str | None:
+    """Today's own answer as the page's description, with its date: a search engine may show it a day later."""
+    here, today = locations.here(), svc.local_today()
+    town = _own(lang, here.name_en, here.name_te)
+    if head == "weather" and (line := _forecast(db)[1]):
+        return f"{_day(today, lang)}: {line[lang if lang in line else 'en']}"
+    if head == "timings":
+        from . import suntimes
+        d = suntimes.week(today, here.latitude, here.longitude, 1)[0]
+        r, y, g = ((f"{d[k]['start']}–{d[k]['end']}") for k in ("rahu", "yamagandam", "gulika"))
+        return _t(lang, f"{town}, {_day(today, lang)}: Rahu kalam {r}, Yamagandam {y}, Gulika {g}. Sunrise {d['sunrise']}, sunset {d['sunset']}. Times for the week.",
+                  f"{town}, {_day(today, lang)}: రాహుకాలం {r}, యమగండం {y}, గుళిక {g}. సూర్యోదయం {d['sunrise']}, సూర్యాస్తమయం {d['sunset']}.",
+                  f"{town}, {_day(today, lang)}: ರಾಹುಕಾಲ {r}, ಯಮಗಂಡ {y}, ಗುಳಿಕ {g}. ಸೂರ್ಯೋದಯ {d['sunrise']}, ಸೂರ್ಯಾಸ್ತ {d['sunset']}.")
+    return None
 
 
 def _deadlines(db: Session, lang: str) -> str:
@@ -118,7 +163,7 @@ def _digest(db: Session) -> WeeklyDigest | None:
     return db.scalar(select(WeeklyDigest).where(WeeklyDigest.status == "published").order_by(WeeklyDigest.week_start.desc()).limit(1))
 
 
-SECTIONS = {"timings": _timings, "trains": _trains, "deadlines": _deadlines, "directory": _directory, "issues": _issues, "this-week": _this_week}
+SECTIONS = {"weather": _weather, "emergency": _emergency, "timings": _timings, "deadlines": _deadlines, "directory": _directory, "issues": _issues, "this-week": _this_week}
 
 
 def section(head: str, db: Session, lang: str) -> str:
@@ -138,19 +183,32 @@ def trip(tp, out, lang: str) -> str:
         bits = [_link(f"/visit/{p.slug}", _own(lang, p.name_en, p.name_te), lang), e(_own(lang, p.category.name_en, p.category.name_te))]
         if lang == "en" and p.summary:  # summaries are written in English only
             bits.append(e(p.summary))
-        if leg.km_from_previous:
+        if leg.road_km or leg.km_from_previous:
             prev = town if i == 0 else _own(lang, out.stops[i - 1].place.name_en, out.stops[i - 1].place.name_te)
-            km = f"{leg.km_from_previous:g}"
-            bits.append(e(_t(lang, f"{km} km from {prev} in a straight line", f"{prev} నుండి నేరుగా {km} కి.మీ.", f"{prev} ಇಂದ ನೇರವಾಗಿ {km} ಕಿ.ಮೀ.")))
+            km = f"{leg.road_km or leg.km_from_previous:g}"
+            bits.append(e(_t(lang, f"{km} km from {prev} by road", f"{prev} నుండి రోడ్డు మార్గంలో {km} కి.మీ.", f"{prev} ಇಂದ ರಸ್ತೆಯಲ್ಲಿ {km} ಕಿ.ಮೀ.") if leg.road_km else _t(lang, f"{km} km from {prev} in a straight line", f"{prev} నుండి నేరుగా {km} కి.మీ.", f"{prev} ಇಂದ ನೇರವಾಗಿ {km} ಕಿ.ಮೀ.")))
         items.append(" · ".join(bits))
     body = "<ol>" + "".join(f"<li>{i}</li>" for i in items) + "</ol>"
-    if out.total_km:
+    if out.total_km and not out.road_total_km:
         body += "<p>" + e(_t(lang, f"About {out.total_km:g} km in all, there and back, measured in straight lines; the road is longer.",
                              f"వెళ్లి రావడానికి మొత్తం సుమారు {out.total_km:g} కి.మీ. (నేరుగా కొలిచినది; రోడ్డు దూరం ఎక్కువ ఉంటుంది).",
                              f"ಹೋಗಿ ಬರಲು ಒಟ್ಟು ಸುಮಾರು {out.total_km:g} ಕಿ.ಮೀ. (ನೇರ ದೂರ; ರಸ್ತೆ ದೂರ ಹೆಚ್ಚು).")) + "</p>"
     if note := (tp.notes_en if lang == "en" else tp.notes_te):
         body += f"<p>{e(note)}</p>"
     return body
+
+
+def trip_elsewhere(towns: list[dict], lang: str) -> str:
+    """Links to the same trip from the other towns."""
+    rows = []
+    for t in towns:
+        te = lang == "te" and t["name_te"]
+        name = t["name_te"] if te else t["name_en"]
+        km = "" if not t["km"] else f": {t['km']:g} " + ("కి.మీ." if lang == "te" else "ಕಿ.ಮೀ." if lang == "kn" else "km")
+        rows.append(f'<li><a href="{e(t["path"])}{"?lang=te" if te else ""}">{e(name)}</a>{e(km)}</li>')
+    if not rows:
+        return ""
+    return f"<h2>{e(_t(lang, 'Starting from another town?', 'వేరే ఊరి నుండి బయలుదేరుతున్నారా?', 'ಬೇರೆ ಊರಿನಿಂದ ಹೊರಡುತ್ತೀರಾ?'))}</h2><ul>{''.join(rows)}</ul>"
 
 
 def guide(g, lang: str) -> str:
@@ -189,19 +247,20 @@ def bank(b: BankBranch, db: Session, lang: str) -> str:
 # A form or a tool: useful to someone already here, but nothing to read, and the same in every town.
 TOOLS = frozenset({"map", "share-photos", "list-your-shop", "advertise"})
 # The same text in every town, so only the first town's is listed.
-FIRST_TOWN = frozenset({"contact", "journey"})
+FIRST_TOWN = frozenset({"contact", "journey", "trips"})
 
 
 def filled(db: Session) -> dict[str, bool]:
     """Whether each of these pages has something to show in the current town. The menus and the sitemap both ask here."""
     from .routers.area_updates import _clinics, _events, _notices, _posts
     from .routers.civic import CivicIssue, _listed
+    from . import train_page
     from .routers.deadlines import upcoming
 
     now, today = svc.local_now(), svc.local_today()
     any_ = lambda q: db.scalar(q.limit(1)) is not None  # noqa: E731
     return {
-        "trains": any_(select(Train.id).where(Train.status == "published")),
+        "trains": train_page.any_trains(db),
         "deadlines": bool(upcoming(db, today, limit=1)),
         "holidays": any_(select(Holiday.id).where(Holiday.status == "published", Holiday.day >= date(today.year, 1, 1))),
         "polls": any_(select(Poll.id).where(Poll.status == "published", Poll.closes_on >= today)),

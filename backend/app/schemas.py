@@ -133,6 +133,7 @@ class PlaceCard(Schema):
     landmark: str | None
     locality: str | None
     summary: str | None
+    summary_te: str | None = None
     cover: PhotoOut | None
     is_fictional: bool
     verified: bool
@@ -142,6 +143,7 @@ class PlaceCard(Schema):
     distance_km: float | None = None
     # Straight-line distance from the centre of Pattikonda (approximate).
     town_km: float | None = None
+    road_km: float | None = None  # places to visit: by road from the town, where two route planners agree
     featured: bool = False
     id: int | None = None  # used to count taps on Call / WhatsApp for the shop's report
     area: dict | None = None  # {slug, name_en, name_te}: the village or city area it's in
@@ -163,6 +165,12 @@ class FieldCheck(BaseModel):
     state: str
     source: str | None
     date: date | None
+
+
+class NearStation(Schema):
+    slug: str
+    name_en: str
+    name_te: str | None
 
 
 class PlaceDetail(PlaceCard):
@@ -188,6 +196,8 @@ class PlaceDetail(PlaceCard):
     stock_pilot: bool = False  # lists its items and takes reservation requests
     upi_link: str | None = None
     confirmed_by_residents: bool = False
+    phone_checked_on: date | None = None  # police stations: the day an editor called the number (app/police.py)
+    other_stations: list[NearStation] = []  # police stations: the others of the town
     amenities: list[str] = []  # apartments: checked by an editor (models.AMENITIES)
 
 
@@ -666,6 +676,7 @@ class NewsOut(BaseModel):
     items: list[NewsItemOut]
     updated_at: datetime | None
     big_story: BigStory | None = None
+    town_items: list[NewsItemOut] = []  # headlines that name this town or its district
 
 
 class NewsItemAdminOut(NewsItemOut):
@@ -751,7 +762,8 @@ class TripBus(BaseModel):
 
 class TripLeg(BaseModel):
     place: PlaceCard
-    km_from_previous: float | None  # straight line; the first stop is measured from Pattikonda
+    km_from_previous: float | None  # straight line; the first stop is measured from the town
+    road_km: float | None = None  # by road, where two route planners agree (trip_roads.py)
     buses: list[TripBus] = []
 
 
@@ -765,7 +777,16 @@ class TripOut(BaseModel):
     notes_en: str | None
     notes_te: str | None
     stops: list[TripLeg]
-    total_km: float | None  # straight line, Pattikonda → stops → back
+    total_km: float | None  # straight line, town → stops → back
+    road_total_km: int | None = None
+    heading_en: str | None = None  # "Anantapur to Kasapuram trip", with the town it starts from
+    heading_te: str | None = None
+    page_title_en: str | None = None
+    page_title_te: str | None = None
+    day_plan: bool = False  # its days, times and roads are in data/city-days (city_days.py)
+    road_en: str | None = None  # the legs by road, as one sentence
+    road_te: str | None = None
+    other_towns: list[dict] = []  # the same trip from other towns (one trip's own page only)
     maps_url: str | None
 
 

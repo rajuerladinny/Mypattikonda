@@ -33,6 +33,7 @@ export async function saveForOffline(): Promise<boolean> {
   ]);
   const pages = slug === "bengaluru" ? [...OFFLINE_PAGES, "/neighbourhood"] : OFFLINE_PAGES;
   pages.forEach(prefetchPath);
+  void import("./TownPanel").catch(() => { /* next time */ }); // "Change town" works with no signal too
   // The pages themselves (and this town's home), so they open from the saved copy with no signal.
   navigator.serviceWorker?.controller?.postMessage({ type: "save-pages", urls: [townPath("/"), ...pages.map(townPath)] });
   const ok = results[0].status === "fulfilled"; // emergency numbers are the one that matters most

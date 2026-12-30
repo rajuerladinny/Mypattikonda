@@ -70,17 +70,17 @@ export function Posters() {
         <section className="poster-sheet" aria-label={pick("Poster preview", "పోస్టర్")}>
           <div className="poster-top">
             <span className="poster-icon" aria-hidden="true">{kind.icon}</span>
-            <h2 className="poster-te" lang="te">{key === "shop" && place ? (place.name_te ?? place.name_en) : fill(kind.te)}</h2>
+            {town.second_lang !== "hi" && <h2 className="poster-te" lang="te">{key === "shop" && place ? (place.name_te ?? place.name_en) : fill(kind.te)}</h2>}
             <p className="poster-en">{key === "shop" && place ? place.name_en : fill(kind.en)}</p>
           </div>
           <img className="poster-qr" src={withOoru(`/api/qr.svg?path=${encodeURIComponent(path)}`)} alt={pick("QR code", "QR కోడ్")} />
-          <p className="poster-scan" lang="te">📷 ఫోన్ కెమెరాతో స్కాన్ చేయండి</p>
+          {town.second_lang !== "hi" && <p className="poster-scan" lang="te">📷 ఫోన్ కెమెరాతో స్కాన్ చేయండి</p>}
           <p className="poster-scan-en">Scan with your phone camera</p>
           {/* The town's language (only for Telugu towns: these subtitles have no Kannada yet), then English. */}
-          {town.second_lang !== "kn" && <p className="poster-sub" lang="te">{fill(kind.sub_te)}</p>}
+          {town.second_lang !== "kn" && town.second_lang !== "hi" && <p className="poster-sub" lang="te">{fill(kind.sub_te)}</p>}
           <p className="poster-sub-en">{fill(kind.sub_en)}</p>
           <p className="poster-url">{site}{path === "/" ? "" : path}</p>
-          <p className="poster-foot">{town.name_en} · {town.name_te} · {pick("in Telugu and English", "తెలుగు, ఇంగ్లీషులో")}</p>
+          <p className="poster-foot">{town.name_en} · {town.name_te} · {town.second_lang === "hi" ? "in English" : pick("in Telugu and English", "తెలుగు, ఇంగ్లీషులో")}</p>
         </section>
       ) : <p className="panel panel-mist no-print">{pick("Choose a listing to make its poster.", "పోస్టర్ కోసం దుకాణం ఎంచుకోండి.")}</p>}
     </div>

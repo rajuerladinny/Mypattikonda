@@ -46,7 +46,7 @@ export function Header() {
     setSearchOpen(false);
   }, [location.pathname, location.search]);
 
-  // The home page's "Find my town" opens the town picker, which on phones is inside this menu.
+  // The Android welcome screen can open the navigation town picker inside the phone menu.
   useEffect(() => {
     const go = () => setOpen(true);
     window.addEventListener("mana:find-town", go);
@@ -84,7 +84,7 @@ export function Header() {
             <b className="font-display text-[1.375rem] font-bold tracking-tight max-[419px]:text-lg max-[379px]:text-base">{lang === "en" ? town.name_en : town.name_te}</b>
             <span className="text-sm font-medium text-ink-2 max-[419px]:text-xs max-[379px]:text-[0.6875rem] max-[339px]:hidden">
               {/* "Our town": Mana Ooru in Telugu, Namma Ooru in Kannada */}
-              <span lang={town.second_lang ?? "te"} className="font-te">{town.second_lang === "kn" ? "ನಮ್ಮ ಊರು" : "మన ఊరు"}</span> · <span lang="en">Mana Ooru</span></span>
+              <span lang={town.second_lang ?? "te"} className="font-te">{town.second_lang === "kn" ? "ನಮ್ಮ ಊರು" : town.second_lang === "hi" ? town.name_te : "మన ఊరు"}</span> · <span lang="en">Mana Ooru</span></span>
           </span>
         </NavLink>
         <div className="flex items-center gap-1 sm:gap-2">
@@ -113,11 +113,11 @@ export function Header() {
           <button type="button" className={iconBtn} aria-expanded={searchOpen} aria-label={t("search.button")} onClick={() => setSearchOpen((o) => !o)}>
             <span aria-hidden="true"><ActionIcon name="search" /></span>
           </button>
-          <button type="button" data-tour="lang" className={`${iconBtn} font-te`} onClick={() => setLang(lang === "en" ? "te" : "en")}
+          {town.second_lang !== "hi" && <button type="button" data-tour="lang" className={`${iconBtn} font-te`} onClick={() => setLang(lang === "en" ? "te" : "en")}
             aria-label={t("lang.switchLabel")} lang={lang === "te" ? "en" : "te"}>
             <span className="hidden sm:inline">{t("lang.switch")}</span>
             <span className="sm:hidden" aria-hidden="true">{lang !== "en" ? "EN" : town.second_lang === "kn" ? "ಕ" : "తె"}</span>
-          </button>
+          </button>}
           <button ref={btnRef} type="button" data-tour="menu" aria-expanded={open} aria-controls={navId} onClick={() => setOpen((o) => !o)}
             className={`${iconBtn} xl:hidden ${open ? "!border-leaf-700 !bg-leaf-700 !text-white" : ""}`}>
             <span aria-hidden="true" className="sm:mr-1.5"><ActionIcon name={open ? "close" : "menu"} /></span><span className="max-sm:sr-only">{t("nav.menu")}</span>

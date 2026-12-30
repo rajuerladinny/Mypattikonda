@@ -1,0 +1,51 @@
+/* The green card at the top of the weather, timings and emergency pages, in the style of the area and trip pages */
+.day-top { margin:14px 0 24px; padding:20px 16px 16px; border-radius:22px; background:linear-gradient(114deg,#0a3b34,#14695a); color:#e3f6ef }
+.day-top h2 { margin:0 0 10px; color:#fff; font-size:1.25rem }
+.day-top p { margin:0 }
+.day-now { display:flex; align-items:center; gap:14px }
+.day-now > span { font-size:3.4rem; line-height:1 }
+.day-now strong { display:block; color:#fff; font:800 3rem/1 var(--font-display); font-variant-numeric:tabular-nums }
+.day-top .day-say { margin:14px 0; padding:12px 14px; border-radius:16px; background:rgb(255 255 255 / .12); color:#fff; font-size:1.06rem; line-height:1.45 }
+.day-week { list-style:none; margin:0; padding:4px 12px; border-radius:18px; background:#fff; color:var(--ink) }
+.day-week li { display:grid; grid-template-columns:5rem 1.8rem 2.4rem minmax(40px,1fr) 2.4rem; align-items:center; gap:6px; min-height:50px; border-bottom:1px solid #e3eee9; font-variant-numeric:tabular-nums }
+.day-week li:last-child { border:0 }
+.day-week b { font-weight:650; white-space:nowrap }
+.day-week i { position:relative; height:8px; border-radius:9px; background:#e3eee9 }
+.day-week i::after { content:""; position:absolute; inset:0 var(--r) 0 var(--l); border-radius:9px; background:linear-gradient(90deg,#4aa3a0,#f2b632) }
+.day-week em { grid-column:2/-1; margin:-8px 0 8px; font-style:normal; font-size:.9rem; color:#155e84 }
+.day-week .lo { color:var(--ink-2); text-align:right }
+.day-week .tonight { grid-column:3/-1 }
+.day-top small { font-size:.875rem }
+.day-top .day-from { margin-top:12px; font-size:.875rem }
+.day-time { display:block; color:#fff; font:800 clamp(1.75rem,8.4vw,2.6rem)/1.15 var(--font-display); font-variant-numeric:tabular-nums }
+.day-state { display:inline-block; margin-top:8px; padding:5px 14px; border-radius:99px; background:#ffd36b; color:#2b1c00; font-weight:700 }
+.day-state.is-over { background:rgb(255 255 255 / .16); color:#fff }
+.day-bar { position:relative; height:26px; margin:18px 0 6px; border-radius:9px; background:rgb(255 255 255 / .16) }
+.day-bar span { position:absolute; top:0; bottom:0; border-radius:6px }
+.day-bar .rahu { background:#ffd36b } .day-bar .yamagandam { background:#f08a5d } .day-bar .gulika { background:#8fd3c1 }
+.day-bar i { position:absolute; top:-6px; bottom:-6px; width:3px; margin-left:-1px; border-radius:3px; background:#fff }
+.day-ends { display:flex; justify-content:space-between; font-size:.9rem }
+.day-rows { display:grid; gap:8px; margin:14px 0 0 }
+.day-rows div { display:flex; flex-wrap:wrap; align-items:center; gap:0 10px; min-height:48px; padding:6px 14px; border-radius:14px; background:#fff; color:var(--ink) }
+.day-rows dt { flex:1 0 auto } .day-rows dd { margin:0 0 0 auto; font-weight:700; font-variant-numeric:tabular-nums }
+.day-rows dt::before { content:""; display:inline-block; width:12px; height:12px; margin-right:9px; border-radius:4px; background:var(--c) }
+.call-top { list-style:none; display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin:0; padding:0 }
+.call-top li:first-child { grid-column:1/-1 }
+.call-top a { display:flex; flex-direction:column; align-items:center; justify-content:center; height:100%; min-height:92px; padding:8px 4px; border-radius:18px; background:#fff; color:var(--ink); text-align:center; line-height:1.25; text-decoration:none }
+.call-top b { font:800 1.9rem/1.1 var(--font-display); color:#14695a }
+.call-top li:first-child a { background:#c23b22; color:#fff } .call-top li:first-child b { color:#fff; font-size:2.9rem }
+.call-top a:focus-visible, .near-help a:focus-visible { outline:3px solid #ffd36b; outline-offset:2px }
+.near-help { list-style:none; display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr)); gap:8px; margin:0; padding:0 }
+.near-help a { display:flex; align-items:center; gap:12px; height:100%; min-height:64px; padding:8px 14px; border:1px solid #cfe5db; border-radius:16px; background:#fff; color:var(--ink); text-decoration:none }
+.near-help a:hover { background:#eef8f3 }
+.near-help a > span:first-child { font-size:1.5rem }
+.near-help b { display:block; line-height:1.3 }
+.near-help small { color:#14695a; font-weight:600; font-size:.9rem }
+.temple-hours { display:flex; flex-direction:column; gap:2px }
+.temple-hours + .temple-hours { margin-top:10px }
+.temple-hours strong { color:#fff; font:800 clamp(1.45rem,6.6vw,2.2rem)/1.3 var(--font-display); font-variant-numeric:tabular-nums }
+.temple-do { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr)); gap:8px; margin-top:16px }
+.temple-do a { display:flex; flex-direction:column; justify-content:center; min-height:60px; padding:8px 16px; border-radius:16px; background:#fff; color:var(--ink); text-decoration:none; line-height:1.35 }
+.temple-do a:focus-visible { outline:3px solid #ffd36b; outline-offset:2px }
+.temple-do small { color:#14695a; font-weight:600 }
+.day-from a { color:#fff }

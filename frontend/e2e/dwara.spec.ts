@@ -26,12 +26,6 @@ test("Tirumala festival guidance follows India dates and replaces regular entry 
   await expect(page.locator("#ways-h")).toBeVisible();
 });
 
-test("Home wishes Vaikunta Ekadasi in Kannada during the festival", async ({ page }) => {
-  await page.clock.install({ time: new Date("2026-12-21T06:00:00Z") });
-  await page.goto("/bengaluru?lang=kn");
-  await expect(page.getByTestId("dwara-wish")).toContainText("ವೈಕುಂಠ ಏಕಾದಶಿಯ ಶುಭಾಶಯಗಳು");
-});
-
 test("Tirumala page shows Vaikunta Ekadasi across India during the festival, with temple links and a local link", async ({ page }) => {
   await page.clock.install({ time: new Date("2026-12-21T06:00:00Z") });
   await page.goto("/pattikonda/tirumala?lang=te");

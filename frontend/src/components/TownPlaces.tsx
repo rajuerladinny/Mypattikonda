@@ -9,8 +9,9 @@ import { makeTr } from "./cityText";
 import { shopKey } from "./localRetail";
 import { metresBetween, type Placed } from "./myApartment";
 import { labels } from "./NearbyRetail";
-import { categoryIcon } from "./PilotStart";
+import { categoryIcon } from "./categoryIcon";
 import { ShopIcon } from "./ShopIcon";
+import { SHOP_KINDS } from "./shopKinds";
 import "./near-area.css";
 
 /* A town's places from its open map list on its Shops, Doctors, Education and Services pages, under the ones owners
@@ -27,11 +28,11 @@ export function useOnMap(): boolean {
 }
 
 /** Buttons for the kinds of places this town has. */
-export function TownKinds({ kinds, selected, onPick }: { kinds: Kinds; selected: string[]; onPick: (category: string) => void }) {
+export function TownKinds({ kinds, selected, onPick, from }: { from?: Placed | null; kinds: Kinds; selected: string[]; onPick: (category: string) => void }) {
   const { lang } = useLang();
   const t = makeTr(lang);
   const { chosen } = useCityStart(true);
-  const counts = useCitySummary(chosen, RADIUS_KM).data?.counts ?? {};
+  const summary = useCitySummary(from ?? chosen, RADIUS_KM), counts = summary.data?.counts ?? {};
   const row = useRef<HTMLDivElement>(null);
   const picked = selected.length === 1 ? selected[0] : "", ready = !!counts[picked];
   const opened = useRef(!!picked); // the address asked for one kind, not a tap here
@@ -44,12 +45,13 @@ export function TownKinds({ kinds, selected, onPick }: { kinds: Kinds; selected:
     if (ready) opened.current = false;
   }, [picked, ready]);
   const here = kinds.filter(([c]) => counts[c] || selected.includes(c));
+  if (!summary.data && !summary.isError) return <div className="city-cats one-row min-h-[58px]" aria-hidden="true" />; // its place, so the list doesn't jump
   if (here.length < 2) return null;
   const now = selected.length === 1 ? selected[0] : selected.length ? null : "";
-  return <div ref={row} className="city-cats one-row" role="group" aria-label={t("Which kind?", "", "ఏ రకం?")} data-testid="town-kinds">
-    <button type="button" aria-pressed={now === ""} onClick={() => onPick("")}><ShopIcon kind="general" />{t("All", "", "అన్నీ")}</button>
+  return <div ref={row} className="city-cats one-row" role="group" aria-label={t("Which kind?", "ಯಾವ ಬಗೆ?", "ఏ రకం?")} data-testid="town-kinds">
+    <button type="button" aria-pressed={now === ""} onClick={() => onPick("")}><ShopIcon kind="general" />{t("All", "ಎಲ್ಲ", "అన్నీ")}</button>
     {here.map(([c, en, te]) => <button type="button" key={c} aria-pressed={now === c} onClick={() => onPick(now === c ? "" : c)}>
-      <ShopIcon kind={categoryIcon(c)} />{t(en, "", te)}</button>)}
+      <ShopIcon kind={categoryIcon(c)} />{t(en, SHOP_KINDS[c]?.name[2] ?? en, te)}</button>)}
   </div>;
 }
 
@@ -57,7 +59,7 @@ export function TownKinds({ kinds, selected, onPick }: { kinds: Kinds; selected:
 export function TownList({ start, category, term = "", own = [], first = 12, noTypes = false, part }: {
   start: Placed; category: string; term?: string; own?: readonly PlaceCard[]; first?: number; noTypes?: boolean; part?: "first" | "middle" | "last";
 }) {
-  const te = useLang().lang === "te";
+  const { lang } = useLang(), te = lang === "te";
   const pages = JSON.stringify(own.map((p) => [shopKey(p.name_en), p.latitude ?? null, p.longitude ?? null]));
   const only = useMemo(() => {
     const known = JSON.parse(pages) as [string, number | null, number | null][];
@@ -65,7 +67,7 @@ export function TownList({ start, category, term = "", own = [], first = 12, noT
     return (s: CityRow) => !known.some(([name, lat, lon]) => name === shopKey(s.name)
       && (lat === null || lon === null || metresBetween({ lat, lon }, s) < SAME_PLACE_M));
   }, [pages]);
-  return <CityRetail key={start.id + category + term} category={category} term={term} radius={RADIUS_KM} home={start} kn={false}
+  return <CityRetail key={start.id + category + term} category={category} term={term} radius={RADIUS_KM} home={start} kn={lang === "kn"}
     te={te} hero={false} labels={labels} only={only} picker={null} first={first} noTypes={noTypes} part={part} />;
 }
 
@@ -83,7 +85,7 @@ export function TownLists({ start, of }: { start: Placed; of: readonly { categor
 }
 
 /** "On the map in Kurnool", where distances start, then the page's list or lists. */
-export function TownPlaces({ more, children }: { more: boolean; children: (start: Placed) => ReactNode }) {
+export function TownPlaces({ more, children, from }: { from?: Placed | null; more: boolean; children: (start: Placed) => ReactNode }) {
   const { lang } = useLang();
   const { town } = useOoru();
   const t = makeTr(lang);
@@ -91,9 +93,9 @@ export function TownPlaces({ more, children }: { more: boolean; children: (start
   if (!chosen) return null;
   return <section className="mt-6 scroll-mt-24" aria-labelledby="town-places-title" data-testid="town-places">
     <h2 id="town-places-title" className="m-0 mb-2">{more
-      ? t(`More on the map in ${town.name_en}`, "", `${town.name_te}: మ్యాప్‌లో ఉన్న మరిన్ని`)
-      : t(`On the map in ${town.name_en}`, "", `${town.name_te}: మ్యాప్‌లో ఉన్నవి`)}</h2>
-    {picking ? <>{picker}{cancel}</> : line}
-    {children(chosen)}
+      ? t(`More on the map in ${town.name_en}`, `${town.name_te}: ನಕ್ಷೆಯಲ್ಲಿರುವ ಇನ್ನಷ್ಟು`, `${town.name_te}: మ్యాప్‌లో ఉన్న మరిన్ని`)
+      : t(`On the map in ${town.name_en}`, `${town.name_te}: ನಕ್ಷೆಯಲ್ಲಿರುವವು`, `${town.name_te}: మ్యాప్‌లో ఉన్నవి`)}</h2>
+    {from ? null : picking ? <>{picker}{cancel}</> : line}
+    {children(from ?? chosen)}
   </section>;
 }

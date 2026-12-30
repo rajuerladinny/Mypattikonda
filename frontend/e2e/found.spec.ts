@@ -38,7 +38,7 @@ test("before Google has come by, the panel says so with the real server's answer
 
 test("the first page says which search engine the visitor came from, by name only, and once", async ({ page }) => {
   const sent: string[] = [];
-  await freshStart(page);
+  // This test already gets a fresh browser context. A setup navigation can queue its own view.
   await page.route("**/api/stats/view*", async (r) => { sent.push(r.request().postData() ?? ""); await r.fulfill({ status: 204 }); });
   await page.goto("/shops?lang=en", { referer: "https://www.google.co.in/search?q=my+private+words" });
   await expect.poll(() => sent.length).toBeGreaterThan(0);

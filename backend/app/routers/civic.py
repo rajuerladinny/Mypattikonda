@@ -66,7 +66,8 @@ _INDIA = {"key": "cpgrams", "url": "https://pgportal.gov.in/", "name_en": "Gover
 
 
 def offices() -> list[dict]:
-    own = {"bengaluru": [_GBA, _BSWML], "hyderabad": [_GHMC]}.get(locations.here().slug, [_AP])
+    h = locations.here()
+    own = {"bengaluru": [_GBA, _BSWML], "hyderabad": [_GHMC]}.get(h.slug, [_AP] if h.state == "Andhra Pradesh" else [])
     return [*own, _INDIA]
 
 

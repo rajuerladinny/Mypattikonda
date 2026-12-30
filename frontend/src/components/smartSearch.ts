@@ -23,7 +23,13 @@ export const PAGES: { to: string; icon: string; en: string; te: string; kn: stri
   { to: "/buses", icon: "🚌", en: "Buses", te: "బస్సులు", kn: "ಬಸ್‌ಗಳು", words: "bus timings apsrtc ksrtc rtc బస్సు సమయాలు ಬಸ್ ಸಮಯ" },
   { to: "/trains", icon: "🚆", en: "Trains", te: "రైళ్లు", kn: "ರೈಲುಗಳು", words: "train railway station రైలు స్టేషన్ ರೈಲು ನಿಲ್ದಾಣ" },
   { to: "/journey", icon: "🧭", en: "Plan a journey", te: "ప్రయాణం ప్లాన్", kn: "ಪ್ರಯಾಣ ಯೋಜನೆ", words: "journey route how to reach travel planner change bus train ప్రయాణం ఎలా వెళ్ళాలి ಪ್ರಯಾಣ ಹೇಗೆ ಹೋಗುವುದು" },
-  { to: "/metro", icon: "🚇", en: "Namma Metro route", te: "నమ్మ మెట్రో మార్గం", kn: "ನಮ್ಮ ಮೆಟ್ರೋ ಮಾರ್ಗ", words: "metro bmrcl purple green yellow line మెట్రో ಮೆಟ್ರೋ" },
+  { to: "/distance", icon: "🛣️", en: "Road distances", te: "రోడ్డు దూరాలు", kn: "ರಸ್ತೆ ದೂರಗಳು", words: "distance km kilometre how far road route railway station to bus stand దూరం ఎంత దూరం కిలోమీటర్లు ದೂರ ಎಷ್ಟು ದೂರ ಕಿಲೋಮೀಟರ್" },
+  { to: "/whatsapp-sim", icon: "📱", en: "WhatsApp SIM rule", te: "వాట్సాప్ సిమ్ నియమం", kn: "ವಾಟ್ಸಾಪ್ ಸಿಮ್ ನಿಯಮ", words: "sim binding telegram whatsapp verify rule 1 january 2027 వాట్సాప్ సిమ్ ವಾಟ್ಸಾಪ್ ಸಿಮ್" },
+  { to: "/ugadi", icon: "🌿", en: "Ugadi", te: "ఉగాది", kn: "ಯುಗಾದಿ", words: "festival yugadi new year telugu kannada pachadi bevu bella panchangam greeting wishes పండుగ కొత్త సంవత్సరం పచ్చడి పంచాంగం శుభాకాంక్షలు ಹಬ್ಬ ಹೊಸ ವರ್ಷ ಬೇವು ಬೆಲ್ಲ ಪಂಚಾಂಗ ಶುಭಾಶಯ" },
+  { to: "/shivaratri", icon: "🔱", en: "Maha Shivaratri", te: "మహా శివరాత్రి", kn: "ಮಹಾ ಶಿವರಾತ್ರಿ", words: "festival shiva sivaratri shivratri jagaram greeting wishes temples పండుగ శివుడు జాగరణ శివాలయం శుభాకాంక్షలు ಹಬ್ಬ ಶಿವ ಜಾಗರಣೆ ದೇವಾಲಯ" },
+  { to: "/sankranti", icon: "🌸", en: "Sankranti", te: "సంక్రాంతి", kn: "ಸಂಕ್ರಾಂತಿ", words: "festival bhogi kanuma pongal muggulu muggu rangoli greeting wishes పండుగ భోగి కనుమ ముగ్గులు శుభాకాంక్షలు ಹಬ್ಬ ರಂಗೋಲಿ ಎಳ್ಳು ಬೆಲ್ಲ" },
+  { to: "/trips", icon: "🧳", en: "Family trips", te: "కుటుంబ యాత్రలు", kn: "ಕುಟುಂಬ ಪ್ರವಾಸಗಳು", words: "trip tour holiday vacation itinerary hyderabad vizag araku mysore mysuru amaravati యాత్ర టూర్ ಪ್ರವಾಸ" },
+  { to: "/metro", icon: "🚇", en: "Metro route and stations", te: "నమ్మ మెట్రో మార్గం", kn: "ನಮ್ಮ ಮೆಟ್ರೋ ಮಾರ್ಗ", words: "namma metro rapid dmrc bmrcl purple green yellow line మెట్రో ಮೆಟ್ರೋ" },
   { to: "/doctors", icon: "🩺", en: "Doctors", te: "వైద్యులు", kn: "ವೈದ್ಯರು", words: "doctor hospital clinic opd వైద్యుడు ఆసుపత్రి డాక్టర్ ಆಸ್ಪತ್ರೆ ಡಾಕ್ಟರ್" },
   { to: "/emergency", icon: "🆘", en: "Emergency numbers", te: "అత్యవసర నంబర్లు", kn: "ತುರ್ತು ಸಂಖ್ಯೆಗಳು", words: "police ambulance 108 100 fire emergency పోలీస్ అంబులెన్స్ ಪೊಲೀಸ್ ಆಂಬುಲೆನ್ಸ್" },
   { to: "/blood", icon: "🩸", en: "Need blood", te: "రక్తం కావాలి", kn: "ರಕ್ತ ಬೇಕು", words: "blood donor రక్తదాత ರಕ್ತದಾನಿ" },
@@ -52,7 +58,7 @@ export const PAGES: { to: string; icon: string; en: string; te: string; kn: stri
   { to: "/list-your-shop", icon: "🏪", en: "List your shop", te: "మీ దుకాణం చేర్చండి", kn: "ನಿಮ್ಮ ಅಂಗಡಿ ಸೇರಿಸಿ", words: "add shop business దుకాణం ಅಂಗಡಿ" },
 ];
 
-const ICON: Record<string, string> = { place: "📍", bus: "🚌", doctor: "🩺" };
+const ICON: Record<string, string> = { place: "📍", bus: "🚌", doctor: "🩺", distance: "🛣️" };
 const SEP_F = "\u001f";
 const SEP_R = "\u001e";
 const clean = (s: string) => s.replace(/[\u001e\u001f]/g, " ");

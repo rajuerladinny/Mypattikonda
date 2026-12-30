@@ -174,7 +174,7 @@ export default function MetroFares() {
     <Updates />
     <div className="my-4 flex flex-wrap gap-4">
       <a href="https://english.bmrc.co.in/schematic-route-map/">{tr("Official network map","ಅಧಿಕೃತ ಮಾರ್ಗ ನಕ್ಷೆ")} ↗</a>
-      {has("/metro") && <Link to="/metro">{tr("Plan a route","ಮಾರ್ಗ ಹುಡುಕಿ")}</Link>}
+      <Link to="/metro">{has("/metro") ? tr("Plan a route","ಮಾರ್ಗ ಹುಡುಕಿ") : tr("What is near each station","ಪ್ರತಿ ನಿಲ್ದಾಣದ ಬಳಿ ಏನಿದೆ")}</Link>
     </div>
     <p className="small muted"><a href={data.source}>India Metro GTFS</a> · {data.attribution} · <a href={data.license}>ODbL</a>
       {" · "}<a download="bengaluru-metro-fares.json" href={"data:application/json;charset=utf-8,"+encodeURIComponent(JSON.stringify(data))}>JSON</a></p>

@@ -5,6 +5,7 @@ import { useLang } from "../i18n";
 import { useOoru } from "../ooru";
 import { useTitle } from "../util";
 import { ShareButton } from "../components/Share";
+import { FestivalLink, TripsLink } from "../components/SeasonLink";
 
 /* Holidays and festivals for the year in this town's state: from the state government's holiday order
    and RBI's bank holiday list, entered and checked by editors. Each day shows its source. */
@@ -58,6 +59,7 @@ export function Holidays() {
           <div className="post-actions"><ShareButton text={`${KIND[nx.kind].icon} ${tr("next")}: ${name(nx)} · ${fmt(nx.day, { weekday: "long", day: "numeric", month: "long" })}`} path="/holidays" card="holidays" /></div>
         </section>
       )}
+      <div className="mt-4 grid gap-2.5 sm:grid-cols-2"><FestivalLink on="holidays" /><TripsLink on="holidays" /></div>
       <div className="btn-row" style={{ margin: "16px 0" }}>
         {[thisYear, thisYear + 1].map((y) => (
           <button key={y} type="button" className={`chip${y === year ? " chip-on" : ""}`} aria-pressed={y === year}

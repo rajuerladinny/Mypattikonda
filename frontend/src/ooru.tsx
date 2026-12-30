@@ -5,10 +5,10 @@ import { request } from "./api";
 
 /* Mana Ooru ("our town"): one app serving several towns. Every API call says which town it is for
    (the X-Location header, added by api.request); this context gives components the town's name and
-   details. Phase 1 keeps the chosen town on the phone; phase 2 moves it into the address (/adoni/...). */
+   details. The town is in the address (/adoni/...); townOpening.ts decides which one the plain address opens. */
 
 export const DEFAULT_OORU = "pattikonda";
-const STORE = "mana-ooru";
+const OLD_STORE = "mana-ooru";
 
 export interface Ooru {
   slug: string;
@@ -19,7 +19,9 @@ export interface Ooru {
   state: string;
   kind?: "town" | "city";
   city_list?: boolean; // it has a list of all its places (data/places/city)
-  second_lang?: "te" | "kn";
+  centre?: { lat: number; lon: number } | null; // the centre of that list
+  metro?: boolean; // it has a metro
+  second_lang?: "te" | "kn" | "hi"; // hi: Hindi names only, the pages are in English
   status?: "draft" | "published";
   is_default?: boolean;
   latitude?: number;
@@ -32,7 +34,7 @@ export interface Ooru {
 /** Shown until /api/location answers, so the default town never flashes a blank name. */
 const KNOWN: Record<string, Ooru> = {
   pattikonda: { slug: "pattikonda", name_en: "Pattikonda", name_te: "పత్తికొండ", district: "Kurnool", district_te: "కర్నూలు",
-    state: "Andhra Pradesh", latitude: 15.4, longitude: 77.52, mandi_market: "Pattikonda", kind: "town", city_list: true, second_lang: "te" },
+    state: "Andhra Pradesh", latitude: 15.39542, longitude: 77.5014, mandi_market: "Pattikonda", kind: "town", city_list: true, second_lang: "te" },
 };
 
 const SLUG = /^[a-z][a-z0-9-]{1,39}$/;
@@ -40,27 +42,29 @@ const SLUG = /^[a-z][a-z0-9-]{1,39}$/;
 export const RESERVED = new Set(["about", "stories", "contact", "report", "instagram", "search", "shops", "places", "education", "cinemas",
   "buses", "news", "learn", "market-prices", "temples", "visit", "emergency", "weather", "doctors", "privacy",
   "services", "notices", "updates", "alerts", "events", "jobs", "map", "share-photos", "list-your-shop", "your-shop", "send-timings", "terms", "posters",
-  "today", "wishes", "board", "rentals", "property", "plots", "links", "blood", "schemes", "exams", "towns", "owner", "ad-report", "clinic-token", "this-week", "trains", "pilgrimage", "temple-trip", "issues", "tirumala", "mantralayam-route", "tech", "agri", "nipah", "90s", "neighbourhood", "home-services", "feedback", "deadlines", "metro", "play", "quiz", "me", "invite", "photo-contest", "get-a-website", "society", "timings", "holidays", "local-news", "sports", "offers", "shopping-list",
+  "today", "wishes", "board", "rentals", "property", "plots", "links", "blood", "schemes", "exams", "towns", "owner", "ad-report", "clinic-token", "this-week", "trains", "pilgrimage", "temple-trip", "trips", "sankranti", "whatsapp-sim", "shivaratri", "ugadi", "distance", "issues", "tirumala", "mantralayam-route", "tech", "agri", "nipah", "90s", "neighbourhood", "home-services", "feedback", "deadlines", "metro", "play", "quiz", "me", "invite", "photo-contest", "get-a-website", "society", "timings", "holidays", "local-news", "sports", "offers", "shopping-list",
   "advertise", "weddings", "farmers", "farm-hire", "banks", "directory", "guides", "ask", "missing", "polls", "admin",
   "api", "media", "assets", "icons"]);
 
 const CHOSEN = "mana-town-chosen";
-/** The Android app opened for the first time: nobody has said which town they want, and the plain address is only the
- *  default one. A website visitor came to a town's page, so they aren't asked. */
-export function askForTown(): boolean {
+/** The town this phone's reader chose, or null if they never did. Reading a town's page is not choosing it. */
+export function chosenTown(): string | null {
   try {
-    return FROM_APP_ICON && !stored() && !localStorage.getItem(CHOSEN);
-  } catch { return false; }
-}
-
-function stored(): string | null {
-  try { return localStorage.getItem(STORE); } catch { return null; }
+    const slug = localStorage.getItem(CHOSEN);
+    // Before 29 December 2026 this only said "1", and the town was kept beside it, where every page that was read also wrote.
+    const town = slug === "1" ? localStorage.getItem(OLD_STORE) ?? DEFAULT_OORU : slug;
+    return town && SLUG.test(town) && !RESERVED.has(town) ? town : null;
+  } catch { return null; }
 }
 
 function remember(slug: string) {
-  try {
-    if (slug === DEFAULT_OORU) localStorage.removeItem(STORE); else localStorage.setItem(STORE, slug);
-  } catch { /* private mode: the choice lasts for this visit */ }
+  try { localStorage.setItem(CHOSEN, slug); localStorage.removeItem(OLD_STORE); } catch { /* private mode: the choice lasts for this visit */ }
+}
+
+/** The Android app opened for the first time: nobody has said which town they want, and the plain address is only the
+ *  default one. A website visitor came to a town's page, so they aren't asked. */
+export function askForTown(): boolean {
+  return FROM_APP_ICON && !chosenTown();
 }
 
 /** Which town this page is for. Other towns live under their own address (/adoni/buses); the default
@@ -88,6 +92,13 @@ const inPage: Ooru | undefined = (() => {
   } catch { return undefined; }
 })();
 
+let known: Ooru | undefined = inPage ?? KNOWN[current];
+/** The centre of this town, from the server's details (so a new town needs nothing here); null until they are known. */
+export function townCentre(): { lat: number; lon: number } | null {
+  if (known?.centre) return known.centre;
+  return known?.latitude && known.longitude ? { lat: known.latitude, lon: known.longitude } : null;
+}
+
 /** When the server made this page (see pageData.ts); 0 when it doesn't say, so its answers count as old. */
 const pageMadeAt: number = (() => {
   try {
@@ -95,23 +106,6 @@ const pageMadeAt: number = (() => {
     return typeof at === "number" ? Math.min(at, Date.now()) : 0;
   } catch { return 0; }
 })();
-if (current !== DEFAULT_OORU) remember(current);
-
-/** Opening the plain home page on a phone that chose another town goes to that town's home, like
- *  delivery apps remember your area. Deep links (/buses) are left alone: they are the default town's. */
-export function redirectToRememberedTown(): boolean {
-  const s = stored();
-  const url = new URL(window.location.href);
-  // Only Android launch shortcuts follow the saved city. Shared web links keep their own town.
-  const shortcut = url.searchParams.get("source") === "android-shortcut"
-    && ["/shops", "/doctors", "/buses", "/this-week"].includes(url.pathname);
-  if (current === DEFAULT_OORU && (url.pathname === "/" || shortcut) && s && s !== DEFAULT_OORU
-      && SLUG.test(s) && !RESERVED.has(s) && !url.searchParams.has("ooru")) {
-    window.location.replace(`/${s}${url.pathname}${url.search}${url.hash}`);
-    return true;
-  }
-  return false;
-}
 
 /** The town slug every API call is made for. */
 export function ooruSlug(): string {
@@ -143,7 +137,6 @@ export function withOoru(url: string): string {
  *  stays on screen. */
 export function chooseOoru(slug: string) {
   remember(slug);
-  try { localStorage.setItem(CHOSEN, "1"); } catch { /* private mode */ }
   window.location.assign(slug === DEFAULT_OORU ? "/" : `/${slug}/`);
 }
 
@@ -160,16 +153,17 @@ export function OoruProvider({ children }: { children: ReactNode }) {
     initialData: inPage,
     initialDataUpdatedAt: pageMadeAt, // shown at once; checked in the background when the page is a saved copy
   });
+  if (here.data) known = here.data; // before the pages below are drawn
   const list = useQuery({
     queryKey: ["ooru-list"],
     staleTime: 30 * 60_000,
     queryFn: () => request<Ooru[]>("/locations"),
   });
-  // A remembered town that no longer exists: go back to the default rather than show errors everywhere.
+  // A town that no longer exists: open the default one rather than show errors everywhere. What the reader chose stays.
   useEffect(() => {
-    if ((here.error as { status?: number } | null)?.status === 404 && slug !== DEFAULT_OORU) chooseOoru(DEFAULT_OORU);
+    if ((here.error as { status?: number } | null)?.status === 404 && slug !== DEFAULT_OORU) window.location.replace("/");
   }, [here.error, slug]);
-  const choose = useCallback((s: string) => { if (s !== slug) chooseOoru(s); }, [slug]);
+  const choose = useCallback((s: string) => { if (s !== slug) chooseOoru(s); else remember(s); }, [slug]);
   const value = useMemo<Ctx>(() => ({
     town: here.data ?? KNOWN[slug] ?? { slug, name_en: "", name_te: "", district: "", district_te: null, state: "" },
     ready: here.isSuccess,
@@ -185,7 +179,7 @@ export function useOoru(): Ctx {
   return ctx;
 }
 
-const STATES: Record<string, Partial<Record<"te" | "kn", string>>> = {
+const STATES: Record<string, Partial<Record<"te" | "kn", string>>> = { Telangana: { te: "తెలంగాణ", kn: "ತೆಲಂಗಾಣ" },
   "Andhra Pradesh": { te: "ఆంధ్రప్రదేశ్", kn: "ಆಂಧ್ರ ಪ್ರದೇಶ" }, Karnataka: { te: "కర్ణాటక", kn: "ಕರ್ನಾಟಕ" },
 };
 

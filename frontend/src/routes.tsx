@@ -23,6 +23,13 @@ const load = {
   buses: withArea(() => import("./pages/Buses")),
   helpCheck: withArea(() => import("./pages/HelpCheck")),
   journey: () => import("./pages/Journey"),
+  trips: () => import("./pages/Trips"),
+  myTrip: () => import("./pages/trip/my"),
+  sankranti: () => import("./pages/sankranti"),
+  whatsappSim: () => import("./pages/whatsappSim"),
+  shivaratri: () => import("./pages/shivaratri"),
+  ugadi: () => import("./pages/ugadi"),
+  distance: () => import("./pages/distance"),
   gold: () => import("./pages/Gold"),
   links: () => import("./pages/Links"),
   addPlace: () => import("./pages/AddPlace"),
@@ -36,7 +43,7 @@ const load = {
   temples: withArea(() => import("./pages/Temples")),
   visit: () => import("./pages/Visit"),
   emergency: withArea(() => import("./pages/Emergency")),
-  weather: () => import("./components/Weather"),
+  weather: () => import("./pages/Weather"),
   doctors: withArea(() => import("./pages/Doctors")),
   submitEvent: () => import("./pages/SubmitEvent"),
   privacy: () => import("./pages/Privacy"),
@@ -50,6 +57,7 @@ const load = {
   listShop: () => import("./pages/ListYourShop"),
   draft: () => import("./pages/DraftPreview"),
   terms: () => import("./pages/Terms"),
+  exams: () => import("./pages/exams"),
   community: () => import("./pages/Community"),
   property: () => import("./pages/Property"),
   propertyPost: () => import("./pages/PropertyPost"),
@@ -71,6 +79,7 @@ const load = {
   deleteMyData: () => import("./pages/DeleteMyData"),
   deadlines: () => import("./pages/Deadlines"),
   metro: () => import("./pages/Metro"),
+  metroStation: () => import("./pages/metroStation"),
   play: () => import("./pages/Play"),
   studio: () => import("./pages/Studio"),
   photoContest: () => import("./pages/PhotoContest"),
@@ -118,6 +127,13 @@ export const P = {
   Buses: page(load.buses, "Buses"),
   HelpCheck: page(load.helpCheck, "HelpCheck"),
   Journey: page(load.journey, "Journey"),
+  Trips: page(load.trips, "Trips"),
+  MyTrip: page(load.myTrip, "default"),
+  Sankranti: page(load.sankranti, "default"),
+  WhatsappSim: page(load.whatsappSim, "default"),
+  Shivaratri: page(load.shivaratri, "default"),
+  Ugadi: page(load.ugadi, "default"),
+  Distance: page(load.distance, "default"),
   Gold: page(load.gold, "Gold"),
   Links: page(load.links, "Links"),
   AddPlace: page(load.addPlace, "AddPlace"),
@@ -183,6 +199,7 @@ export const P = {
   DeleteMyData: page(load.deleteMyData, "DeleteMyData"),
   Deadlines: page(load.deadlines, "Deadlines"),
   Metro: page(load.metro, "Metro"),
+  MetroStation: page(load.metroStation, "default"),
   Play: page(load.play, "Play"),
   Studio: page(load.studio, "Studio"),
   PhotoContest: page(load.photoContest, "PhotoContest"),
@@ -191,7 +208,7 @@ export const P = {
   Society: page(load.society, "Society"),
   SocietySpace: page(load.societySpace, "SocietySpace"),
   AdReport: page(load.adReport, "AdReport"),
-  Exams: page(load.community, "Exams"),
+  Exams: page(load.exams, "default"),
   ManageBoard: page(load.community, "ManageBoard"),
   OwnerPortal: page(load.community, "OwnerPortal"),
   PostBoard: page(load.community, "PostBoard"),
@@ -242,14 +259,14 @@ export const P = {
 
 /** First part of the address -> the code that page needs. */
 const BY_SECTION: Record<string, Loader> = {
-  gold: load.gold,
+  gold: load.gold, trips: load.trips, sankranti: load.sankranti, "whatsapp-sim": load.whatsappSim, shivaratri: load.shivaratri, ugadi: load.ugadi, distance: load.distance,
   about: load.about, stories: load.stories, contact: load.contact, report: load.contact, instagram: load.instagram, search: load.search, shops: load.shops,
   places: load.place, education: load.education, cinemas: load.cinemas, buses: load.buses, news: load.news,
   learn: load.learn, "market-prices": load.prices, temples: load.temples, visit: load.visit,
   emergency: load.emergency, weather: load.weather, doctors: load.doctors, privacy: load.privacy,
   services: load.services, notices: load.notices, updates: load.updates, alerts: load.alerts, events: load.events, jobs: load.jobs,
   "share-photos": load.sharePhotos, "list-your-shop": load.listShop, terms: load.terms, board: load.community,
-  blood: load.community, schemes: load.community, exams: load.community, towns: load.community,
+  blood: load.community, schemes: load.community, exams: load.exams, towns: load.community,
   owner: load.community, wishes: load.wishes, "local-news": load.localNews, ask: load.ask, missing: load.ask,
   polls: load.ask, directory: load.directory, guides: load.directory, banks: load.banks,
   weddings: load.weddings, farmers: load.farm, "farm-hire": load.farm, offers: load.business, "shopping-list": load.shoppingList, "temple-trip": load.templeTrip, issues: load.civic,
@@ -260,7 +277,7 @@ const started = new Set<Loader>();
 /** Start downloading a page's code (once). Skipped in low data mode. */
 export function prefetchPath(path: string) {
   if (lowData()) return;
-  const loader = BY_SECTION[path.split(/[/?#]/)[1] ?? ""];
+  const loader = path.startsWith("/metro/") ? load.metroStation : BY_SECTION[path.split(/[/?#]/)[1] ?? ""];
   if (!loader || started.has(loader)) return;
   started.add(loader);
   loader().catch(() => started.delete(loader)); // try again next time

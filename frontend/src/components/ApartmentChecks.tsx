@@ -4,7 +4,8 @@ import { editorToken, request } from "../api";
 import { contestDevice } from "./contest";
 import { useLang } from "../i18n";
 import { ANCHOR, hasPosition, metresBetween, refreshPositions } from "./myApartment";
-import { categoryIcon, categoryLabel, useStart } from "./PilotStart";
+import { categoryIcon } from "./categoryIcon";
+import { categoryLabel, useStart } from "./PilotStart";
 import { ShopIcon } from "./ShopIcon";
 
 /* Places waiting for residents to check them. Apartments: the map data files them under another category (often a

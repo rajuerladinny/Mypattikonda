@@ -1,6 +1,6 @@
 name: City refresh
 
-# Once a month: rebuild the city lists (data/places/city/*.json.gz: Bengaluru, Hyderabad, Vijayawada, Visakhapatnam and six towns) from the newest Overture Maps
+# Once a month: rebuild the city lists (data/places/city/*.json.gz: Bengaluru, Hyderabad, Vijayawada, Visakhapatnam, Gurugram and six towns) from the newest Overture Maps
 # release and OpenStreetMap (fetched tile by tile from the public Overpass server, which answers GitHub's machines
 # but not Claude's build container), and open a pull request with a summary (new, gone, moved places per category).
 # Nothing reaches the site until the owner merges it. Overture publishes mid-month, so this runs on the 22nd
@@ -27,7 +27,7 @@ concurrency:
 jobs:
   refresh:
     runs-on: ubuntu-24.04
-    timeout-minutes: 300  # four cities and six towns, each with its OpenStreetMap download
+    timeout-minutes: 300  # five cities and six towns, each with its OpenStreetMap download
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -44,10 +44,14 @@ jobs:
           path: .city-cache/*-osm.json.part
           key: osm-tiles-${{ github.run_id }}
           restore-keys: osm-tiles-
+      # Every area page that is live now goes on the list first, so the new data can't take one away
+      # (data/places/city/near-pages.json; backend/tests/test_saved_area_pages.py checks it in CI).
+      - name: Save the list of live area pages
+        run: python scripts/near_pages.py
       - name: Refresh from the newest Overture release and OpenStreetMap
         env:
           WITH_OSM: ${{ github.event_name == 'schedule' || inputs.osm }}
-          CITIES: bengaluru hyderabad vijayawada visakhapatnam kurnool anantapur adoni guntakal gooty pattikonda
+          CITIES: bengaluru hyderabad vijayawada visakhapatnam kurnool anantapur adoni guntakal gooty pattikonda gurugram
         run: |
           # Each city on its own: one that stops (a big drop, OpenStreetMap not answering) doesn't hold up the other.
           : > "$RUNNER_TEMP/refresh.md"
@@ -69,7 +73,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if git diff --quiet -- data/places/city; then
+          if git diff --quiet -- 'data/places/city/*.json.gz'; then
             echo "No new Overture release: nothing to do." >> "$GITHUB_STEP_SUMMARY"
             cat "$RUNNER_TEMP/refresh.md" >> "$GITHUB_STEP_SUMMARY"
             exit 0

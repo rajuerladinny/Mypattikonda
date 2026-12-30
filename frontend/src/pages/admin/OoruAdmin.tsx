@@ -9,14 +9,14 @@ import { auth, ErrorLine, useAct } from "./Admin";
 import { ta } from "./adminLang";
 import { CampaignsOverview } from "./Campaigns";
 import { CityCheck } from "./CityCheck";
+import { TownChecklist, TownsAtAGlance, mustLeft, type Check } from "./TownChecklist";
 import { logoUrl } from "../../components/Logo";
 
 interface Health { visitors: number; returning_pct: number | null; alert_phones: number; drafts: number; stale: number; shares?: number; channel_taps?: number; income_month?: number; missed_searches: { query: string; searches: number }[] }
-interface Check { key: string; ok: boolean; label_en: string; have: number; tab: string }
 interface Town {
   slug: string; name_en: string; name_te: string; district: string; district_te: string | null; state: string;
   latitude: number; longitude: number; mandi_market: string; mandi_district: string | null; kind: "town" | "city";
-  second_lang: "te" | "kn"; status: "draft" | "published"; sort_order: number;
+  second_lang: "te" | "kn" | "hi"; status: "draft" | "published"; sort_order: number;
   is_default: boolean; known_market: boolean; city_list: boolean; address: string; readiness: Check[]; health?: Health;
   logo: { motif: string; colour: string; custom: boolean; v: string };
 }
@@ -51,7 +51,7 @@ function TownForm({ initial, isNew, onDone }: { initial: Form; isNew: boolean; o
         {field("name_en", "Name in English", { required: true })}
         <div className="field"><label htmlFor="loc-second_lang">{ta("Town's own language")}</label>
           <select id="loc-second_lang" value={f.second_lang} onChange={(e) => setF({ ...f, second_lang: e.target.value })}>
-            <option value="te">తెలుగు (Telugu)</option><option value="kn">ಕನ್ನಡ (Kannada)</option></select></div>
+            <option value="te">తెలుగు (Telugu)</option><option value="kn">ಕನ್ನಡ (Kannada)</option><option value="hi">हिन्दी (Hindi: names only, pages in English)</option></select></div>
         {field("name_te", "Name in the town's language", { required: true, lang: f.second_lang })}
         {field("district", "District", { required: true })}
         {field("district_te", "District in the town's language", { lang: f.second_lang })}
@@ -94,17 +94,17 @@ export function OoruAdmin() {
       {editing === "" ? <TownForm initial={EMPTY} isNew onDone={() => setEditing(null)} />
         : <button className="btn" onClick={() => setEditing("")}>+ {ta("Add a town")}</button>}
       <ErrorLine error={act.error} />
+      {q.data && <TownsAtAGlance towns={q.data} />}
       <ul className="m-0 mt-6 grid list-none gap-4 p-0">
         {q.data?.map((t) => {
-          const ready = t.readiness.filter((c) => c.ok).length;
           return (
-            <li key={t.slug} className="rounded-3xl border border-clay bg-white p-5 shadow-card">
+            <li key={t.slug} id={`town-${t.slug}`} className="scroll-mt-24 rounded-3xl border border-clay bg-white p-5 shadow-card">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="flex items-start gap-3">
                   <img src={logoUrl(t.slug, t.logo.v)} width={48} height={48} alt="" />
                   <div>
-                  <h3 className="m-0 text-xl">{t.name_en} <span lang="te" className="font-te text-base text-ink-2">{t.name_te}</span></h3>
-                  <p className="small muted m-0">{t.kind === "city" ? ta("City") : ta("Town")} · {t.second_lang === "kn" ? "ಕನ್ನಡ" : "తెలుగు"} · {t.district} · {t.state} · <a href={t.address} target="_blank" rel="noreferrer">{t.address}</a> · {ta("market")}: {t.mandi_market}
+                  <h3 className="m-0 text-xl">{t.name_en} <span lang={t.second_lang} className="font-te text-base text-ink-2">{t.name_te}</span></h3>
+                  <p className="small muted m-0">{t.kind === "city" ? ta("City") : ta("Town")} · {{ kn: "ಕನ್ನಡ", te: "తెలుగు", hi: "हिन्दी" }[t.second_lang]} · {t.district} · {t.state} · <a href={t.address} target="_blank" rel="noreferrer">{t.address}</a> · {ta("market")}: {t.mandi_market}
                     {!t.known_market && <> ({ta("no automatic prices for this market yet")})</>}</p>
                   <LogoPicker t={t} />
                   </div>
@@ -122,17 +122,12 @@ export function OoruAdmin() {
                     <p className="m-0">🔍 {ta("Searched for, not found")}: {t.health.missed_searches.map((m) => `${m.query} (${m.searches})`).join(", ")}</p>)}
                   <p className="m-0"><a href={`${t.address}admin?tab=Stats`}>📈 {ta("How it is doing")} →</a></p>
                 </div>)}
-              <p className="mb-2 mt-4 font-semibold">{ta("Ready for launch")}: {ready}/{t.readiness.length}</p>
-              <ul className="m-0 grid list-none gap-1 p-0 text-sm sm:grid-cols-2">
-                {t.readiness.map((c) => <li key={c.key}>{c.ok ? "✅" : "⬜"} {ta(c.label_en)} <span className="muted">({c.have})</span>
-                  {/* Opens this town's editor on the tab where the item is filled in. */}
-                  {!c.ok && <> · <a href={`${t.address}admin?tab=${encodeURIComponent(c.tab)}`}>{ta("Fill in")} →</a></>}</li>)}
-              </ul>
+              <TownChecklist town={t} />
               {t.city_list && <CityCheck slug={t.slug} address={t.address} draft={t.status === "draft"} />}
               <div className="btn-row mt-4">
                 <button className="btn btn-quiet btn-small" onClick={() => setEditing(editing === t.slug ? null : t.slug)}>{ta("Edit")}</button>
                 {!t.is_default && (t.status === "draft"
-                  ? <button className="btn btn-small" onClick={() => (ready === t.readiness.length || confirm(ta("Some launch items are still missing. Publish anyway?")))
+                  ? <button className="btn btn-small" onClick={() => (!mustLeft(t.readiness).length || confirm(ta("Some must-haves are still missing. Publish anyway?")))
                       && act.mutate(() => publish(t.slug))}>{ta("Publish")}</button>
                   : <button className="btn btn-quiet btn-small" onClick={() => confirm(ta("Hide this town from visitors?"))
                       && act.mutate(() => request(`/admin/locations/${t.slug}/status/draft`, { ...auth, method: "POST" }))}>{ta("Back to draft")}</button>)}

@@ -13,29 +13,34 @@ connection from casting hundreds of votes) is stored. Entries that did not win a
 
 from __future__ import annotations
 
+import mimetypes
 from datetime import date, datetime, time, timedelta
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Request, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Request, Response, UploadFile
 from pydantic import BaseModel, Field
 from sqlalchemy import delete, func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
-from .. import locations
+from .. import contest_alerts, crowd, locations, push, sankranti
 from .. import services as svc
 from ..auth import require_admin, require_editor
 from ..db import current_location_id, get_db
-from ..models import AdminUser, ContestEntry, ContestVote, SiteSetting
+from ..models import AdminUser, ContestEntry, ContestVote, PushSubscription, SiteSetting
 from ..ratelimit import client_ip, limit
 from ..security import author_tag, lookup_hash
-from ..storage import get_storage, process_photo
+from ..storage import get_storage, og_key, process_in_turn
 
 router = APIRouter(prefix="/api", tags=["contest"])
 
 KEY = "photo_contest"
 LAUNCH = date(2026, 11, 30)  # a Monday: week 1
 PER_PHONE = 2  # photos a phone may send each week
-VOTES_PER_IP = 25  # votes one connection may cast in a week (a family, a hostel, a shared phone network)
+# Mobile networks put hundreds of homes behind one address, so these only stop a machine. An editor sees when many of a
+# photo's votes came from one address (`_from_one_place`).
+PHOTOS_PER_IP = 40  # a day
+VOTES_PER_IP = 150  # a week
+TELL_FROM = 10
 KEEP_WEEKS = 8
 
 # (emoji, English, Telugu, Kannada, tip in English, Telugu, Kannada)
@@ -84,6 +89,8 @@ def number(week: date) -> int:
 
 
 def theme(week: date) -> dict:
+    if week == sankranti.WEEK:
+        return dict(sankranti.THEME)
     e, en, te, kn, tip_en, tip_te, tip_kn = THEMES[((week - LAUNCH).days // 7) % len(THEMES)]
     return {"emoji": e, "en": en, "te": te, "kn": kn, "tip_en": tip_en, "tip_te": tip_te, "tip_kn": tip_kn}
 
@@ -101,7 +108,11 @@ def _settings(db: Session) -> dict:
 
 
 def state(db: Session) -> dict:
+    """Switched on by an admin, or for Sankranti week in every town. An admin can still switch it off that week."""
     s = _settings(db)
+    festival = week_of(svc.local_today()) == sankranti.WEEK and s.get("off_week") != sankranti.WEEK.isoformat()
+    if festival and not s.get("on"):
+        return {"on": True, "checked_by": "Sankranti", "on_since": sankranti.WEEK.isoformat()}
     return {"on": bool(s.get("on")), "checked_by": s.get("checked_by"), "on_since": s.get("on_since")}
 
 
@@ -136,15 +147,30 @@ def winner(db: Session, week: date) -> dict | None:
     return {**_entry(best, votes[best.id]), "number": number(week), "theme": theme(week)}
 
 
-def _delete(db: Session, entries: list[ContestEntry]) -> None:
+def _delete_files(e: ContestEntry) -> None:
     storage = get_storage()
-    for e in entries:
-        for key in {e.storage_key, *(v["key"] for v in e.variants)}:
+    if e.storage_key:
+        for key in {e.storage_key, og_key(e.storage_key), *(v["key"] for v in e.variants)}:
             try:
                 storage.delete(key)
             except Exception:  # noqa: BLE001 - a missing file must not stop the clean-up
                 pass
+
+
+def _delete(db: Session, entries: list[ContestEntry]) -> None:
+    for e in entries:
+        _delete_files(e)
         db.delete(e)
+
+
+def _from_one_place(db: Session, week: date) -> dict[int, int]:
+    """For each photo, the most votes that came from one address, when that is many."""
+    n = func.count().label("n")
+    per = select(ContestVote.entry_id, n).where(ContestVote.week == week).group_by(ContestVote.entry_id, ContestVote.ip_hash)
+    out: dict[int, int] = {}
+    for entry, votes in db.execute(per.having(n >= TELL_FROM)).all():
+        out[entry] = max(votes, out.get(entry, 0))
+    return out
 
 
 def _clean_up(db: Session, today: date) -> None:
@@ -180,6 +206,34 @@ def contest(device: str | None = Query(default=None, max_length=64), db: Session
             "voters": sum(votes.values()), "winners": winners}
 
 
+@router.get("/sankranti")
+def sankranti_page(db: Session = Depends(get_db)):
+    """This town's muggulu photos. They stay on the page after the contest closes."""
+    week, today = sankranti.WEEK, svc.local_today()
+    votes = _votes(db, week)
+    entries = db.scalars(select(ContestEntry).where(ContestEntry.week == week, ContestEntry.status == "approved")
+                         .order_by(ContestEntry.created_at.desc())).all()
+    rows = sorted((_entry(e, votes.get(e.id, 0)) for e in entries), key=lambda e: -e["votes"])
+    best = winner(db, week) if today > week + timedelta(days=6) else None
+    if week_of(today) > week + timedelta(weeks=KEEP_WEEKS):  # the promise for photos that did not win
+        rows = [e for e in rows if best and e["id"] == best["id"]]
+    return {"contest": {"open": week_of(today) == week and state(db)["on"], "count": len(rows), "photos": rows[:6], "winner": best}}
+
+
+@router.get("/contest/winners/{entry_id}/photo", dependencies=[Depends(limit("winner-photo", 60, 3600))])
+def winner_photo(entry_id: int, db: Session = Depends(get_db)):
+    """A finished week's winning photo from the site's own address, so a phone may draw it into the picture people share."""
+    e = db.get(ContestEntry, entry_id)
+    best = winner(db, e.week) if e and e.week < week_of(svc.local_today()) else None
+    if not best or best["id"] != entry_id:
+        raise HTTPException(404, "Not found")
+    try:
+        data = get_storage().read(e.storage_key)
+    except Exception as exc:  # noqa: BLE001 - gone from the storage: the picture is made without it
+        raise HTTPException(404, "Not found") from exc
+    return Response(data, media_type=mimetypes.guess_type(e.storage_key)[0] or "image/webp", headers={"Cache-Control": "public, max-age=3600"})
+
+
 @router.get("/contest/me")
 def my_contest(device: str = Query(min_length=8, max_length=64), db: Session = Depends(get_db)):
     """For the phone's own badges page: how many photos this phone sent and had shown, and the weeks it won.
@@ -199,11 +253,11 @@ def my_contest(device: str = Query(min_length=8, max_length=64), db: Session = D
             "voted_weeks": voted}
 
 
-@router.post("/contest/entries", status_code=201, dependencies=[Depends(limit("contest-entry", 6, 86400))])
+@router.post("/contest/entries", status_code=201, dependencies=[Depends(limit("contest-entry", PHOTOS_PER_IP, 86400))])
 async def send_entry(request: Request, file: UploadFile = File(...),
                      name: str = Form(..., min_length=2, max_length=60), caption: str | None = Form(None, max_length=200),
                      device: str = Form(..., min_length=8, max_length=64), consent: bool = Form(...),
-                     website: str | None = Form(None), db: Session = Depends(get_db)):
+                     send_id: str | None = Form(None, max_length=36), website: str | None = Form(None), db: Session = Depends(get_db)):
     if not state(db)["on"]:
         raise HTTPException(404, "There is no photo contest in this town yet.")
     if website:  # honeypot
@@ -213,16 +267,40 @@ async def send_entry(request: Request, file: UploadFile = File(...),
     today = svc.local_today()
     week = week_of(today)
     sender = lookup_hash(f"contest:{device}")
-    sent = db.scalar(select(func.count()).select_from(ContestEntry).where(ContestEntry.week == week,
-                                                                          ContestEntry.sender_hash == sender)) or 0
-    if sent >= PER_PHONE:
-        raise HTTPException(429, f"You have sent {PER_PHONE} photos this week. Next week has a new theme!")
+
+    def already() -> bool:
+        """This very photo is here (the phone didn't hear our answer). Refuses a phone's third photo."""
+        mine = db.scalars(select(ContestEntry.send_id).where(ContestEntry.week == week, ContestEntry.sender_hash == sender)).all()
+        if send_id and send_id in mine:
+            return True
+        if len(mine) >= PER_PHONE:
+            raise HTTPException(429, f"You have sent {PER_PHONE} photos this week. Next week has a new theme!")
+        return False
+
+    if already():
+        return {"ok": True}
+    db.close()  # the wait for our turn can be long: give the connection and the place in the site's line back
+    entry = None
     try:
-        img = await process_photo(await file.read())
+        async with crowd.outside_the_line(request):
+            img = await process_in_turn(file)
+            entry = ContestEntry(week=week, name=name.strip(), caption=(caption or "").strip() or None, storage_key=img.storage_key,
+                                 send_id=send_id, variants=img.variants, width=img.width, height=img.height, sender_hash=sender)
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
-    db.add(ContestEntry(week=week, name=name.strip(), caption=(caption or "").strip() or None, storage_key=img.storage_key,
-                        variants=img.variants, width=img.width, height=img.height, sender_hash=sender))
+    except HTTPException:  # no place came free afterwards: the phone sends it again
+        if entry:
+            _delete_files(entry)
+        raise
+    db.execute(select(func.pg_advisory_xact_lock(func.hashtext(sender))))  # two photos sent at once are counted one after the other
+    try:
+        if already():
+            _delete_files(entry)
+            return {"ok": True}
+    except HTTPException:
+        _delete_files(entry)
+        raise
+    db.add(entry)
     _clean_up(db, today)
     db.commit()
     return {"ok": True}
@@ -233,7 +311,7 @@ class VoteIn(BaseModel):
     device: str = Field(min_length=8, max_length=64)
 
 
-@router.post("/contest/vote", dependencies=[Depends(limit("contest-vote", 60, 3600))])
+@router.post("/contest/vote", dependencies=[Depends(limit("contest-vote", 300, 3600))])
 def vote(data: VoteIn, request: Request, db: Session = Depends(get_db)):
     if not state(db)["on"]:
         raise HTTPException(404, "There is no photo contest in this town yet.")
@@ -259,12 +337,59 @@ def vote(data: VoteIn, request: Request, db: Session = Depends(get_db)):
 @router.get("/admin/contest", dependencies=[Depends(require_editor)])
 def admin_contest(db: Session = Depends(get_db)):
     week = week_of(svc.local_today())
-    votes = _votes(db, week)
-    rows = db.scalars(select(ContestEntry).where(ContestEntry.week == week).order_by(ContestEntry.created_at)).all()
+    last = week - timedelta(weeks=1)  # photos sent late on Sunday are checked on Monday
+    votes, one_place = {**_votes(db, last), **_votes(db, week)}, {**_from_one_place(db, last), **_from_one_place(db, week)}
+    rows = db.scalars(select(ContestEntry).where(ContestEntry.week.in_((last, week))).order_by(ContestEntry.created_at)).all()
+
+    def shown(of: date) -> list[dict]:
+        return [{**_entry(e, votes.get(e.id, 0)), "from_one_place": one_place.get(e.id, 0)}
+                for e in rows if e.status == "approved" and e.week == of]
+
     return {**state(db), "week": week.isoformat(), "number": number(week), "theme": theme(week),
-            "pending": [_entry(e) for e in rows if e.status == "pending"],
-            "approved": [_entry(e, votes.get(e.id, 0)) for e in rows if e.status == "approved"],
+            "pending": [{**_entry(e), "late": e.week == last} for e in rows if e.status == "pending"],
+            "approved": shown(week), "last_week": shown(last),
             "winners": [w for w in (winner(db, week - timedelta(weeks=i)) for i in range(1, 5)) if w]}
+
+
+@router.get("/admin/contest/waiting", dependencies=[Depends(require_admin)])
+def waiting_everywhere(db: Session = Depends(get_db)):
+    """Photos waiting for a check in every town, so an admin need not open them one by one."""
+    return [{"slug": t.slug, "name_en": t.name_en, "name_te": t.name_te, "second_lang": t.second_lang, "count": n,
+             "path": locations.path("/admin?tab=Photo%20contest", t)} for t, n in contest_alerts.waiting(db, svc.local_today())]
+
+
+class ReminderIn(BaseModel):
+    endpoint: str = Field(max_length=1000)
+    p256dh: str = Field(min_length=20, max_length=200)
+    auth: str = Field(min_length=8, max_length=100)
+    lang: str = Field(default="en", max_length=10)
+    on: bool | None = None  # empty: only say whether it is on
+
+
+@router.post("/admin/contest/reminder", dependencies=[Depends(require_admin)])
+def reminder(data: ReminderIn, db: Session = Depends(get_db)):
+    """"Photos waiting" messages on this admin's phone, for every town."""
+    if not push.allowed_endpoint(data.endpoint):
+        raise HTTPException(422, "This browser's push service isn't supported.")
+    key = contest_alerts.CHECKERS
+    with locations.all_towns():
+        rows = db.scalars(select(PushSubscription).where(PushSubscription.endpoint == data.endpoint)).all()
+        on = any(key in s.topics for s in rows)
+        if data.on is False:
+            for s in rows:
+                s.topics = [t for t in s.topics if t != key]
+                if not s.topics:
+                    db.delete(s)
+            db.commit()
+            return {"on": False}
+    if data.on and not on:
+        s = db.scalar(select(PushSubscription).where(PushSubscription.endpoint == data.endpoint))
+        if not s:
+            s = PushSubscription(endpoint=data.endpoint, topics=[], lang=data.lang if data.lang in ("en", "te", "kn") else "en")
+            db.add(s)
+        s.p256dh, s.auth, s.topics = data.p256dh, data.auth, [*s.topics, key]
+        db.commit()
+    return {"on": on or bool(data.on)}
 
 
 class DecisionIn(BaseModel):
@@ -291,7 +416,8 @@ class SwitchIn(BaseModel):
 @router.put("/admin/contest", dependencies=[Depends(require_admin)])
 def switch(data: SwitchIn, db: Session = Depends(get_db), user: AdminUser = Depends(require_admin)):
     value = {"on": data.on, "checked_by": user.name if data.on else None,
-             "on_since": svc.local_today().isoformat() if data.on else None}
+             "on_since": svc.local_today().isoformat() if data.on else None,
+             "off_week": None if data.on else week_of(svc.local_today()).isoformat()}
     db.execute(insert(SiteSetting).values(key=locations.key(KEY), value=value)
                .on_conflict_do_update(index_elements=["key"], set_={"value": value}))
     db.commit()

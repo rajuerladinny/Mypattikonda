@@ -139,7 +139,7 @@ function Source({ i }: { i: Item }) {
   if (i.source_kind === "resident") return <>{t("a resident's report, published by an editor", "నివాసి తెలిపినది, ఎడిటర్ ప్రచురించారు", "ನಿವಾಸಿಯ ವರದಿ, ಸಂಪಾದಕರು ಪ್ರಕಟಿಸಿದ್ದಾರೆ")}</>;
   if (i.source_kind === "clinic") return <>{t("the clinic", "క్లినిక్", "ಕ್ಲಿನಿಕ್")}</>;
   if (i.source_kind === "post") return <>{t("a resident's post on the community board", "కమ్యూనిటీ బోర్డులో నివాసి పోస్టు", "ಸಮುದಾಯ ಫಲಕದಲ್ಲಿ ನಿವಾಸಿಯ ಪೋಸ್ಟ್")}</>;
-  if (!i.source) return <>{t("Mana Ooru editors", "మన ఊరు ఎడిటర్లు", "ಮನ ಊರು ಸಂಪಾದಕರು")}</>;
+  if (!i.source) return <>{t("Mana Ooru editors", "మన ఊరు ఎడిటర్లు", "ನಮ್ಮ ಊರು ಸಂಪಾದಕರು")}</>;
   if (/^https?:\/\/\S+$/.test(i.source)) {
     try { return <a href={i.source} target="_blank" rel="noopener noreferrer">{new URL(i.source).hostname} ↗</a>; } catch { /* not an address after all */ }
   }

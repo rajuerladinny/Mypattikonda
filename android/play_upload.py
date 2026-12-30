@@ -109,19 +109,31 @@ def set_track(edit, token, track, code, status):
         "versionCodes": [str(code)], "status": status, "releaseNotes": [{"language": x, "text": words(x, "whatsnew")} for x in LANGS]}]})
 
 
+def commit(edit, token):
+    """Saves the edit. After Google turns a version down it no longer takes changes for review by itself: they wait in Play
+    Console until the owner sends them, which is also the moment to check the forms."""
+    try:
+        call("POST", f"{HOST}{edit}:commit", token)
+    except PlayError as e:
+        if "changesNotSentForReview" not in str(e):
+            raise
+        call("POST", f"{HOST}{edit}:commit?changesNotSentForReview=true", token)
+        print("SAVED, NOT SENT: Google wants a person to send these changes for review, in Play Console, Publishing overview.")
+
+
 def send(token, bundle=None, track=None, store=False):
     edit = f"{APP}/edits/" + call("POST", f"{HOST}{APP}/edits", token, {})["id"]
     if store:
         send_store(edit, token)
     if not bundle:
-        call("POST", f"{HOST}{edit}:commit", token)
+        commit(edit, token)
         print("Store page sent.")
         return None
     code = call("POST", f"{HOST}/upload{edit}/bundles?uploadType=media", token, bundle.read_bytes(), "application/octet-stream")["versionCode"]
     for status in ("completed", "draft"):
         try:
             set_track(edit, token, TRACKS[track], code, status)
-            call("POST", f"{HOST}{edit}:commit", token)
+            commit(edit, token)
             break
         except PlayError as e:  # until the app has been through Google's review once, only drafts can come from here
             if status == "draft" or "draft app" not in str(e).lower():
@@ -131,6 +143,18 @@ def send(token, bundle=None, track=None, store=False):
     else:
         print(f"Version {code} sent to the {track} test.")
     return code
+
+
+def move(token, code, track):
+    """Puts a version Play already has on a test track, in place of the one there. The same version can't be uploaded twice."""
+    edit = f"{APP}/edits/" + call("POST", f"{HOST}{APP}/edits", token, {})["id"]
+    have = [b["versionCode"] for b in call("GET", f"{HOST}{edit}/bundles", token).get("bundles", [])]
+    if code not in have:
+        raise PlayError(f"Version {code} is not in Play Console; it has {have or 'none'}")
+    set_track(edit, token, TRACKS[track], code, "completed")
+    now = call("GET", f"{HOST}{edit}/tracks/{TRACKS[track]}", token).get("releases", [])
+    commit(edit, token)
+    print(f"Closed test now holds: {', '.join('version ' + '+'.join(r.get('versionCodes', [])) + ' (' + r['status'] + ')' for r in now)}")
 
 
 def signing_key(token, code):
@@ -145,6 +169,7 @@ def main():
     a.add_argument("--bundle", type=Path)
     a.add_argument("--track", choices=sorted(TRACKS))
     a.add_argument("--store", action="store_true", help="send the words and pictures in store/")
+    a.add_argument("--move", type=int, metavar="VERSION", help="put a version Play already has on the closed test")
     a.add_argument("--signing-key", type=int, metavar="VERSION", help="only print Google's signing certificate for this version")
     a.add_argument("--check", action="store_true", help="only check the files in store/, without signing in")
     o = a.parse_args()
@@ -156,6 +181,8 @@ def main():
             print("Store words and pictures fit Play's limits.")
         elif o.signing_key:
             print("Google's signing certificate (SHA-256):", *signing_key(sign_in(), o.signing_key) or ["none yet"])
+        elif o.move:
+            move(sign_in(), o.move, "closed")
         elif o.bundle or o.store:
             send(sign_in(), o.bundle, o.track, o.store)
         else:

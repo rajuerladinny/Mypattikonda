@@ -2,6 +2,8 @@
 
 ## Before merging
 
+- [ ] Record user-facing changes in the [changelog](../CHANGELOG.md) with the PR link. For a release, date the entry and compare the previous and current revisions.
+
 - [ ] Identify affected towns, roles, languages, schema changes, new settings and the rollback path. Check the PR diff for sensitive data.
 - [ ] Run relevant checks from [CONTRIBUTING.md](../CONTRIBUTING.md). For backend changes run `cd backend && pytest -q` in a configured test environment. For UI changes run `cd frontend && npm run build` and the [browser tests](../frontend/e2e/README.md).
 - [ ] For documentation changes verify links, route names, milestone order and claims against the merged code. Record skipped checks explicitly.

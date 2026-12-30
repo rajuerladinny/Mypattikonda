@@ -1,5 +1,583 @@
 # Mana Ooru progress
 
+## Prices ticker back on the towns' home pages · 30 December 2026 · in review
+- The shared town home page (#435) had moved the market's prices to the last cards of the "today" row, where few would swipe to. They now move in their own strip under the cards, each a link to Market prices, and are no longer cards.
+- Same data and choice of market as before (`/api/ticker`, prices of the last days); a town served by another market still names it. No recent price: no strip. One or two prices, or a reader who asked for less motion: they stand still, one below the other.
+- `TownTicker.tsx` holds both strips; the big cities keep theirs. No migration. Test: `town-home.spec.ts`.
+
+## Lower cards for today on phones · 30 December 2026 · live (#453)
+- The row under the search on a town's home page was up to 162 px high in Telugu: one long card stretched them all. On phones the icon now stands beside the label, and the whole row is about 108 px high. Laptops keep their size.
+- Rahu kalam says the part of the day once ("మధ్యాహ్నం 12:21 – 1:46", `formatTimeRange`). The last-date card has the days left on top and "Last date to apply · +2" below. No migration.
+- Tests: `town-home.spec.ts`.
+
+## Every town opens with its own photo · 30 December 2026 · live (#452)
+- Anantapur and Adoni opened with a plain green top: their only photos belong to places that are still drafts, and `/api/slides` leaves those out. The home page now falls back to the town's own picture, the one its About page already shows (`useHeroSlides` in `home/parts.tsx`), and the server asks for that picture early (`page_data.first_photo`).
+- Drafts stay drafts: `/api/slides` is unchanged, and in the cities' slider the picture links to About, not to the draft's page. A town added later gets the same. No migration.
+- All eleven towns looked at on a phone screen, on local data. Gurugram keeps its city of lights. Tests: `test_page_data.py`, `town-home.spec.ts`.
+
+## Market page wording and prices on every home page · 30 December 2026 · in review
+- Follow-up to #449. English titles say "Groundnut price at Adoni market · 29 Dec 2026" when the newest report is older than today; "today" stays only for today's report.
+- The cities' moving strip and the towns' cards use the market page's own choice of market (`market_page.shown`): a town whose market sends nothing shows the nearest one that does, named.
+- One row of share buttons, the PDF beside the picture and text, dates as "29 Dec", and "Most common price" instead of "modal price".
+
+## New Trains page · 30 December 2026 · live (#450)
+- `/trains` in every town, from `backend/app/train_page.py`: the next train with a countdown, "Where do you want to go?", the trains to one place (left, next, not today; quickest, first, last), today, tomorrow or any day, and other stations nearby. English, Telugu and Kannada.
+- A town without a station (Pattikonda) chooses among stations within 100 km by road, and sees when to leave home: road length at 40 km an hour plus 30 minutes. Another town's trains show only once that town is published.
+- A train now keeps the main places after the station with their times, and the station it stops at (Gooty and Hyderabad have more than one). Migration 0123. Editors enter both in Admin, Trains; the pasted lines take two more parts.
+- Also fixed: on a home page, a tap on "Near …" was lost when the lower half of the page had not arrived yet. It now waits for it (`NearYou.tsx`).
+- No train is entered yet: the page then gives the stations, distances and the railway's own site, says that times are coming, and stays out of the menus and sitemap. Real times wait for the official January 2027 timetable.
+
+## New market price pages · 30 December 2026 · live (#447)
+
+One page design for every town, from one answer (`backend/app/market_page.py`, `/api/market-prices/page`).
+- Top: the crop's price, its change since the last market day and a 30-day line that starts with the second market day.
+- "Where is tomato better today?": markets within 100 km by road, highest first, only prices from the last three days.
+- "What will my load fetch?": crates or bags times kilos at the most common price; nothing taken off, and it says so.
+- Cities: "Vegetable prices today" with a basket of up to five vegetables and what is cheaper than last week.
+- "Choose a market": every market with prices, nearest first. A market without the crop says what it does sell.
+- A town whose own market sends nothing opens on another market in the same city, or the nearest one, and says so. Its crop
+  pages stay out of Google unless that market is in the same city.
+- Stored now: 44 markets (`data/markets.json`) and six more vegetables: potato, brinjal, green chilli, okra, carrot, cabbage.
+  Road lengths are kept only where two route planners agree (`scripts/market_roads.py`); three were not agreed and are left out.
+  Positions: Overture Maps divisions. Twelve more districts are asked for; the names of some are not confirmed yet, and one the
+  government doesn't know simply returns nothing.
+- The moving line on the home page says how much a price moved ("▲12%").
+
+## Price page opens on a crop with a price · 30 December 2026 · live (#446)
+
+- **Opening crop:** a market without a recent tomato price (Vijayawada) opened on "No prices" although paddy had one. `mandi.opening_crop` now chooses for the page and for what search engines read: tomato within 30 days, else the newest crop. Titles and addresses are unchanged.
+- **Crop names:** goods that only contain a crop's name (Green Chilli, Turmeric, Cotton Seed, dals) are no longer stored as that crop.
+- **Source note:** government prices no longer say "entered by our editors".
+- **First real prices (30 December):** Pattikonda tomato and Vijayawada paddy. Still to do: the market or district names for Bengaluru and Hyderabad.
+- Rollback: code only.
+
+## The data.gov.in key stays out of logs · 30 December 2026 · live (#445)
+
+- **Why:** the key travels in the web address, and a failed request put the whole address in the error: in the server log, and on the screen of an editor who taps "fetch prices". Found before the live site had used the key.
+- **Now:** prices and air quality both ask through `backend/app/data_gov.py`, whose errors never carry the address (`tests/test_data_gov.py`).
+- **Also:** one district failing no longer loses the others, and the log names the towns without prices and the markets that were sent.
+- Rollback: code only.
+
+## Six small repairs · 30 December 2026 · live (#444)
+
+- **Name in Kannada:** "ನಮ್ಮ ಊರು" in the 15 files that still had the Telugu name in Kannada letters; a test keeps it so.
+- **Today's high in the evening:** a refreshed forecast only holds the hours to come. The day now keeps the low and high of an earlier forecast (`weather.py`); without one the picture, the ticker, the home page and the WhatsApp answer give the temperature now.
+- **Kannada pages:** Listen, Share, Sources, Change town, buses link, hours and weather notes were in English.
+- **Wording:** "1 gym or yoga centre", "ATMs", "Bus Station, Vijayawada" (names from the maps are tidied when they are loaded).
+- **Places that are not temples:** notes no longer send people to "the temple".
+- **Distances:** Annavaram's point moved to the temple in OpenStreetMap (migration 0122); Erra Matti Dibbalu is measured to where the road ends. Ten more road distances.
+- Rollback: `alembic downgrade 0121` moves the Annavaram point back; the rest is code.
+
+## A better list page for each area and kind of place · 30 December 2026 · live (#443)
+
+- `/near/<area>/<kind>` ("Hospitals near Indiranagar") in every city: the closest place with its route and a WhatsApp share, a small map of dots drawn on the page (no map tiles; a tap names a dot), the places nearest first, "Also near" and the same kind in nearby areas. "All N" opens the whole list with 1, 3 and 5 km.
+- Hospitals are shown in groups worked out from each place's own name: hospitals, clinics and others, dentists, labs and scans, doctors, animal hospitals. Hospitals come first even when a dental clinic is closer, and 108 is on the page. Medical shops the map files under hospitals are left out, so some counts are a little lower.
+- "Nearest … on our list" is used only when the place's name says what it is and nothing of that kind is closer; otherwise "close by". Distances are straight lines; no hours or phone numbers are added.
+- `area_places.near_category` works it out for the page (`/api/near/{area}/{kind}`, also written into the page) and for search engines.
+- For search engines: titles and addresses are unchanged. The new description ("363 hospitals and clinics within 3 km of …") is on hospitals and pharmacies only (`COUNTED_LISTS` in `seo.py`), to compare taps with the other lists in late January.
+- Also: the Share button on a Kannada place page no longer breaks. No migration. Telugu and Kannada words need a native reader. Tests: `test_area_list.py`, `area-list.spec.ts`.
+
+## A better page for each temple and place to visit · 30 December 2026 · live (#441)
+
+- One page for temples, forts, museums and parks in every town: photo (or a drawing), timings and "Open the route" first, then "How far from your town", "Where to go next", the trips that stop there with their kilometres, and "Good to know". Gurugram keeps its own page (`LightsPlace.tsx`).
+- "How far from your town" gives the measured road from each published town, the visitor's own first; each leads to its distance page or, without one, to the route. The description for search engines names the nearest three. Titles and addresses are unchanged.
+- `backend/app/visit_near.py` works it out for the page and for search engines (`/api/visit/places/{slug}`). The answers travel inside the page, so it opens even when the server is too busy to answer again.
+- `scripts/trip_roads.py` also measures each place to the ones closest to it: 217 roads instead of 93, the older ones unchanged. Where the planners differ or a map point is far from a road, the page says "straight line".
+- Hours rule unchanged: hours only a travel website gives say "Not confirmed by the temple" and never "Open now".
+- Urukunda still has no map point: no distances, and its route opens by name. No migration. Telugu and Kannada words need a native reader. Tests: `test_visit_near.py`, `place-page.spec.ts`.
+
+## A better "Places to visit" page for every town · 30 December 2026 · live (#440)
+
+- The best-known place comes first with its photo, then what is close by as cards, the ready-made trips with their road kilometres, and the places farther away. A search box (English, Telugu or Kannada names), quick choices by kind and "Near me", which sorts on the phone and never sends the position. Gurugram keeps its own design.
+- `backend/app/visit_list.py` makes it from the town's own places (`/api/visit/page`, also written into the page). The first place is the one on the town's first slide, or a better-known one named in `BEST_KNOWN`; otherwise the nearest with a photo, without the words "Best known".
+- Distances by road from each town to its places, measured by two route planners (`scripts/trip_roads.py`, `data/trip-roads.json`). Where they differ (Pattikonda and Adoni to Tadipatri, some city sights) or a map point is far from a road, the page says "straight line"; Urukunda has no map point and says "Distance not measured yet".
+- A place's photo is used in every town that lists the same place (same address, within 1 km), with its credit. Places without a photo get a drawing. "Open now" only where the hours are official.
+- For search engines: the description names the real places with their distance, and a plain title gets as many names as fit. Pattikonda's title is unchanged; no address changed.
+- A trip that takes two days from a town is no longer called a "Day trip" there (Hyderabad to Mantralayam).
+- Bus route pages without times: "Pattikonda to Gooty bus: 37 km, where to board" instead of "bus timings"; the old title comes back with the first time. No migration.
+- Telugu and Kannada words need a native reader. Tests: `test_visit_list.py`, `visit-page.spec.ts`.
+
+## Hyderabad: the last must-haves before publishing · 29 December 2026 · live (#439), published by the owner 30 December
+
+- Hyderabad is still a draft; only the owner publishes it. Both must-haves that need a code change are done (checked phone numbers and ten checked shops are still for the owner): its own introduction (with population, main railway stations and a five-step history, each with its source) and a town photo (Charminar, already used in the trip planner, CC BY-SA 4.0; a detailed photo can ask for lighter copies with "quality" in `photos.json`, so the home page stays within its budget).
+- Ten measured roads of its own: Secunderabad station, Shamshabad airport, Yadagirigutta, Mahbubnagar, Nalgonda, Warangal, Karimnagar, Nizamabad, Khammam and Srisailam. Nampally and Kacheguda have no "station to bus stand" page: one-way streets make the two directions differ. While the city is a draft, the open towns' sitemaps and links leave its roads out.
+- For any city: with several main stations, an area page takes the nearest and names it; stations in a city with a metro are called "Train or metro station", as the map's list does not tell them apart; the Visit page counts single kilometres below 10; the Buses page's title names the nearest of our towns even when they are far.
+- Left before publishing: a Telugu reader for area names (273 of 1,395 have one; good to have). No migration.
+
+## Road distances between more towns · 29 December 2026 · live (#438)
+
+- 82 roads instead of 26: every pair of Pattikonda, Adoni, Guntakal, Gooty, Kurnool and Anantapur, their roads to Hyderabad, Bengaluru and nearby towns, and the places people go to from Vijayawada, Visakhapatnam and Bengaluru. Start and end are the main bus stations in OpenStreetMap (a bus stop in Rajahmundry, the city bus stand in Ballari, the sunrise viewpoint at Nandi Hills); each page says which.
+- `scripts/road_distances.py` measured all of them again on 29 December; the older distances came out the same. A road is left out when the two planners differ: Vijayawada–Tenali, Vijayawada–Srisailam, Kurnool–Vijayawada, Anantapur–Puttaparthi.
+- Both planners liked a faster, longer highway from Adoni (155 km to Anantapur; through Pattikonda and Gooty it is 125). Those are measured on the direct road and say so, and a test compares every distance with going through another measured place.
+- `/distance` has the look of the Buses and Shops pages: the town's distances nearest first, and a box that finds any measured pair, either way round and in any of our languages. Its description in Google names the nearest places with their distance.
+- The Buses, About and Visit pages, the site search (`/api/search-index`) and the sitemap take the new roads from the same file. Bengaluru gets them for the first time, with Kannada names. The Buses page names another town's railway station only within 60 km.
+- Hyderabad's own pairs (Warangal, Srisailam) come when the town is published. No migration. Kannada and Telugu words need a native reader. Tests: `test_distances.py`, `distance.spec.ts`.
+
+## A better Shops page for every town · 29 December 2026 · live (#437)
+
+- The page opens with a search card ("Near me", filters), then the kinds of shops with their number, then the nearest three of the main kinds by name with distance and a map link. Before, a phone showed menus, an advert slider and made-up example shops first.
+- A town the map knows little about (12 shops or fewer) shows every shop, asks for the missing ones and names the published towns nearby that have more, with road distance. Pattikonda has four.
+- `backend/app/shop_page.py` works it out for any town from its map list (`/api/nearby/shops`, also written into the page) and for search engines. A new town needs no code. A shop whose own name says what it is comes before one that the map only calls so, among the 15 nearest.
+- "Near me" and "choose your area" measure again from there. Bengaluru gets the same page from the reader's area and, for the first time, the city's whole map list for each kind; Kodigehalli keeps its own lists. Kannada words for the starting point were missing and are added.
+- The six example shops are no longer listed as if they were real, on the page or in its text for search engines. They are behind "See how a shop page looks"; their addresses still work.
+- Google title: "Shops in Kurnool: groceries, restaurants and bakeries", only with kinds the town has. Bengaluru's title is unchanged. Same addresses. The advert slider and the "Browse" menu are gone; schools and colleges are on the Education page.
+- The Buses and Shops pages share one look (`components/TownPageTop.tsx`, `town-page.css`) for the pages to come. The Android app leaves out medical shops. No migration.
+- Telugu and Kannada words need a native reader. Tests: `test_shop_page.py`, `shops-page.spec.ts`.
+
+## A better Buses page for every town · 29 December 2026 · live (#436)
+
+- The page opens with the town's bus stand by name, the way there and how far it is from the reader; then "Where do you want to go?" with road distances, the railway station, the stands and stops on the map, and family trips. Before, six towns' pages opened with "Bus times are not added yet" (about 98 showings in Google, no clicks).
+- Next buses show only where a town has real times, and then each place shows its own next bus. Otherwise one yellow card says there are none and opens the form for a bus time. No times or fares are invented.
+- `backend/app/bus_page.py` works it out for any town from `data/distances.json`, for the page (`/api/buses/page`, also written into the page), its text for search engines and the home page. A new town with one bus station on its map gets that one; with several, no guess (Bengaluru, Hyderabad). A station in another town is never called "the nearest".
+- Google title and description name the bus stand, railway station and distances, and never bus timings while there are none. Same addresses; every page and link stays.
+- Bengaluru keeps the trip planner, metro fares and airport buses.
+- Home page: the town's own headlines come above the country's big story; the Today cards are shorter; Adoni names its main RTC bus stand, not the old one. No migration.
+- Telugu and Kannada words need a native reader. Tests: `test_bus_page.py`, `buses-page.spec.ts`.
+
+## One home page for every town · 29 December 2026 · live (#435)
+
+- Pattikonda, Adoni, Guntakal, Gooty, Kurnool and Anantapur share one new home page (`components/home/TownHome.tsx`). A town added later gets it without any code: photo, words, places and buttons come from the town's own data, and a part with nothing to show leaves itself out. Bengaluru, Hyderabad, Vijayawada, Visakhapatnam and Gurugram keep theirs (`CityPage.tsx`).
+- From the top: photo, name and search; a row of cards for today (notices, weather, the next festival, Rahu kalam, last dates); eight large buttons; hospital, medical shop, bank and bus station by name; places to go with road distances; the town in a few facts; news in short; tiles for the family; every section.
+- The festival card, the SIM link and the last dates come from dated data and leave by themselves.
+- "Close to the town centre" comes from `/api/nearby/close`, with the same naming rules as the area and metro pages (`area_answers.named`): eye and dental clinics are passed over, and a roadside stop is never called a bus station. "Use my location" measures from the reader.
+- Off the towns' page: the long live feed, the scam card and the quiz card. Their pages stay and are linked under "All sections", which holds every section once and is always in the page for search engines. The server's own text for search engines is unchanged. No migration.
+- Shared by both kinds of home page: `home/day.tsx`, `season.tsx`, `parts.tsx`, `sections.ts`.
+- Telugu and Kannada words need a native reader. Tests: `test_close_by.py`, `town-home.spec.ts`.
+
+## A page for every Bengaluru metro station · 29 December 2026 · live (#434)
+
+- `/metro/<station>` for all 88 stations, English and Kannada: the line, the stations before and after, the nearest hospital, medical shop, school, bank and grocery shop, then fifteen kinds of places within 1 km with a small map and walking routes, and the areas around it. "Fares from here" opens the metro fares on the Buses page. No train times: no source.
+- `/metro` lists every station by line, also while the route planner is hidden (it still waits for the check in Admin → Metro). Area pages lead to their nearest station.
+- `data/metro-stations.json` now holds lines and stations, made by `scripts/metro_stations.py`: the planner's lines, which agree stop by stop with the fares file (another source), and positions from OpenStreetMap.
+- Fixed: positions came from Wikipedia and several were wrong (Jayanagar on South End Circle, Konanakunte Cross on Doddakallasandra, Pantharapalya on Mysuru Road, Electronic City and Infosys Foundation swapped) and two were missing (Attiguppe, Banashankari). Area pages near them named the wrong station; the planner's "nearest station" is corrected too.
+- Search engines get 82 stations; six with fewer than three of the five answers around them (`few`) are open to readers but not offered. Each has its own link picture. Places come from the same open data as the area pages. No migration.
+- Every city's lists load 3 KB less: they no longer fetch Kodigehalli's lake guide for a few labels.
+- Kannada words need a native reader. Tests: `test_metro_stations.py`, `metro-stations.spec.ts`, the planner's own.
+
+## WhatsApp SIM rule: what should I do? · 29 December 2026 · live (#433)
+
+- `/whatsapp-sim` in English, Telugu and Kannada: the reader taps their own case (SIM in this phone, two SIMs, another phone, lost, computer, going abroad) and sees what to do; then the steps in order and a warning about fake "verify your SIM" calls with 1930.
+- Facts from the Ministry of Communications notice of 12 December 2026 (PIB 2348812): new accounts need the SIM from 1 January 2027; old accounts are checked in steps, with no final date. Where the notice is silent (abroad) the page says so.
+- One text file for the page and the server: `data/sim_rule.json`. Its own picture for shared links.
+- The home page links to it until 15 January, then the link goes by itself; the page stays. The app itself needs no change: it has no login by phone number.
+- The finished Vaikunta Ekadasi banner is gone from the home page code (the Tirumala guide ends by its date), which keeps the first visit within its size limit.
+- Telugu and Kannada need a native reader.
+
+## New pictures for shared links · 29 December 2026 · live (#432)
+
+- A link sent on WhatsApp showed a plain cream card that said "Market prices" even for Bengaluru. Every town now has its photo, name, three or four words on what is inside and a button; in Telugu or Kannada for a link in that language.
+- Area pages show their own name on a drawn map ("Indiranagar", "Hospitals and clinics · Benz Circle"); the four family trips have their own photo.
+- Drawn by the server (`backend/app/share_card.py`), about 0.1 second and 90 to 150 KB each. A new town needs nothing: its first photo in photos.json, or the map with its emblem.
+- No "today's price" on Pattikonda's card while no daily price comes in. Photos carry their credit.
+- The address is new (`share.jpg`), so WhatsApp fetches the new picture; the old address still answers. A chat that already shows a link keeps its old picture.
+- Fonts (DM Sans, Noto Sans Telugu, Kannada, Devanagari: SIL Open Font License) are kept beside the code. Telugu and Kannada words need a native reader.
+
+## Links to the area pages from lists, temples and a map · 29 December 2026 · live (#431)
+
+- Search Console: thousands of area pages wait to be read. Lists and places had no link to them; only the home page and other area pages did.
+- Hospitals, Schools and Banks lead to the same list in the best-known areas ("Hospitals by area"), the first six with their number within 3 km. Shops, Metro, About and Places to visit lead to the areas themselves.
+- A temple, place, shop or office shows the four nearest areas within 3 km, with the distance.
+- An area page shows its neighbours where they are on a small map; a tap names the closest hospital, medical shop and school there. The plain links stay under it. No name covers another.
+- The server writes the same links for search engines (`BY_AREA`, `_by_area`, `_around` in `backend/app/seo.py`). They use the finished list of areas, so no page waits for it. Towns without area pages show nothing.
+- Also fixed: on "Pharmacies near X" a nearby area without a pharmacies page was still linked.
+- "Change city" (#428): the list of towns opened as grey browser buttons; it has the site's own look now.
+- Every city with area pages gets this, a new one too. New Telugu and Kannada headings need a native reader. No migration. Tests: `test_seo.py`, `nearby-areas.spec.ts`.
+
+## Change city beside the homepage town name · 29 December 2026 · live, #428
+
+- The homepage shows its town picker beside the town name, with room to wrap on small screens. It replaces the old Find my town hint with a labelled city switcher.
+- Opening the picker shows the published towns immediately. Location is requested through the existing Find my town button. The selected town is remembered by the existing picker.
+- Added browser coverage for a 320 px viewport, keyboard dismissal, a denied location request and reopening the chosen town from the plain address. No migration.
+
+
+## The right town, one school once, and Gurugram's trip page · 29 December 2026 · live, #426
+
+- The owner, in Bengaluru, still got Pattikonda from the plain address. "Go back to ..." and "Stay on ..." held for 30 days wherever the phone went; now they hold only near the town where they were tapped.
+- A phone that needs more than 1.5 seconds to find itself used to stay on Pattikonda. If nothing on the page has been touched, it now goes to its town when the answer comes (up to 10 seconds); otherwise the "You seem to be near ..." line shows, as before.
+- Without a shared location or a chosen town, the home page keeps offering "Not in Pattikonda? Find my town", not only on the first day. The phone's own question still appears only after a tap.
+- St. Joseph's school in Pattikonda was listed three times; the owner saw it and it is one entry now. `same_place.py` reads "E.M" as "English Medium".
+- Live, Gurugram's two-day trip showed the ordinary page: the weekly map import had already made a hidden draft called Leisure Valley Park. An unchecked draft from that import now becomes our page; anything an editor changed or hid is left alone.
+- No migration. Tests: `home-town.spec.ts`, `test_same_place.py`, `test_gurugram_town.py`.
+
+## Gurugram, step 5 · Final check before publishing · 29 December 2026 · live, #429
+
+- All 183 pages linked from Gurugram's menus were opened at phone size: none failed. What belonged to other states is gone there: MeeSeva and Sachivalayam (Directory, Services, Guides), "Telugu cinema news", the Tirumala temple trip and the Sankranti, Shivaratri and Ugadi links.
+- Those pages still open from a shared link, but in a city outside the Telugu and Kannada states they stay out of the menus, sitemap and search results (`SOUTH` in `backend/app/seo.py` and `frontend/src/sections.ts`; keep the two the same). Nothing changes for the published towns.
+- `/gurugram/trips` starts with the city's own two-day plan; "My trip" there starts from Gurugram only. The southern city trips point search engines to the first town's copy.
+- Every town: the Property page was wider than a phone (a hidden label escaped the filter row). The Directory no longer shows "Bank branches 0".
+- Still open before publishing: at least three local numbers checked by phone, ten checked shops, a Hindi reader for the names. The owner publishes.
+- No migration. Tests: `test_gurugram_town.py`, `gurugram.spec.ts`.
+
+## Gurugram, step 4 · Places to visit, a two-day trip, numbers and About · 29 December 2026 · live, #425
+
+- Four dark pages in the city-of-lights style; Gurugram stays a draft. `/gurugram/visit`: nine places are numbers on the map of lights; a tap or the list shows the place, its road distance, price and hours.
+- `/gurugram/visit/trips/two-days-in-gurugram`: a day in the city (31 km) and a day outside (89 km), each with its road drawn on the map, times, distances and one button for the whole route (`?day=2` opens the second day).
+- Another city needs `data/city-days/<town>.json` and `python3 scripts/city_days.py <town>`, which measures the roads with OSRM and Valhalla and stops where they disagree. If an editor changes the trip's stops, the ordinary trip page is shown.
+- `/gurugram/emergency` opens with 112, then the short helplines. Ten office numbers from the district website are drafts until someone calls them; the page links to the official list. `/gurugram/about` has facts and history from the district website.
+- Hours are shown for the two museums only, from their own websites. The transport museum's site gives both 10 and 11 am: the page says so and shows "open" from 11. The other places say to check first.
+- Three photos (CC BY-SA 4.0, credited). Not on the pages: air quality (needs the data key), Hindi beyond names. The three Hindi place names need a native reader.
+- Also fixed: the first two visitors asking for a town's weather at the same moment got an error; a museum's website was called a temple's; the Gurugram home page fetched a photo it never showed.
+- The metro page says when a "0" only means that the open map shows none there.
+- No migration. Tests: `test_gurugram_town.py`, `gurugram.spec.ts`.
+
+## The plain address opens the town you are near · 29 December 2026 · live, #424
+
+- The owner, near Gooty, got Hyderabad (a draft) from mana-ooru.com: the site reopened whichever town's page was last read on the phone. Reading a page is no longer choosing a town.
+- One rule for every town (`townOpening.ts`), from the server's list of published towns, so a town published later needs no code: the nearest town within 40 km on phones that already allow location; or the town the reader chose; or Pattikonda. Drafts are never opened this way. The Android app's shortcuts follow it too.
+- When the location decided, a line says so, with "Go back to ..." that is kept for 30 days. A chosen town stays unless another is clearly closer (10 km).
+- The phone's question is never shown for this, the location is not sent or stored, and "Forget my location" is respected. The "You seem to be near ..." line now respects it as well. The page waits at most 1.5 seconds for the phone's answer.
+- "Change town" also saves the town already on screen. Its list and these lines load only when needed, so the first visit is no heavier.
+- Addresses that name a town are unchanged. A search engine has no location or choice, so it still sees Pattikonda at the plain address.
+- Phones that never chose a town, but were reopening one they had read, now get the nearest town or Pattikonda. The new Telugu and Kannada lines need a native reader. No migration. Tests: `home-town.spec.ts`.
+
+## Gurugram, step 3 · What is around each metro station · 28 December 2026 · live, #423
+
+- `/gurugram/metro`: both metro lines glow on the city of lights. A tapped station lights up the places within 300 m, 500 m or 1 km, counts them by kind and names the nearest. A strip of stations does the same without the map, and each station has its own address (`?station=cyber-city`).
+- "Find my nearest station" works on the phone itself; the location is not sent to the server. A phone that already shares its location needs no tap.
+- 15 stations in `data/metro/gurugram.json`, from OpenStreetMap, each within 30 m of its Wikipedia coordinates. The wrong "HUDA City Centre" pin is not used. Another city needs only its own file (`app/metro_map.py`, `metroMaps.ts`). Bengaluru keeps its journey planner.
+- Sector and area pages in Gurugram now name the nearest metro station. The home page and menus link to the metro page.
+- Not on the page: fares and train times (it links to Delhi Metro) and Hindi names for ten Rapid Metro stations, which the map does not have. Distances are in a straight line.
+- Tests: `test_metro_map.py`, `metro-map.spec.ts`. No migration.
+
+## Gurugram, steps 1 and 2 · Draft city, and a home page of lights · 28 December 2026 · live, #421
+
+- A draft that only the owner and editors open: 13,067 places cut at the district border (Delhi is next door), 243 areas, its own logo, and pages for 98 sectors and areas.
+- Hindi is a third town language, for names only: such a town's pages, alerts and weekly summary are in English, with no language button, Telugu typing or Tirumala links. Migration 0121 (going back makes a Hindi town a draft again).
+- The home page opens with the city of lights (`CityLights.tsx`, `/api/city-lights`, 33 KB): every place is a light on a map that moves under a ring of 500 m, 1 km or 2 km, counted by kind at once. A sector number, a tap or the phone's location moves it, and the lists below start from the same place.
+- One finger still scrolls the page up and down until the map is tapped. Arrow keys, reduced motion and low data mode are covered. The first visit is held under 240 KB of code.
+- Fixed: the weekly summary and morning card failed for a town whose market isn't in the price data.
+- Left for steps 3 to 5: the metro page, places to visit, local numbers, news, a photo and an introduction. Prices stay off until the market's name is checked. Bus stands and more temples come with OpenStreetMap at the 22 January refresh. Hindi names need a native reader.
+- Tests: `test_gurugram_town.py`, `test_gurugram_list.py`, `gurugram.spec.ts`, `page-weight.spec.ts`.
+
+## "Near ..." button in every town's banner · 28 December 2026 · live, #420
+
+- Under the town's name, every town with a place list now shows where the phone is or the area chosen on it ("Near Ayyappa Society Colony"), as Bengaluru did. Before, it was about one and a half screens down the page.
+- A tap goes to "Around you" on the same page; Bengaluru's still opens its Nearby page. Without a location the button offers to look, and points to the list of areas when it can't.
+- The location code comes only with the tap, or on a phone that already chose a place or allows location (`NearDoor.tsx`), so a town's first visit stays under its 200 KB limit.
+- The new Telugu lines need a native reader. No migration. Tests: `my-location.spec.ts` (two new).
+
+## Location without a second tap in every town · 28 December 2026 · live, #419
+
+- A phone that already allows location for the site is used as the starting point in every town it is in, with no tap. Before, each town asked for its own tap (`useFreshHere` in `myApartment.ts`).
+- The phone's question is still shown only after a tap. An area or apartment someone chose always stays, going back to the usual starting point stays, and area pages keep measuring from their own area.
+- "Forget my location" also stops the automatic look-up, in every town, until the person taps for it again.
+- Fixed: a phone near Kodigehalli that tapped "Use my location" in another town got no answer. It now hears how far away it is.
+- Only the position rounded to about 100 m is sent, as before. No migration. Tests: `my-location.spec.ts` (four new).
+
+## M37 part 3 · Names, kinds and towns put right in the city lists · 28 December 2026 · live, #418
+
+- 140 entries hidden after the owner saw them: 20 names that say nothing ("Gym"), 29 branches of another town, 86 banks that closed or merged, 5 that are not what their list says. Bengaluru now leaves out empty names and closed banks at every refresh, as the other towns do (`town_tidy.basics`).
+- 11 entries moved to the right list, such as bank branches listed as restaurants. Pattikonda's Andhra Bank near the bus stand is shown as Union Bank of India, as the owner confirmed (`right-names.json`, used at every refresh for as long as the map has the old name).
+- An entry that an owner, editor or resident has added something to stays on the site. Kodigehalli's own lists are unchanged.
+- No page lost: 11,149 area pages before and after on the test copy. No migration; the lists load at the next start.
+- Later the owner also had the two closed banks taken out of Kodigehalli's own list (Allahabad Bank ATM, Andhra Bank Whitefield: both merged into other banks in 2020). It now has 3,199 places.
+- The owner says Krishna Hospital (Adoni) is in Adoni, so it stays; Preethi Nursing Home (Guntakal) is not confirmed and stays too. Tests: `test_same_place.py`, `test_town_tidy.py`.
+
+## M37 part 3 · Each place once in the city lists · 28 December 2026 · merged, #417
+
+- 121 entries that were one place under two spellings ("Jyothi Mall", "Jyoti Mall") are now one: Hyderabad 62, Vijayawada 25, Visakhapatnam 13, Bengaluru 9, Anantapur 6, Kurnool 6. The owner saw and approved the pairs (`data/places/city/same-places.json`); look-alikes that are two places are kept apart.
+- `scripts/same_place.py` applies the same strict rules each time a list is rebuilt: same kind, within 75 m (60 m when the spelling differs), and names that differ in spelling only. Any doubt leaves two.
+- An entry that an owner, editor or resident has added something to stays on the site. Kodigehalli's own lists are unchanged.
+- No page lost: 11,149 area pages before and after on the test copy. No migration; the lists load at the next start.
+- Tests: `test_same_place.py`.
+
+## Town checklist in Admin · 28 December 2026 · live, #416
+
+- Admin → Mana Ooru towns: every town at a glance (how much is ready, which must-haves are left), then each town's list in six groups: basics, places, language, pages for Google, travel, local details.
+- The earlier seven launch items stay. New ones cover the work done in the code: logo, place list, popular areas, area names, introduction, photo, area pages, railway station, road distances, trips and trip planner (`app/town_checklist.py`).
+- Each missing line opens the right Admin tab, or says that it needs a code change. Trip planners and area pages are asked of cities only. A local editor is now good to have, not a must.
+- Advice only: publishing is not blocked, and public pages are unchanged. No migration.
+- The new Telugu and Kannada labels need a native reader. Tests: `test_ooru_admin.py`, `town-checklist.spec.ts`.
+
+## M37 · Temple and sightseeing pages answer first · 28 December 2026 · live, #415
+
+- These pages had 458 impressions and no clicks in the last Search Console export. Their title was the name, and the hours read "Mon, Tue, Wed, Thu, Fri, Sat, Sun 06:00–14:00".
+- A card at the top: the hours, open now or when it opens, the way there with the measured road distance, and the phone where one is published. The hours are no longer repeated further down.
+- Hours from the temple itself or a government site go in the title ("Mantralayam temple timings: 6 am–2 pm, 4–8:30 pm"). Hours only travel guides give (Urukunda, Kasapuram, Mahanandi, Yaganti, Jogulamba) stay out of it, are called unconfirmed, and are never shown as "open now", also not in the Visit list. When an editor marks timings as told by the temple, the page changes by itself. The rule is in `app/visit_page.py`, and `TempleTop.tsx` follows it.
+- The page the server sends links the trips that stop there and the three closest sights.
+- Telugu summaries for 51 places (`app/visit_te.py`), used only while the English is unchanged. They wait for a native reader. Five Bengaluru places have none, and Kannada pages still show English summaries.
+- Hours in the server's text of every place now read "Monday to Saturday 9 am to 6 pm".
+- Tests: `test_visit_page.py`, `temple-page.spec.ts`.
+
+## The lists follow the phone in every town · 28 December 2026 · live, #414
+
+- Only Bengaluru looked up the phone's position again on each visit. Now every town does, where the phone already allows it. "Use my location" is beside "Change" instead of behind it, and the position is shown with the name of the area around it, worked out on the phone. The server still gets only a rounded position.
+- Opening an area page ("Near Kukatpally", often from a search engine) silently saved that area as the visitor's own starting point. It now measures from the area only while the page is open.
+- One shared place for a town's details: the app no longer keeps its own table of town centres, popular areas and example areas, nor asks whether the town is Hyderabad to name metro stops. `/api/location` sends `centre` and `metro`; `/api/localities` and `/api/near` send `popular`. A town nobody has chosen popular areas for gets its best-known areas with a page.
+- To add a town: its row (Admin → Mana Ooru towns), its place list in `data/places/city`, and, if it has a metro, `locations.METRO`. `test_a_new_town_needs_nothing_in_the_app` guards this.
+- Still by hand per town: the emblem (there is a plain one), introductions, trip planners, which railway and bus station the area pages measure to, and Telugu area names.
+- Tests: `my-location.spec.ts`, `test_ooru_city.py`.
+
+## M37 part 1 · Weather, timings and emergency pages say what matters now · 28 December 2026 · live, #413
+
+- Weather: the page a search engine reads now holds the forecast itself (high, low and rain for each day) and one sentence, "No rain expected in Pattikonda for the next 6 days. Days 29–31°C, nights 19–21°C." (`weather.week_line`), which is also the description, with its date. New card with a bar from low to high.
+- In the evening the forecast holds only the hours left, so "today's high" was the evening's (26°C on a 31°C day). From 3 pm the page says "Tonight, down to 23°" and the server's table starts tomorrow. The Today picture and the WhatsApp answer still use the old figure.
+- Timings: today's Rahu kalam in large, whether it is on now, and a bar from sunrise to sunset. The date and times are in the description.
+- Emergency: 112 in large, then 108, 100 and 101. The town's own police stations and hospitals are listed, also in the server's text; a town without any shows no heading. Hospitals stay out of the Android app.
+- Titles and addresses are unchanged. The new Telugu and Kannada sentences need a native reader.
+- Tests: `test_weather.py`, `test_page_facts.py`, `day-pages.spec.ts`, `emergency.spec.ts`.
+
+## M37 · Three small fixes after the area pages · 28 December 2026 · live, #412
+
+- Telugu and Kannada list pages ("పోరంకి దగ్గరి ఆసుపత్రులు") name places with distances in their description, as the English ones do.
+- Trending puts the town's own headlines above the "Big story".
+- "Big story" counted every headline with "Sheikh", so a story about Sheikh Hasina also showed one about Rubel Sheikh. When its name has two words, only headlines with both count, and they need six publishers of their own. Known limit: two people sharing a name, with neither clearly ahead, can still mix.
+- Tests: `test_news.py`, `test_seo.py`, `news-page.spec.ts`.
+
+## M37 part 2 · Area pages answer at the top · 28 December 2026 · live, #411
+
+- 728 of the 1,000 pages in the last Search Console export are area pages: 1,784 impressions, 12 clicks. Their description said "757 hospitals, 442 restaurants".
+- A card at the top now names a hospital, medical shop, school, bank and grocery store close by, with the distance, and how far the railway station, main bus station or (Bengaluru) nearest metro is. The same text is in the page the server sends, and the names are the description. Titles are unchanged.
+- The lists are broad (dental clinics, a cattle hospital, a study-abroad office), so a place is named only when its own name says what it is (`app/area_answers.py`); otherwise the line is left out. That is why it says "close to", never "nearest".
+- Distances are straight lines from the middle of the area, and the card says so.
+- List pages ("Restaurants near Gandhinagar") give each name's distance in their description. Nearby areas show how far they are.
+- `data/metro-stations.json` repeats the metro planner's list (a test compares them).
+- Tests: `test_area_answers.py`, `area-answers.spec.ts`.
+
+## M37 part 1 · News pages with their headlines inside · 28 December 2026 · live, #410
+
+- The page a search engine first received had about seven words, the same in every town. It now holds up to 20 headlines, each with its publisher, time and link (`app/news_page.py`). Never the story itself.
+- Headlines that name the town or its district (last three days, any section but health, which stays out of the app) have their own block: on top in Trending, below the section's own headlines elsewhere. No such headline, no block. "NTR" the actor and "గుత్తి వంకాయ" the curry are not towns.
+- Bengaluru had no cricket news: an empty state in the seed took the current town's state. Migration 0120 frees the two all-India feeds; the seed is fixed. Its cinema page is now called Kannada cinema.
+- Bengaluru's cinema feed searched for "Sandalwood" and found trees and an American school's teams; it now searches for Kannada films, movies, cinema and actors.
+- A headline that a feed repeats is shown once.
+- `shareLink` now leaves another site's address as it is. It used to put ours in front, which crashed the home page on an address with a port (tests, never the live site).
+- Andhra towns still share most headlines, so these pages stay alike; the aim is that they are no longer empty.
+- Tests: `test_news_page.py`, `news-page.spec.ts`.
+
+## M37 part 1 · Each town's own trip page · 28 December 2026 · live, #409
+
+- Why: of 708 live pages that exist in several towns, 429 were at least 85% the same as another town's. The temple trips matter most: 923 of 4,560 Google views in the last report, 1 click. Area pages are not copies (closest pair 61%).
+- A trip's title and first line now name the town and the road: "Anantapur to Kasapuram trip: about 85 km by road" (`app/trip_roads.py`). Titles stay within Google's 60 characters. No page, address or canonical changed.
+- `data/trip-roads.json` has 62 more road distances, measured by `scripts/trip_roads.py` with two route planners; a leg they don't agree on keeps the straight line and says so (Pattikonda and Adoni to Tadipatri). Annavaram's map point is 1.4 km from a road, so that trip has none until the point is corrected.
+- New page design (`pages/trip/Plan.tsx`): a route card whose stops open, the same trip from other towns (also in the server's text), and a fuel share that uses only the price the visitor types.
+- Still English on Telugu pages: the temples' short descriptions. The new Telugu wording needs a native reader.
+- Tests: `test_trip_roads.py`, `trip-page.spec.ts`.
+
+## M36 part 3 · Railway station to bus stand · 28 December 2026 · live, #408
+
+- Eight pages in seven towns, English and Telugu, at `/distance/<town>-railway-station-to-bus-stand`; asked the other way round, the address turns to the same page. Gooty has two stations, each with a page.
+- `scripts/road_distances.py` measures both directions with two route planners, by road and on foot, to 100 metres. What they don't agree on is left out: no walk for Guntakal, Gooty and Kurnool; Vijayawada gives the walk (1.3 km) and a range by road (2 to 3 km).
+- Linked from the Buses, Trains and distance pages, and in the town sitemaps. No auto fares.
+- Not published: Gooty to Ahobilam. The planners give 134, 144 and 152 km on different roads; it needs somebody who drives there.
+- Tests: `test_distances.py`, `distance.spec.ts`.
+
+## Pages that can't load no longer say "not found" (Search Console's Soft 404) · 28 December 2026 · live, #407
+
+- Google reported 50 "Soft 404" pages (15,853 are indexed). The export doesn't name them. Found by test: when an area page's data didn't come for a moment, the page said "We couldn't find that page"; visit, bus route, bank, guide and other detail pages stayed blank.
+- An area page now carries its own answer (`page_data.of_page`), so it needs no second request. Detail pages ask twice more, then say they couldn't load, with "Try again" (`LoadFailed.tsx`). "Not found" shows only when the server says 404.
+- Still to confirm with the list of the 50 addresses; some may be pages with little on them yet (news, notices, prices).
+- Tests: `test_known_areas.py`, `load-failed.spec.ts`.
+
+## M36 part 2 · A map update can never take an area page away · 28 December 2026 · live, #406
+
+- Which areas have a page was worked out afresh from each month's map data. An area could lose its page by falling under 100 places, by a tie with a neighbour within 400 m (Valmiki Nagar and Azad Nagar), or by leaving the map data; its smaller pages ("Pharmacies near …") by falling under 10 places.
+- `data/places/city/near-pages.json` now lists every area page that is live (907 areas in five cities, taken from the live sitemaps on 28 December) with its categories, names and centre. Those come first in `area_places._build_near_pages` and always stay; the rules only decide about new ones.
+- A page whose last place goes stays, says so in English, Telugu or Kannada, and leads to nearby areas.
+- `scripts/near_pages.py` reads the live sitemaps and only adds. The monthly refresh runs it before fetching new data; if the live site can't be read, the refresh stops.
+- Tests: `test_saved_area_pages.py`, including every page on the real list with no places at all.
+
+## M36 part 1 · A town's own name (all nine published towns) · 28 December 2026 · live, #404
+
+- People who search only "Pattikonda" saw us around 10th place, mostly through the history page. The other towns' About pages were almost empty and their home pages shared one sentence.
+- `app/town_facts.py` (Pattikonda, Guntakal) and `app/town_texts.py` (Adoni, Gooty, Kurnool, Anantapur, Vijayawada, Visakhapatnam, Bengaluru) hold each town's introduction, facts with their sources, titles, descriptions and short timeline. PIN and STD codes still come from the directory's facts; an editor can take any fact away in Admin.
+- The About page is redesigned (`TownStory.tsx`): the town's picture (its logo where there is no photo), facts, today's weather and price, how many places our list has, places worth seeing, road distances, then the history. A list with fewer than 5 places and a price older than 3 days are left out. Bengaluru shows no counts: its lists cover one neighbourhood.
+- The home page's "About" card shows the same facts (`TownGlance.tsx`). Titles now begin with the town's name. Bengaluru has the page in Kannada too.
+- Populations are the 2011 Census city figures; two Wikipedia lists agree on them for the larger places, while some town articles show other figures. Left out because sources disagree: Gooty's revenue division, and the first year of Adoni's and Visakhapatnam's municipalities.
+- Telugu and Kannada wording still needs a native reader. Anantapur (Clock Tower) and Visakhapatnam (lighthouse) got free-licence photos the owner chose; Adoni shows its fort. A picture may belong to a place whose own page is still a draft.
+- Tests: `test_town_facts.py`, `town-facts.spec.ts`.
+
+## Well-known areas get their own page · 28 December 2026
+
+- 29 areas people know had no page: 9 in Vijayawada (Benz Circle, Suryaraopet …), 10 in Visakhapatnam (Akkayyapalem, Kurmannapalem …) and 10 in Bengaluru (Banashankari, Horamavu …). In Andhra the map data has no Telugu name for them; in Bengaluru a smaller neighbour within 400 m had the page. With their lists that is about 300 pages, each in two languages. **No existing page goes away or changes its address.**
+- They are listed in `data/places/city/known-areas.json`, with names in Telugu and Kannada written by us and confirmed by the owner, and added after all other areas (`area_places._build_near_pages`). The ordinary limits still count: 100 places within 3 km, 10 for a list. Benz Circle's point is its bus station in OpenStreetMap.
+- **Usual spellings** on nine existing pages (Seethammadhara, Yendada, Moghalrajpuram, Governorpet, Tadepalli, Yeshwanthpur, Begur, Nagawara, Kadubeesanahalli). The address stays; the usual spelling's address redirects to it.
+- Richmond Town's Kannada name in the map data is that of another name (Mirza Ismail Nagar); we show ರಿಚ್ಮಂಡ್ ಟೌನ್.
+- Known limit: two ordinary areas within 400 m of each other are ranked by how many places carry their name, so a data refresh could swap which one has the page (solved in M36 part 2).
+- Tests: `test_known_areas.py`.
+
+## Police station pages · 28 December 2026
+
+- Search Console showed about 90 views in two weeks for police station searches and no click. The 25 stations and offices we list (Vijayawada 13, Anantapur 6, Kurnool 5, Visakhapatnam 1) now have a page made for that question: the number with a call button and the day it was checked, 112, address, route, WhatsApp share and the town's other stations, in English and Telugu. Addresses of the pages are unchanged.
+- **Numbers stay drafts until an editor has called them.** Publishing one in Admin → Numbers puts it on its station's page, title and description by itself; taking it back removes it (`app/police.py`). Without one, the page says so, and its title promises only the address and route.
+- The district websites give no map points, so "Open the route" asks the map app for the name and address.
+- **Fixed:** the search-result path of offices and services pointed at `/places`, a page that does not exist; it is now the town's directory.
+- Tests: `test_police.py`, `police.spec.ts`. No numbers were called or published in this work.
+
+## Pattikonda's centre point · 28 December 2026
+
+- The point used for distances, the map, weather and "nearest town" was about 2 km east of the town and 2.4 km from the bus stand. It is now the town's own point in OpenStreetMap (15.39542, 77.50140), 340 m from the bus stand. Migration `0119`; a point an editor has set is left alone.
+- What visitors see change: Yaganti "about 65 km" becomes "about 70 km" (straight line). Every other rounded distance stays. Page addresses and the measured road distances are unchanged.
+
+## M35: photo contest rehearsal · 27 December 2026
+
+- The Sankranti contest week (10 to 18 January 2027) was acted out on a private copy with a clock we could move: opening, alerts, photos, checks, votes, a restart, misuse, closing and winners. 44 checks pass; 5 failed before the fixes.
+- **A crowd:** with 100 phones sending a photo at once, 5 got through; now all 100 do, the slowest in about 40 seconds on one processor core. Contest photos wait in line (`storage.process_in_turn`) without a database connection or a place in the site's own line (`crowd.outside_the_line`), and the phone tries again by itself.
+- **Weak signal:** the phone sends again when the signal returns, says so, and the server keeps the photo once (`contest_entries.send_id`, migration `0118`). Uploads are about half the size. Problems are explained in English, Telugu and Kannada, beside the photo that was tapped.
+- **Shared mobile networks:** limits per connection are now 40 photos a day and 150 votes a week (were 6 and 25). Editors see when 10 or more of a photo's votes came from one connection. A phone still gets two photos, also when it sends several at once (it could get four).
+- **Editors:** photos sent late on Sunday stay in Admin on Monday, and last week's shown photos can still be removed.
+- **Deleting:** a rejected photo's preview copy is deleted too. Photos that did not win go after 8 weeks even when nobody sends a new one (`retention.run`).
+- **Memory:** the live server ran out of its 512 MB on 25 December. `MALLOC_ARENA_MAX=2` in the Dockerfile used about 85 MB less in the same crowd test; watch the live figures after the release.
+- Tests: `test_contest.py`, `test_crowd.py`, `contest-signal.spec.ts`. Not proven here: a real alert on a real phone, and real mobile networks.
+
+## M17: road distances people search for · 27 December 2026
+
+- Search Console showed distance searches ("Gooty to Kasapuram distance") as the largest group without a click: about 430 views, none of them answered in our titles. `/distance` lists a town's distances and 26 pages such as `/gooty/distance/gooty-to-kasapuram` give one each: distance in the title, in English and Telugu (Kannada for Ghati Subramanya and Bhoga Nandeeshwara).
+- **Where the numbers come from:** `data/distances.json`, measured by `scripts/road_distances.py` with two OpenStreetMap route planners between bus stands and temples. A distance is written only when both find a road of the same length (within 5%); otherwise the script reports the pair and stops. Gooty to Ahobilam did not agree and is left out. Srisailam is measured through Dornala, because one planner used a track through the forest. No driving time from the planners (they differ by half); the page shows a plain sum at 40 km an hour.
+- Each pair has one main page, in one town, and opens in every town; the other way round is sent to the same page. Places to visit, trips and bus pages list the distances and mention them in their descriptions. Their titles and addresses are unchanged.
+- **Fixed:** Kasapuram's map point was about 7 km off, on the wrong side of Guntakal. Migration `0117` moves it, unless an editor has changed it.
+- Tests: `test_distances.py`, `distance.spec.ts`. Pattikonda's town centre was about 2 km from the bus stand; moved the next day (above).
+
+## M34: Ugadi page · 27 December 2026
+
+- `/ugadi` in every town: Wednesday 7 April 2027, the year Plavanga (our panchangam and published calendars agree; confirmed by the owner), three customs (bevu-bella in Karnataka, pachadi elsewhere), the six tastes, a greeting picture with the family's name (our own drawing; the name never leaves the phone), up to four temples within about 200 km, and local programmes.
+- Home, Holidays, Events and the events form link to it from 15 March to 7 April. Search engines get the whole page (`app/ugadi.py`); in the sitemap until 21 April.
+- Temple and event lists are now shared by the festival pages (`pages/sankranti/Parts.tsx`). No festival timings until a temple announces them.
+- No migration. For next year change `app/ugadi.py`, `pages/ugadi/day.ts` and the year's name. Tests: `test_ugadi.py` (also checks the date against the panchangam), `ugadi.spec.ts`.
+
+## M33 part 1: exam timetables · 27 December 2026
+
+- `/exams` shows the board exams of the town's own state (AP: 10th, Inter 1st and 2nd year; Karnataka: SSLC, 2nd PUC): the next exam with days left, "Choose my papers", a timetable picture to share, print, and links to the board for hall tickets and results. The choice and the student's name stay on the phone.
+- **No dates yet.** They go in `data/exams.json`, copied only from the boards' own timetables, with the date and source of the PDF (a test insists on both). The boards' websites do not open from the build machine, so the owner sends the PDFs. Until then the page says so and links to the board, and stays out of the menus and the sitemap.
+- **Reminder** (`app/exam_timetables.py`): 6 pm the evening before a paper, only to phones that chose that class on the Alerts page. Offered only while papers are still to come.
+- Search engines get every paper as text, in three languages. No migration. Tests: `test_exam_timetables.py`, `exam-timetables.spec.ts`.
+
+## M32: Maha Shivaratri page · 27 December 2026
+
+- `/shivaratri` in every town: Saturday 6 March 2027 (confirmed by the owner), three customs, a greeting picture with the family's name (never leaves the phone), the four nearest of our Shiva temples with estimated distance and "Add to my trip", and local programmes.
+- No festival timings: they are shown only when a temple announces them.
+- The greeting is our own drawing: a trishul, a crescent moon and lamps. The owner tried a Ravi Varma painting in it and preferred the drawing.
+- Search engines get the whole page with each town's own temple distances (`app/shivaratri.py`); in the sitemap until 20 March. Home, Holidays and Events link to it from 1 February to 7 March, after Sankranti's links are gone; the events form offers the day too.
+- No migration. For next year change the date in `app/shivaratri.py` and `pages/shivaratri/day.ts`. Tests: `test_shivaratri.py`, `shivaratri.spec.ts`.
+
+## M30 part 1: easier events form · 27 December 2026
+
+- `/events/submit` is three short steps, mostly taps: kind, day (today, tomorrow, the Sankranti days while they are near, or another), time, place and phone. A preview shows how the event will look. Fully in Kannada too.
+- Nothing changed on the server: an event stays a draft until an editor approves it. Tests: `event-form.spec.ts`.
+
+## M17: trips and Sankranti for search engines · 27 December 2026
+
+- The four trip pages sent search engines one line a day. They now send every place with its hours, closed days, ticket prices and notes, in three languages, plus schema.org TouristTrip and links to the other trips (`app/trip_text.py`).
+- The text comes from `data/trips.json`, written from the page's own `stops.ts` by `node scripts/export_trips.mjs`; `trip-export.spec.ts` fails when the two differ.
+- The Sankranti page sends the three dates and customs; "Make your own trip" lists its places and is in the sitemap. English titles use the words people type ("Hyderabad 4 day trip plan with family").
+
+## M29: Sankranti week · 27 December 2026
+
+- **Contest alert** (`app/contest_alerts.py`): Monday 11 January from 10 am, once per town, to phones with "Festivals and events" alerts, in their language. Wording approved by the owner. Not sent in a town whose admin switched the contest off.
+- **Photo reminder for admins** (Admin → Photo contest, off until turned on): a message on that phone at noon and 7 pm, only when a photo waits in any published town. The tab also links to other towns with photos waiting, and Admin → Today lists them for its own town.
+- **Winner's picture** on the Sankranti page from 18 January: photo, name and votes, drawn on the phone. The photo comes through `/api/contest/winners/<id>/photo`, only for a finished week's winner.
+- No migration. Tests: `test_contest_alerts.py`, `photo-reminder.spec.ts`, `sankranti.spec.ts`.
+
+## Tap counts for our links · 27 December 2026
+
+- **Admin → Stats → "Taps on our links"** (`app/taps.py`, `GET /api/admin/taps`): taps on each link to the family trips and Sankranti, per town, beside how often its page was opened since counting began.
+- **Totals only**: one more for that town, day and link (`POST /api/stats/tap`), never who tapped. Only the nine links named in the code are accepted. The privacy page says so. Kept in the `arrivals` table under the source "tap", so no migration.
+- Tests: `test_taps.py`, `tap-counts.spec.ts`.
+
+## Links to trips and Sankranti on other pages · 27 December 2026
+
+- One small link (`components/SeasonLink.tsx`) on Holidays, Buses, Trains and Temples to the family trips, and on Holidays and Events to the Sankranti page. The Sankranti ones go away by themselves after 17 January.
+- **"Add to my trip"** on every place to visit (`/trips/my?add=<slug>`): puts the place in the family's trip on the last day in use that has room, once, and says so. Nothing is sent to the server.
+
+## Home page: Sankranti and family trips on the first screen · 27 December 2026
+
+- The two links were more than one phone screen down, so visitors could miss them. They are now two cards right under the search box (`SeasonCards` in `pages/Home.tsx`), with "Follow us" below them. The old links lower down are gone.
+- The Sankranti card goes away by itself after 17 January; the trips card stays. Put the next festival in Sankranti's place, so there are never more than two cards.
+- A browser test checks that both cards fit on a phone's first screen.
+
+## M28: Places to visit, hours and positions · 27 December 2026
+
+- **Opening hours** for 18 more places (20 of 46 now), each with its source and the date it was checked (`app/visit_checked.py`). Kanaka Durga's are from the temple's own site; the others are from government sites (Incredible India, Visakhapatnam district) and the pages say so. Only a place's own site gets the "Official" tag.
+- **Gooty Fort and Srisailam**: hours from travel guides are replaced with the government site's. This happens only where nobody edited them.
+- **Map positions** for 9 of the 12 places that had none, from OpenStreetMap, Wikipedia and Overture Maps. A position somebody set is never moved.
+- **Kannada names** for every place in "My own trip". A native reader still has to check them.
+- "My own trip" now uses government hours too, so it warns about closed days and early arrivals.
+- Not done: Dolphin's Nose, Kambalakonda and Urukunda have no position we can trust. Bugga Ramalingeswara's hours on the government page contain a mistake, so none are shown. The AP Endowments, Annavaram and Bengaluru Palace sites did not answer. No new photos were added.
+
+## M27: Sankranti in our towns · 26 December 2026
+
+Step 4b of the family trips (#383) is merged and was checked on the live site.
+
+- **`/sankranti`** in every town: Bhogi 14, Sankranti 15 and Kanuma 16 January 2027 (dates given by the owner), a countdown, events that residents sent, and links to the ready trips. Bengaluru has Kannada wording and its own customs (ellu-bella, rangoli).
+- **Greeting picture** with the family's name, drawn on the phone (`pages/sankranti/card.ts`). The name is never sent to the server. Fixed after release (#384): the picture now waits for the Telugu or Kannada letters to download before it is drawn.
+- **Muggulu photo contest**: the weekly contest opens by itself in every town from 11 to 17 January with this theme (`app/sankranti.py`), then goes back to the town's own setting. An admin can switch it off for that week. Photos are still shown only after an editor approves them, and stay on the page afterwards (all for 8 weeks, then the winner's).
+- **Goes away by itself**: the home page link after 17 January; the sitemap entry after 31 January. The page then keeps only the days and the photos.
+- For next year: change the dates in `app/sankranti.py` and `pages/sankranti/days.ts` (a test compares them) and the year in the page's texts.
+- To check: Telugu and Kannada wording by a native reader; sharing the picture from a real phone.
+- Tests: `test_sankranti.py`, `sankranti.spec.ts`.
+
+## M26, part 4, step 4b: good order, warnings, ready trips, print · 26 December 2026
+
+Step 4a (`/trips/my`, #382) is merged and was checked on the live site.
+
+- **"Put in a good order"** sorts one day's stops by our rough driving times, opening hours and where the next day starts, says what it saves, and can be undone. Up to six movable stops every order is tried; above that it improves step by step. A typed stop stays with the place before it, and a drive the family timed keeps both its ends (`my/order.ts`).
+- **Warnings** at the top of the day and on its tab: a place shut that day (with "Move to Day 2" when another day suits), a visit past opening hours, a day that ends after 9:30 pm or has more than 8 hours of driving (with "Move the last stop to the next day").
+- **Ready trips** (`my/ready.ts`): eleven one and two-day trips from places on our lists. Each town sees up to four, shortest driving first, and only those without a too-long day. Konda Reddy Fort has no map position, so its drive is estimated from Kurnool's centre and can be changed.
+- **Print**: every day on plain paper with times, drives, hours and a box to tick.
+- **Changed**: after a typed stop, the next drive starts from our estimate from the last place we know, not a flat 30 minutes. It can still be changed.
+- To check: Telugu and Kannada wording by a native reader; printing from a real phone.
+- Tests: `my-trip.spec.ts`.
+
+## M26, part 4, step 4a: my own trip · 26 December 2026
+
+Part 3 (the Trips page, #381) is merged and was checked on the live site.
+
+- **`/trips/my`**: a family picks its starting town, date and one to five days, then adds places from the four city trips and from every published town's places to visit (`/api/trip-places`), nearest first or by name. Ten stops a day.
+- **Own stops** ("Uncle's house") are typed. We don't know where they are, so the family sets those driving times, and they are left out of the kilometres.
+- **Times**: clock times, a rough driving time (25% more than the straight line; slower in town, faster on highways), nights near the last stop or back home, and the family budget. Official hours are used where we have them; other places say "check before you go".
+- **Private**: trips are kept on the phone. A shared link carries the plan after the `#`, which browsers do not send to the server. The page says that anyone with the link can see it. An opened link is read-only until "Save my copy", and never replaces the reader's own trips.
+- Links keep place ids made from English names (`pages/trip/my/spots.ts`): renaming a stop makes old links show "Place not on our list now".
+- **Fixed**: a link cut short in the middle of a `%` code after `#` crashed any page of the site.
+- To check: Telugu and Kannada wording by a native reader.
+- Tests: `my-trip.spec.ts`, `test_trip_places.py`, `test_seo.py`.
+
+## M26, part 3: one page for all family trips · 26 December 2026
+
+Part 2 (Bengaluru and Vijayawada, #380) is merged; all seven days were checked on the live site.
+
+- **`/trips`** shows the four trips as photo cards: days, main places, a "Plan this trip" button and WhatsApp. In a town with its own trip, that one comes first. In English, Telugu and Kannada; no photos in low data mode.
+- **Links**: a strip near the top of every town's home page (a city with a trip links straight to it), the menu, search, Places to visit, and the journey planner, where one button replaces four. Each trip's back link now goes to this page.
+- **Google and WhatsApp**: its own title, list data, sitemap entry (first town only) and share picture.
+- **Fixed**: visits to the Visakhapatnam, Bengaluru and Vijayawada trips were not counted in Stats; only Hyderabad's were.
+- `frontend/src/pages/trip/list.ts` is the one list to add a new trip to.
+- Tests: `trips.spec.ts`, `test_seo.py`.
+
+## M26, part 2: Bengaluru and Vijayawada trip planners · 26 December 2026
+
+Part 1 (Visakhapatnam, #379) is merged and was checked on the live site. This adds two trips on the same shared planner.
+
+- **`/journey/bengaluru`**, four days: Lalbagh, Tipu's palace and the science museum; Bannerghatta and ISKCON; Nandi Hills; Srirangapatna and Mysuru.
+- **`/journey/vijayawada`**, three days: Durga temple, Bhavani Island and the barrage; Undavalli and Amaravati; Kondapalli fort and toys. The planner, budget and WhatsApp picture now follow the number of days.
+- **Hours** from the places' own sites (Durga temple, ISKCON, science museum, Mysuru zoo, Mysore Palace), Incredible India and Karnataka Tourism, checked on 26 December 2026. The Mysore Palace and Karnataka Tourism pages could not be opened from here: their hours and prices were read through web search results, so check these two first.
+- **Tickets**: science museum ₹100, Bannerghatta zoo ₹120 / ₹60, Mysore Palace ₹100 / ₹50, Mysuru zoo ₹120 / ₹60. Karnataka Tourism gives ₹120 for the palace; its own page is used. No official price was found in Vijayawada, and the page says so.
+- **Sunday-only hours** (Tipu's palace) and faster, straighter driving beyond 90 km (Bengaluru to Mysuru) are new in the planner.
+- **Photos** for 33 places from Wikimedia Commons, with credits. Ragigudda, Ulsoor Lake, Commercial Street, Gavi Gangadhareshwara, Gandhi Hill and Bhavani Island show a symbol.
+- To check: Telugu and Kannada wording by a native reader.
+- Tests: `bengaluru-vijayawada-trips.spec.ts`, `test_seo.py`.
+
+## M26, part 1: Visakhapatnam and Araku trip planner · 26 December 2026
+
+`/journey/visakhapatnam`, the same kind of page as Hyderabad's: Beach Road and museums, temple, zoo and hilltop, the Bheemili coast, Borra Caves and Araku.
+
+- **One planner, a list per city.** The page is now `pages/trip/TripPlanner.tsx`; a city is a folder with its days, photos and picture. On the server the titles are in `seo.TRIPS` and the WhatsApp pictures in `logos.TRIP_CARDS`. A new city needs those, a route in `App.tsx` and an entry in `Journey.tsx`. Links to the Hyderabad page and visits saved on a phone keep working.
+- **Hours** for ten places from the Government of India tourism site (Incredible India) and the district website, read on 26 December 2026. A place can be shut on any weekday (the submarine, Visakha Museum and the zoo on Mondays) and can have weekend hours (the aircraft museum).
+- **Tickets**: submarine ₹40 / ₹20, aircraft museum ₹70 / ₹40, Kambalakonda ₹10 / ₹5. Travel sites give ₹70 for the submarine; the official page is used. No official price was found for the zoo, Borra Caves or the ropeway, and the page says so.
+- **Photos** for 17 places from Wikimedia Commons, with credits. RK Beach, the Kali temple, VUDA Park, Victory at Sea, the coffee museum and Chaparai show a symbol.
+- Map positions from OpenStreetMap, Overture Maps and Wikipedia. Kambalakonda's is approximate (across the highway from the zoo).
+- To check: Telugu and Kannada wording by a native reader; hours and prices again before the summer.
+- Tests: `visakhapatnam-trip.spec.ts`, `hyderabad-trip.spec.ts`, `test_seo.py`.
+
+## Hyderabad trip planner with clock times and costs · 26 December 2026
+
+The owner asked for a more useful and more attractive `/journey/hyderabad`.
+
+- **A real day plan.** Each stop shows when you arrive and leave, from the time you choose for the first stop. The time at each stop is our own suggestion (only Chowmahalla's two hours is the palace's advice); − and + change it by 15 minutes. Driving, distance and free time are shown too, with a rough time to leave the city centre and get back. Start time and changed stays travel in the shared link and the WhatsApp message (`hyderabadTime.ts`).
+- **Opening hours** for five places from hyderabad.telangana.gov.in, with a warning when a visit runs past them. A place shut on Friday takes no time that day. The site gives no hours for the other stops, so none are shown.
+- **Tickets** from the places' own sites: Ramoji Film City from ₹1,350 / ₹950, Chowmahalla Palace ₹150 / ₹50. The budget can fill them in, and fills in transport from the driver's rate per km, counting each day's trip out from the city centre and back. ASI's site did not open here (certificate error), and travel sites disagree about Golconda and Charminar, so those prices are left out.
+- **Photos** for 18 stops from Wikimedia Commons, with credits on the page. No photo in low data mode, and none where only a wrong or branded one was found.
+- Read again before the summer: hours and prices were read on 26 December 2026. Telugu and Kannada wording needs a native reader.
+- Tests: `hyderabad-trip.spec.ts`.
+
 ## The Android app without the health parts · 25 December 2026
 
 Google turned the closed test of version 5 down on 24 December: health services need an organisation account and ours is a personal one. The owner chose to leave those parts out of the app. **The website is unchanged.**
@@ -9,13 +587,8 @@ Google turned the closed test of version 5 down on 24 December: health services 
 - **How the site knows:** the launcher marks the address it opens. The answer is kept for that one tab only, so Chrome on the same phone shows the whole website, and the mark is taken out of the address so a shared link opens the whole website too.
 - **App version 1.5.0 (code 6):** no Doctors shortcut; store words without clinics and doctors.
 - **Tests:** `in-app.spec.ts` opens every page as the app, for Pattikonda (English, Telugu) and Bengaluru (English, Kannada), and fails on a health word or link. It found two real faults, now fixed: hospitals in the city-wide search, and the app no longer asking for the town on its first opening.
-- **Still to do:** the demo site for reviewers (branch `play-review-isolated`) needs this change and its clinic role taken out; send version 6 to the internal test; phone checks; then Google's forms; then send to Google again. No database change.
-
-## Isolated Play review service · 24 December 2026
-
-Render reports e36fe04 live on the free Singapore web service. The [review guide](../review/README.md) covers the separate password, temporary PostgreSQL database and sample roles. Startup tests cover the resident page, owner, clinic, association, member and editor, including invalid credentials and session termination. Production data and secrets are not used. Live weather and external delivery are disabled.
-
-Still open: verify role navigation from the Android release and agree how to provide access to Google before saving the three dependent declarations. No reviewer password has been submitted. Closed tester participation and real merchant feedback remain separate.
+- **Reviewers' demo site:** updated the same day. It shows what the app shows, without its clinic and editor roles.
+- **Still to do:** version 6 (internal test) and the new store page are saved in Play Console since 25 December. After the rejection Google wants the owner to send changes for review by hand. Put version 6 on the closed test in place of 5 ("saved version to closed test"); phone checks; then Google's forms; then send to Google again. No database change.
 
 ## Release verification · 24 December 2026
 
@@ -2006,3 +2579,37 @@ These replace the figures first published with PR #306. That script stopped earl
 - M23. Keep the fuller 19-entry Visakhapatnam list from #358, including the five shared sights. Its two transport hubs stay outside Visit. Check for duplicate city keys and place slugs before release.
 - M24. On the Visit page in Hyderabad, Vijayawada and Visakhapatnam, build an ordered day plan of up to six places in English or Telugu. One list per city stays on this device. Share an ordered link with the family without including the current area. Incoming plans open separately and cannot overwrite the saved list.
 - M25. Cover the encoded day-plan link in Android routing tests. Play signing association and real-device verification remain outstanding. No city published.
+
+## News feed rate-limit cooldown · 29 December 2026 · in review
+
+- Carries forward the two-hour host cooldown from #403. A publisher returning HTTP 429 is temporarily skipped while other publishers continue to refresh. Existing headlines remain available during the cooldown.
+- Tests cover the same host, other hosts, recovery after cooldown, and stored HTTP 429 errors. No migration.
+
+## 30 December 2026 · M17 and M18 · City search and useful visits · proposed
+
+- P0. Date wholesale prices, limit share cards to sourced rates for the current day in India, and keep empty rental pages out of search. Market price pages stay in search with their titles even without a price (search engines already show them); the page itself says there is no price yet. Separate published listings from dated checks and show a preview notice for draft towns.
+- P1. Give each area a shared identifier across its languages, add navigation for missing areas, and keep footer text out of snippets. Show distances and route actions first on Pattikonda–Kasapuram–Gooty Fort and Anantapur–Kasapuram. Keep other trips as comparisons. Add an editor queue, daily sitemap checks and aggregate actions per 100 page views.
+- P2. Trial distance filters in Guntakal, share dated market cards and offer an opt-in evening digest of new rentals in the selected city area.
+- Checks. Built the web app and ran three phone browser tests on synthetic data. Compared 20 Bengaluru area pairs in English and Kannada including Bagalagunte and KR Puram. The declared canonical, alternate links, stable area identifier and rendered local links matched the expected area. The public sitemap check covered ten towns and sixteen files.
+- Follow-up. Grouped historical missing URLs by cause. Tested nine exact redirects against public equivalents and the local build. When an original page exists or a destination is unavailable, drafts and unrelated paths keep their normal behaviour.
+- Seventeen old Byrasandra addresses lead to Jayanagar, whose page took its place 140 m away (`MOVED_AREAS`). The other missing addresses (demo shops, other towns' places) stay missing.
+- Open. Check Google's selected canonicals and historical soft errors after recrawl. Verify suspected duplicates and categories locally before changing any records. Check push delivery on a real subscribed device. No publication status, source data or schema changes.
+
+## 30 December 2026 · M20 market audit and release history
+
+- Added a website changelog comparing #446 and #447 and summarised earlier merges back through #443. Linked the changelog from the README and release checklist.
+- Checked the public market page API, selected-market summaries and HTML for all ten published towns. Nine returned same-day prices, including six using an alternate market. Bengaluru had none in this snapshot.
+- Documented follow-up work for coverage, metadata, alert selection and repeat use in [the market backlog](MARKET_PRICE_BACKLOG.md). No application, database or feed configuration changes.
+
+## 30 December 2026 · M20 market reliability and reader tools · in review
+
+- Added district pagination and diagnostics, a Bengaluru recovery query, source corrections, dated titles, opt-in alerts, device favourites, price sheets, basket quantities, net proceeds, like-grade comparisons and history with gaps. See [verification and release notes](MARKET_PRICE_BACKLOG.md).
+- Local PostgreSQL migration through its own step (now 0124) and frontend production build passed. The main targeted backend run passed 76 checks. A follow-up run passed 33 checks including reruns, the Gooty fallback, sitemap titles and share cards. Eight mobile checks passed, including the first-load budget and opt-in confirmation. Inspected one-page PDF exports in English, Kannada and Telugu using synthetic data.
+- Pending production import results, real-device delivery, Google recrawl and adoption measurement. No live price data, settings or keys were changed.
+- [PR #449](https://github.com/rajuerladinny/Mypattikonda/pull/449) follow-up. Reviewed editor-only access to import coverage and the shared district status table. Regenerated the access list and recorded the shared table. All 12 local permission and import checks passed. The pre-release comparison found dated prices for nine of ten towns and no Bengaluru quote.
+
+## M25 · Government sources in the app and store drafts · 30 December 2026 · pending review
+
+- Google flagged an inaccessible government source. The 403 evidence did not identify the URL. The three listing drafts now lead with the independent guide disclosure and label the official links. The app shows a source near each scheme title and links government price reports to Agmarknet.
+- The live national scholarship endpoint returned 404 in Bengaluru and Hyderabad and 200 in Pattikonda. The startup repair replaces exact starter values and makes the unmodified national student guide available across states. Andhra Pradesh pension details stay local. Other central guides with local instructions need review before any scope change.
+- Local checks passed. 33 focused PostgreSQL and Android tests, four Chromium phone checks, production frontend build, app link configuration and listing validation. No change to the Android package or version. See [release checks](ANDROID_APP.md#government-source-checks) before resubmitting. No deployment or Play submission in this change.

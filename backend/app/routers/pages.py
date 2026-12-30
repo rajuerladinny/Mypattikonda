@@ -108,14 +108,17 @@ def main_copy_header(db: Session, path: str, lang: str) -> dict[str, str]:
 
 
 # As in HeroSlides.tsx (SIZES): with another value the browser would fetch the photo twice.
+# Towns whose home page opens with the city of lights, not a photo: the same list as frontend/src/components/lightsTowns.ts.
+LIGHTS = {"gurugram"}
 HERO_SIZES = "(max-width: 640px) 320px, (min-width: 1200px) 1200px, 100vw"
 
 
-def render_index(index_html: str, path: str, db: Session, lang: str = "en", low_data: bool = False) -> tuple[str, int]:
+def render_index(index_html: str, path: str, db: Session, lang: str = "en", low_data: bool = False, *,
+                 market: str | None = None, crop: str | None = None) -> tuple[str, int]:
     telugu_town = locations.here().second_lang == "te"
     kannada_page = seo.kn_text(path) is not None
     lang = served_lang(path, lang)
-    page = seo.build(path, db, lang)
+    page = seo.build(path, db, lang, market=market, crop=crop) if market or crop else seo.build(path, db, lang)
     norm = "/" + path.strip("/")
     canonical_path = page.canonical_path or (norm if norm != "/" else "/")
     town = locations.here()
@@ -134,8 +137,12 @@ def render_index(index_html: str, path: str, db: Session, lang: str = "en", low_
     url = seo.url_for(canonical_path, lang)
     brand = brand_urls(town)
     image = _abs(page.image or brand["share"] + ("" if lang == "en" else f"&lang={lang}"))
-    if norm == "/journey/hyderabad":
-        image = _abs(brand["share"] + "&card=hyderabad&lang=" + lang)
+    if (trip := norm.removeprefix("/journey/")) in seo.TRIPS or (norm in ("/trips", "/trips/my") and (trip := "trips")):
+        image = _abs(brand["share"] + f"&card={trip}&lang=" + lang)
+    elif norm == "/whatsapp-sim":
+        image += "&card=whatsapp-sim"
+    elif norm.startswith(("/near/", "/metro/")) and page.found and not page.image:
+        image += "&card=" + canonical_path.strip("/")
     tags = [
         f'<meta name="description" content="{e(page.description)}" />',
         f'<meta property="og:site_name" content="{e(site_name)}" />',
@@ -161,7 +168,7 @@ def render_index(index_html: str, path: str, db: Session, lang: str = "en", low_
         # run; asking for it here makes it the first image to arrive (it is the largest thing on screen).
         tags.append('<link rel="preload" as="image" href="/assets/pattikonda-market.webp" fetchpriority="high" />')
     start = page_data.answers(db, home=canonical_path == "/")
-    photo = page_data.first_photo(start) if canonical_path == "/" and town.slug != locations.DEFAULT_SLUG and not low_data else None
+    photo = page_data.first_photo(start) if canonical_path == "/" and town.slug not in {locations.DEFAULT_SLUG, *LIGHTS} and not low_data else None
     if photo and photo["variants"]:
         # The same for the other towns' first photo, in the size the app will ask for.
         sizes = ", ".join(f'{v["url"]} {v["width"]}w' for v in photo["variants"])
@@ -197,7 +204,7 @@ def render_index(index_html: str, path: str, db: Session, lang: str = "en", low_
     out = out.replace("</head>", "\n".join(tags) + "\n</head>", 1)
     out = out.replace('<div id="root"></div>', f'<div id="root">{seo.snapshot(page, lang, canonical_path)}</div>', 1)
     # At the end of the page, so the code and styles named above it start loading first.
-    out = out.replace("</body>", page_data.script(start) + "</body>", 1)
+    out = out.replace("</body>", page_data.script(start + page_data.of_page(db, canonical_path)) + "</body>", 1)
     return out, 200 if page.found else 404
 
 
@@ -220,7 +227,7 @@ def robots():
 STATIC_SITEMAP = ["", "market-prices", "temples", "visit", "stories", "about", "shops", "doctors", "emergency", "weather",
                   "buses", "notices", "updates", "issues", "events", "services", "education", "cinemas", "jobs", "learn", "news/cricket",
                   "news/cinema", "news/trending", "news/tech", "news/jobs", "news/agri", "tech", "agri", "nipah", "90s", "home-services", "map", "alerts", "share-photos", "list-your-shop", "contact", "privacy",
-                  "board", "rentals", "property", "plots", "blood", "schemes", "exams", "towns", "terms", "today", "timings", "holidays", "this-week", "trains", "pilgrimage", "temple-trip", "tirumala", "mantralayam-route", "deadlines", "local-news", "sports", "offers", "advertise", "weddings", "farmers", "farm-hire", "banks", "directory", "guides", "ask", "polls", "journey", "gold"]
+                  "board", "rentals", "property", "plots", "blood", "schemes", "exams", "whatsapp-sim", "towns", "terms", "today", "timings", "holidays", "this-week", "trains", "pilgrimage", "temple-trip", "tirumala", "mantralayam-route", "deadlines", "local-news", "sports", "offers", "advertise", "weddings", "farmers", "farm-hire", "banks", "directory", "guides", "ask", "polls", "journey", "trips", "gold"]
 
 
 def _xml(root: str, namespaces: str, rows: list[str]) -> Response:
@@ -303,22 +310,32 @@ def section_paths(db: Session) -> list[str]:
     from .metro import state as metro_state
     from .quiz import state as quiz_state
     from .site import studio_ready
+    from .. import distances, metro_stations, sankranti, shivaratri, ugadi
 
     empty = empty_pages(db)
-    return ([p for p in STATIC_SITEMAP if p not in empty]
+    paths = ([p for p in STATIC_SITEMAP if p not in empty]
             + [p for p, state in (("metro", metro_state), ("play", games_state), ("quiz", quiz_state), ("photo-contest", contest_state)) if state(db)["on"]]
+            + (["sankranti"] if svc.local_today() <= sankranti.LISTED_UNTIL else [])
+            + (["shivaratri"] if svc.local_today() <= shivaratri.LISTED_UNTIL else [])
+            + (["ugadi"] if svc.local_today() <= ugadi.LISTED_UNTIL else [])
+            + (["metro"] if metro_stations.here() and not metro_state(db)["on"] else [])
+            + (["distance"] if distances.of_town(locations.here().slug) else [])
             + (["get-a-website"] if studio_ready(db) else []))
+    return [p for p in paths if p not in seo.SOUTH] if seo.far() else paths
 
 
 def _town_pages(db: Session) -> list[tuple[str, str | None]]:
     """(path, last modified) of the current town's public pages."""
+    from .. import distances, metro_stations
     from ..models import BankBranch, Guide, Scheme, Town, TripPlan
 
     today = svc.local_today().isoformat()
-    daily = ("", "market-prices", "notices", "updates", "weather", "play", "photo-contest")
+    daily = ("", "notices", "updates", "weather", "play", "photo-contest")
     quiet = page_facts.unlisted(db)
     urls: list[tuple[str, str | None]] = [("/" + p, today if p in daily else None) for p in section_paths(db) if p not in quiet]
-    urls.append(("/journey/hyderabad", None))
+    urls += [("/trips/my", None), *(("/journey/" + trip, None) for trip in seo.TRIPS)]
+    urls += [(f"/distance/{distances.slug(p)}", None) for p in distances.pairs() if p["town"] == locations.here().slug]
+    urls += [(p, None) for p in metro_stations.paths()]
     for place in db.scalars(svc.public_places_query()).all():
         if not place.is_fictional:
             urls.append((svc.place_path(place), place.updated_at.date().isoformat()))
@@ -337,12 +354,21 @@ def _town_pages(db: Session) -> list[tuple[str, str | None]]:
     for t in db.scalars(select(Town).where(Town.status == "published")).all():
         urls.append((f"/towns/{t.slug}", t.updated_at.date().isoformat()))
     # a page per crop that has had a price at the town's market in the last 30 days
+    from .. import market_page
     from ..models import MarketPrice
-    since = svc.local_today() - timedelta(days=30)
+    market = market_page.shown(db)
+    since = svc.local_today() - timedelta(days=market_page.DAYS - 1)
+    root = market_page.data(db, market)
+    if root["crop"]["price"] is not None:
+        urls = [(u, root["crop"]["date"] if u == "/market-prices" else d) for u, d in urls]
     for slug, last in db.execute(select(MarketPrice.commodity, func.max(MarketPrice.price_date))
-                                 .where(MarketPrice.market == locations.here().mandi_market, MarketPrice.price_date >= since)
+                                 .where(MarketPrice.market == (market if market_page.in_town(market) else locations.here().mandi_market),
+                                        MarketPrice.price_date >= since,
+                                        MarketPrice.price_date <= svc.local_today())
                                  .group_by(MarketPrice.commodity)).all():
-        if slug in mandi.COMMODITIES and slug != "tomato":  # tomato is /market-prices itself
+        if slug == "tomato" and root["opens"] == "tomato" and not root["basket"]:
+            continue
+        if slug in mandi.COMMODITIES:
             urls.append((f"/market-prices/{slug}", last.isoformat()))
     return urls
 
@@ -374,6 +400,28 @@ def security_txt():
 ALIASES = {"prices": "/market-prices", "price": "/market-prices", "tomato-price": "/market-prices"}
 
 
+# Exact old addresses only. Missing categories, demo listings and other cities stay 404.
+_OLD_CITY_LINKS = {
+    ("pattikonda", path): "bengaluru" for path in (
+        "places/cubbon-park", "places/lalbagh", "visit/dodda-basavana-gudi", "visit/melukote-cheluvanarayana",
+        "visit/srirangapatna-ranganathaswamy", "visit/bhoga-nandeeshwara", "visit/ghati-subramanya",
+        "visit/tipu-sultan-summer-palace",
+    )
+}
+_OLD_CITY_LINKS["bengaluru", "learn/spot-upi-and-online-scams"] = "pattikonda"
+
+
+def _old_city_link(db: Session, path: str) -> str | None:
+    slug = _OLD_CITY_LINKS.get((locations.here().slug, path))
+    town = locations.get(slug) if slug else None
+    if town and town.status == "published":
+        with locations.using(town):
+            target = seo.build(path, db, "en")
+            if target.found and not target.noindex:
+                return locations.path("/" + path)
+    return None
+
+
 @router.get("/{path:path}")
 def spa(path: str, request: Request, db: Session = Depends(get_db)):
     dist = get_settings().frontend_dist
@@ -386,11 +434,17 @@ def spa(path: str, request: Request, db: Session = Depends(get_db)):
     if path and candidate.is_file() and root in candidate.parents:
         headers = {"Cache-Control": "no-cache"} if candidate.name in ("sw.js", "manifest.webmanifest") else None
         return FileResponse(candidate, headers=headers)
-    if path.strip("/") == "journey" and request.query_params.get("trip") == "hyderabad":
-        return RedirectResponse(locations.path("/journey/hyderabad") + "?" + request.url.query, status_code=302)
+    if path.strip("/") == "journey" and (trip := request.query_params.get("trip")) in seo.TRIPS:
+        return RedirectResponse(locations.path(f"/journey/{trip}") + "?" + request.url.query, status_code=302)
     if (alias := ALIASES.get(path.strip("/"))) is not None:
         query = f"?{request.url.query}" if request.url.query else ""
         return RedirectResponse(locations.path(alias) + query, status_code=301)
+    if path.startswith("distance/"):
+        from .. import distances
+
+        if right := distances.turned(path[len("distance/"):].strip("/")):  # asked for the other way round
+            query = f"?{request.url.query}" if request.url.query else ""
+            return RedirectResponse(locations.path(f"/distance/{right}") + query, status_code=301)
     if (m := re.fullmatch(r"near/([a-z0-9-]{1,80})(/[a-z-]{1,40})?/?", path)) is not None:
         from .. import area_places
 
@@ -398,6 +452,10 @@ def spa(path: str, request: Request, db: Session = Depends(get_db)):
             query = f"?{request.url.query}" if request.url.query else ""
             return RedirectResponse(locations.path(f"/near/{to}{m.group(2) or ''}") + query, status_code=301)
     body, code = render_index((root / "index.html").read_text(encoding="utf-8"), path, db, request.query_params.get("lang", "en"),
-                               wants_low_data(request))
+                               wants_low_data(request), market=request.query_params.get("market"), crop=request.query_params.get("crop"))
+    if code == 404 and (destination := _old_city_link(db, path.strip("/"))):
+        lang = request.query_params.get("lang")
+        query = f"?lang={lang}" if lang in ("en", "kn", "te") else ""
+        return RedirectResponse(destination + query, status_code=301)
     main = main_copy_header(db, path, request.query_params.get("lang", "en")) if code == 200 else {}
     return HTMLResponse(body, status_code=code, headers={"Cache-Control": "no-cache", **main})

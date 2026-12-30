@@ -3,8 +3,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { ApartmentPicker } from "./ApartmentPicker";
 import { labels as typeLabels, localCandidates } from "./NearbyRetail";
+import { categoryIcon } from "./categoryIcon";
 import { ShopIcon } from "./ShopIcon";
-import { lakeTypes } from "./LakeGuide";
 import { ANCHOR, HERE_ID, fromOrigin, hasPosition, isAway, metresBetween, originsWith, saveArea, saveHere,
   useConfirmedRows, useMyApartment, usePositions, withPositions, CITY_CENTRE, type Origin, type Placed } from "./myApartment";
 import { cityCategories, useCitySummary } from "./cityNearby";
@@ -23,13 +23,19 @@ const SHORT: Record<string, [string, string]> = {
   restaurants: ["Food", "ಊಟ"], kirana: ["Groceries", "ದಿನಸಿ"], pharmacies: ["Medicines", "ಔಷಧ"],
   hospitals: ["Clinics", "ಕ್ಲಿನಿಕ್"], "home-hardware": ["Hardware", "ಹಾರ್ಡ್‌ವೇರ್"], "cafes-juice": ["Cafés", "ಕೆಫೆ"],
   "fruit-veg-flowers": ["Fruit & veg", "ಹಣ್ಣು ತರಕಾರಿ"], "repairs-services": ["Tailor & repairs", "ಟೈಲರ್ ದುರಸ್ತಿ"],
+  // the rest as in LakeGuide.tsx, written here because every city loads this file and only Bengaluru needs that one
+  apartments: ["Apartments", "ಅಪಾರ್ಟ್‌ಮೆಂಟ್‌ಗಳು"], bakeries: ["Bakeries", "ಬೇಕರಿಗಳು"], schools: ["Schools", "ಶಾಲೆಗಳು"],
+  salons: ["Salons", "ಸಲೂನ್‌ಗಳು"], "auto-repair": ["Mechanics", "ಮೆಕ್ಯಾನಿಕ್‌ಗಳು"], colleges: ["Colleges", "ಕಾಲೇಜುಗಳು"],
+  "stationery-gifts": ["Gift shops", "ಉಡುಗೊರೆ ಅಂಗಡಿ"], "hotels-lodges": ["Hotels", "ಹೋಟೆಲ್‌ಗಳು"],
+  "places-of-worship": ["Worship", "ಪ್ರಾರ್ಥನಾ ಸ್ಥಳಗಳು"], "malls-entertainment": ["Malls", "ಮಾಲ್‌ಗಳು"],
+  "tuition-preschools": ["Preschool & tuition", "ಪೂರ್ವಶಾಲೆ ಮತ್ತು ಟ್ಯೂಷನ್"],
+  "banks-atms": ["Banks & ATMs", "ಬ್ಯಾಂಕ್ ಮತ್ತು ಎಟಿಎಂ"], "gyms-yoga": ["Fitness & yoga", "ಜಿಮ್ ಮತ್ತು ಯೋಗ"],
+  "pet-care": ["Pet care", "ಸಾಕುಪ್ರಾಣಿ ಆರೈಕೆ"], "transport-stops": ["Bus, metro & rail", "ಸಾರಿಗೆ ನಿಲ್ದಾಣಗಳು"],
+  parks: ["Parks", "ಉದ್ಯಾನಗಳು"],
 };
-// Icon kinds for category keys the shop icons don't know by that name.
-const ICON: Record<string, string> = { hospitals: "pharmacy", "tuition-preschools": "school", apartments: "apartment", parks: "park" };
-export const categoryIcon = (c: string) => ICON[c] ?? c;
 export const categoryLabel = (c: string, kn: boolean) => label(c, kn);
 const label = (c: string, kn: boolean) => {
-  const s = SHORT[c] ?? lakeTypes.find(([id]) => id === c)?.slice(1, 3) as [string, string] | undefined;
+  const s = SHORT[c];
   return s ? s[kn ? 1 : 0] : c;
 };
 const km = (m: number) => (m < 1000 ? `${m} m` : `${m / 1000} km`);

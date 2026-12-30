@@ -58,6 +58,8 @@ GET /api/admin/come-back  editor
 GET /api/admin/contest  editor
 PUT /api/admin/contest  admin
 PUT /api/admin/contest/entries/{entry_id}  editor
+POST /api/admin/contest/reminder  admin
+GET /api/admin/contest/waiting  admin
 GET /api/admin/data-requests  editor
 GET /api/admin/data-requests/{rid}  editor
 POST /api/admin/data-requests/{rid}/close  editor
@@ -167,6 +169,7 @@ POST /api/admin/login/two-step  public
 GET /api/admin/logo-motifs  admin
 POST /api/admin/logout-everywhere  editor
 GET /api/admin/market-prices  editor
+GET /api/admin/market-prices/coverage  editor
 POST /api/admin/market-prices/fetch  editor
 POST /api/admin/market-prices/import  editor
 DELETE /api/admin/market-prices/{price_date}  editor
@@ -309,6 +312,7 @@ GET /api/admin/stock-pilot  editor
 PUT /api/admin/studio  admin
 GET /api/admin/submissions  editor
 PATCH /api/admin/submissions/{reference}  editor
+GET /api/admin/taps  editor
 GET /api/admin/timing-reports  editor
 POST /api/admin/timing-reports/{rid}  editor
 POST /api/admin/tirumala/checked  admin
@@ -532,6 +536,7 @@ POST /api/sports-organiser/matches  key x-organiser-key
 PUT /api/sports-organiser/matches/{mid}  key x-organiser-key
 GET /api/sports-organiser/me  key x-organiser-key
 POST /api/stats/alert  public
+POST /api/stats/tap  public
 POST /api/stats/view  public
 POST /api/stock-price-alerts/list  public
 POST /api/stock-price-alerts/{aid}/delete  public

@@ -34,7 +34,7 @@ export function OwnerCard() {
   const local = p.name_te && p.name_te !== p.name_en ? p.name_te : null;
   const qr = withOoru(`/api/qr.svg?path=${encodeURIComponent(tools.data.path + "?from=card")}`);
   const address = window.location.host + townPath(tools.data.path);
-  const scan = second === "kn" ? "ಫೋನ್ ಕ್ಯಾಮೆರಾದಿಂದ ಸ್ಕ್ಯಾನ್ ಮಾಡಿ" : "ఫోన్ కెమెరాతో స్కాన్ చేయండి";
+  const scan = second === "kn" ? "ಫೋನ್ ಕ್ಯಾಮೆರಾದಿಂದ ಸ್ಕ್ಯಾನ್ ಮಾಡಿ" : second === "hi" ? "Scan with your phone camera" : "ఫోన్ కెమెరాతో స్కాన్ చేయండి";
   const number = phone ? p.phone : null;
   const card = <div className="biz-card">
     <div className="biz-text">

@@ -1,0 +1,35 @@
+/* The Trains page. Its big card, chips and lists are those of the market price page (market/market.css). */
+.crop-chips button { flex:none; min-height:44px; padding:0 16px; border:1px solid #cfe0d6; border-radius:99px; background:#fff; color:var(--ink); font:inherit; font-weight:600; cursor:pointer }
+.crop-chips button:hover { background:#f1f8f4 }
+.crop-chips button[aria-pressed=true] { border-color:#04261c; background:#04261c; color:#fff }
+.train-big h3 { margin:2px 0; color:#fff; font-size:1.2rem }
+.train-big .btn { margin-top:12px }
+.train-find { margin-top:12px }
+.train-list { display:grid; gap:9px; margin:12px 0 0; padding:0; list-style:none }
+@media (min-width:760px) { .train-list { grid-template-columns:1fr 1fr } }
+.train-list li { display:flex; align-items:center; gap:12px; padding:12px 14px; border:1px solid #dcebe3; border-radius:18px; background:#fff }
+.train-list strong { flex:none; min-width:4.6rem; color:#146145; font-family:var(--font-display, inherit); font-size:1.15rem; font-weight:800; white-space:nowrap }
+.train-list li > span { flex:1; min-width:0; line-height:1.35; overflow-wrap:anywhere }
+.train-list b, .train-list small { display:block }
+.train-list small { color:var(--ink-2); font-size:.9375rem }
+.train-list em { flex:none; padding:3px 10px; border-radius:99px; background:#efece6; color:#4d443a; font-size:.875rem; font-style:normal; font-weight:700 }
+.train-list em.up { background:#dff3e7; color:#0f5138 }
+.train-list .next { border:2px solid #0f5138; background:#eef7f2 }
+.train-list .gone strong, .train-list .gone b { color:#645c53 }
+.train-week { display:flex; flex-wrap:wrap; gap:4px; margin-top:6px }
+.train-week i { padding:2px 7px; border:1px solid #dcebe3; border-radius:8px; color:var(--ink-2); font-size:.8125rem; font-style:normal }
+.train-week .on { border-color:#0f5138; background:#0f5138; color:#fff; font-weight:700 }
+.go-cards { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; margin:12px 0 0; padding:0; list-style:none }
+@media (min-width:760px) { .go-cards { grid-template-columns:repeat(4,minmax(0,1fr)) } }
+.go-cards a { display:block; height:100%; padding:12px 14px; border:1px solid #dcebe3; border-radius:18px; background:#fff; color:var(--ink); text-decoration:none }
+.go-cards a:hover { background:#f1f8f4 }
+.go-cards b, .go-cards small { display:block; overflow-wrap:anywhere }
+.go-cards b { font-size:1.125rem }
+.go-cards small { color:var(--ink-2); font-size:.9375rem }
+.reach-sum { margin:0 }
+.reach-sum div { display:flex; justify-content:space-between; gap:12px; margin-bottom:10px }
+.reach-sum dt { font-weight:600 }
+.reach-sum dd { margin:0; color:#0f5138; font-weight:800; white-space:nowrap }
+.reach-sum + p strong small { font-size:1.1rem }
+.train-back { display:inline-block; padding:12px 0 }
+.go-cards a:focus-visible, .crop-chips button:focus-visible { outline:3px solid var(--focus); outline-offset:2px }

@@ -229,7 +229,7 @@ export function NearbyRetail({category,term="",radius,offset=0,verified,only,her
       {kn?"ಅಂಗಡಿ ಕಾಣೆಯಾಗಿದೆಯೇ? ಸೇರಿಸಿ":"Shop missing? Add it"}</Link>}<Link to="/contact?type=correction">{kn?"ತಿದ್ದುಪಡಿ ಸೂಚಿಸಿ":"Report a correction"}</Link></footer>
     {/* Counts, sources and the "not verified" note: kept under the list so the cards come first. */}
     <div className="near-credits" data-testid="near-credits">
-      <p>{kn?"ನಕ್ಷೆಯ ಅಂದಾಜು ದೂರ. ಸ್ಥಳ ಮತ್ತು ಸಮಯವನ್ನು ಮನ ಊರು ಪರಿಶೀಲಿಸಿಲ್ಲ.":"Approximate range from the apartment pin. Locations and hours haven’t been verified by Mana Ooru."}</p>
+      <p>{kn?"ನಕ್ಷೆಯ ಅಂದಾಜು ದೂರ. ಸ್ಥಳ ಮತ್ತು ಸಮಯವನ್ನು ನಮ್ಮ ಊರು ಪರಿಶೀಲಿಸಿಲ್ಲ.":"Approximate range from the apartment pin. Locations and hours haven’t been verified by Mana Ooru."}</p>
       {rows.some(s=>s.id.startsWith("osm-")||s.pos==="estimate") && <p className="small muted">{kn?"ಕೆಲವು ಸ್ಥಳಗಳು: ":"Some places: "}
         <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors</a></p>}
       {rows.some(s=>phoneOf(s.id)||openNow(s.id,kn)) && <p className="small muted">{kn

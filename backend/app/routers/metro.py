@@ -15,7 +15,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
-from .. import locations
+from .. import area_places, locations, metro_map, metro_stations
 from .. import services as svc
 from ..auth import require_admin, require_editor
 from ..db import get_db
@@ -38,7 +38,8 @@ def state(db: Session) -> dict:
     v = (row.value if row else None) or {}
     switched_on = available() and bool(v.get("on"))
     checked = v.get("network") == NETWORK
-    return {"available": available(), "on": switched_on and checked, "compared_with": v.get("compared_with"),
+    mapped = metro_map.of(locations.here().slug) is not None  # a map of the stations, checked when it was made: no switch
+    return {"available": available(), "on": mapped or (switched_on and checked), "compared_with": v.get("compared_with"),
             "on_since": v.get("on_since"), "official": OFFICIAL, "network": NETWORK,
             # switched on for an older station list: hidden until the new list is compared
             "needs_recheck": switched_on and not checked, "checked_network": v.get("network")}
@@ -48,6 +49,33 @@ def state(db: Session) -> dict:
 def public_metro(db: Session = Depends(get_db)):
     st = state(db)
     return {"available": st["available"], "enabled": st["on"], "on_since": st["on_since"], "official": OFFICIAL}
+
+
+@router.get("/metro/stations")
+def stations():
+    """Every station by line, for the list on the metro page. Empty in towns without station pages."""
+    if not metro_stations.here():
+        return {"lines": [], "stations": []}
+    d = metro_stations.data()
+    return {"lines": d["lines"], "stations": [{k: s[k] for k in ("slug", "name", "name_local")} for s in d["stations"]]}
+
+
+@router.get("/metro/stations/{slug}")
+def station(slug: str, db: Session = Depends(get_db)):
+    """A station's page: its lines, the stations before and after, what is within a short walk, and the areas around it."""
+    s = metro_stations.get(slug)
+    if s is None:
+        raise HTTPException(404, "No such metro station.")
+    found = metro_stations.around(db, s)
+    keep = ("name", "area", "dist", "lat", "lon")
+    points = {p["slug"]: p for p in area_places.near_pages(db)}
+    return {**{k: s[k] for k in ("slug", "name", "name_local", "lat", "lon", "fare")}, "lines": metro_stations.lines_of(slug),
+            "answers": [{"category": p["category"], **{k: p[k] for k in keep}} for p in found["answers"]],
+            "kinds": [{"category": k["category"], "n": k["n"], "label": area_places.category_label(k["category"]),
+                       "label_local": area_places.category_label(k["category"], "kn"), "places": [{f: p[f] for f in keep} for p in k["places"]]}
+                      for k in found["kinds"]],
+            "areas": [{**a, "lat": points[a["slug"]]["lat"], "lon": points[a["slug"]]["lon"]}
+                      for a in area_places.near_point(db, s["lat"], s["lon"], 6) if a["slug"] in points]}
 
 
 @router.get("/admin/metro", dependencies=[Depends(require_editor)])

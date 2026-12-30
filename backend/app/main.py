@@ -37,6 +37,7 @@ from .routers import push as push_routes
 from .routers import autofill as autofill_routes
 from .routers import send_timings as send_timings_routes
 from .routers import journeys as journeys_routes
+from .routers import trip_places as trip_places_routes
 from .routers import positions as positions_routes
 from .routers import retail_quotes, collective
 from .routers import area_updates as area_updates_routes
@@ -212,6 +213,7 @@ app.add_middleware(SecurityHeaders)
 app.include_router(send_timings_routes.router)
 app.include_router(autofill_routes.router)  # before public: /api/buses/tips is not a route slug
 app.include_router(journeys_routes.router)
+app.include_router(trip_places_routes.router)
 app.include_router(positions_routes.router)
 app.include_router(retail_quotes.router)
 app.include_router(collective.router)

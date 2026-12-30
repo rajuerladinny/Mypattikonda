@@ -15,7 +15,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from .. import locations
+from .. import locations, seo, town_facts
 from .. import services as svc
 from ..auth import check_shared, require_editor, shared_admin
 from ..db import get_db
@@ -27,6 +27,7 @@ shared = Depends(shared_admin)
 FACTS_KEY = "town_facts"
 
 # Order of the directory sections (category slugs). Banks have their own page, linked from here.
+SOUTH_OFFICES = frozenset({"sachivalayam", "meeseva-aadhaar"})  # Andhra Pradesh's and Telangana's own
 DIRECTORY = ("government-offices", "police", "post-offices", "sachivalayam", "meeseva-aadhaar", "hospitals", "pharmacies",
              "ration-shops", "gas-agencies", "petrol-bunks", "banks-atms", "agri-services", "veterinary")
 
@@ -53,13 +54,17 @@ def default_facts() -> list[dict]:
 
 
 # Labels in each town's own language (the *_te fields hold Kannada for Bengaluru).
-LOCAL_WORDS = {"te": {"district": "జిల్లా", "state": "రాష్ట్రం"}, "kn": {"district": "ಜಿಲ್ಲೆ", "state": "ರಾಜ್ಯ"}}
-STATE_NAMES = {"Andhra Pradesh": {"te": "ఆంధ్రప్రదేశ్", "kn": "ಆಂಧ್ರ ಪ್ರದೇಶ"}, "Karnataka": {"te": "కర్ణాటక", "kn": "ಕರ್ನಾಟಕ"}}
+LOCAL_WORDS = {"te": {"district": "జిల్లా", "state": "రాష్ట్రం"}, "kn": {"district": "ಜಿಲ್ಲೆ", "state": "ರಾಜ್ಯ"},
+               "hi": {"district": "ज़िला", "state": "राज्य"}}
+STATE_NAMES = {"Andhra Pradesh": {"te": "ఆంధ్రప్రదేశ్", "kn": "ಆಂಧ್ರ ಪ್ರದೇಶ"}, "Karnataka": {"te": "కర్ణాటక", "kn": "ಕರ್ನಾಟಕ"},
+               "Haryana": {"hi": "हरियाणा"}}
 
 
 def facts(db: Session) -> list[dict]:
     row = db.get(SiteSetting, locations.key(FACTS_KEY))
-    return (row.value or {}).get("facts") or default_facts() if row else default_facts()
+    saved = (row.value or {}) if row else {}
+    own = saved.get("facts") or default_facts()
+    return own + town_facts.extra({f["key"] for f in own}, saved.get("removed", []))
 
 
 @router.get("/directory")
@@ -72,7 +77,7 @@ def directory(response: Response, db: Session = Depends(get_db)):
     groups = []
     for slug in DIRECTORY:
         c = cats.get(slug)
-        if not c:
+        if not c or (seo.far() and slug in SOUTH_OFFICES):
             continue
         items = [svc.place_card(p).model_dump(mode="json") for p in places if p.category_id == c.id]
         groups.append({"slug": slug, "name_en": c.name_en, "name_te": c.name_te, "places": items,
@@ -80,6 +85,18 @@ def directory(response: Response, db: Session = Depends(get_db)):
     response.headers["Cache-Control"] = "public, max-age=300"
     return {"facts": facts(db), "bank_branches": count_published(db), "groups": groups,
             "guides": [guide_card(g) for g in db.scalars(select(Guide).where(Guide.status == "published").order_by(Guide.sort_order)).all()]}
+
+
+@router.get("/town-facts")
+def at_a_glance(response: Response, db: Session = Depends(get_db)):
+    """The introduction, facts and road distances on the home and About pages; intro is null for a town without them yet."""
+    response.headers["Cache-Control"] = "public, max-age=300"
+    if not (t := town_facts.here()):
+        return {"intro_en": None, "intro_te": None, "tagline_en": None, "tagline_te": None, "facts": [], "roads": [], "lists": [],
+                "cover": town_facts.cover(db)}
+    return {"intro_en": t["intro"][0], "intro_te": t["intro"][1], "tagline_en": t["tagline"][0], "tagline_te": t["tagline"][1],
+            "facts": facts(db), "roads": town_facts.roads(), "lists": town_facts.lists(db),
+            "cover": town_facts.cover(db)}
 
 
 class FactIn(BaseModel):
@@ -104,7 +121,9 @@ def get_facts(db: Session = Depends(get_db)):
 def set_facts(data: FactsIn, db: Session = Depends(get_db)):
     if len({f.key for f in data.facts}) != len(data.facts):
         raise HTTPException(422, "Two facts have the same key.")
-    db.merge(SiteSetting(key=locations.key(FACTS_KEY), value={"facts": [f.model_dump() for f in data.facts]}))
+    db.merge(SiteSetting(key=locations.key(FACTS_KEY), value={
+        "facts": [f.model_dump() for f in data.facts],
+        "removed": [f["key"] for f in town_facts.extra({f.key for f in data.facts}, [])]}))  # one an editor took away stays away
     db.commit()
     return {"facts": facts(db)}
 

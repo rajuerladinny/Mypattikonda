@@ -74,7 +74,7 @@ def test_a_trip_says_what_each_stop_is_and_how_far(client, site, db):  # noqa: F
     slug = db.scalar(select(TripPlan.slug).where(TripPlan.status == "published"))
     stop = next((s for s in client.get(f"/api/trips/{slug}").json()["stops"] if s["km_from_previous"]), None)
     text = _text(client, f"/visit/trips/{slug}")
-    assert stop and stop["place"]["name_en"] in text and f"{stop['km_from_previous']:g} km from" in text
+    assert stop and stop["place"]["name_en"] in text and f"{stop['road_km'] or stop['km_from_previous']:g} km from" in text
     if stop["place"]["summary"]:
         assert stop["place"]["summary"] in text
         assert stop["place"]["summary"] not in _text(client, f"/visit/trips/{slug}?lang=te")
@@ -100,3 +100,47 @@ def test_every_section_can_be_written_in_each_language(client, db):
             for head in page_facts.SECTIONS:
                 for lang in ("en", "te", "kn"):
                     assert isinstance(page_facts.section(head, db, lang), str)
+
+
+def _description(client, path):
+    return html.unescape(re.search(r'<meta name="description" content="([^"]*)"', client.get(path).text).group(1))
+
+
+def test_weather_page_holds_the_forecast(client, site, db, monkeypatch):  # noqa: F811
+    from app import weather
+
+    today = svc.local_today()
+    days = [{"date": (today + timedelta(days=n)).isoformat(), "min_c": 19, "max_c": 26 if n == 0 else 31, "rain_mm": 0.0, "rain_prob": None, "symbol": None} for n in range(-1, 6)]
+    kept = {"current": {}, "days": days, "rain_alert": None, "attribution": "MET Norway", "stale": False}
+    for hour, today_shown in ((7, True), (20, False)):  # in the evening today's high is only that of the hours left
+        at = svc.local_now().replace(hour=hour, minute=0)
+        now = [{**d, **({"rest": True} if hour > 15 and d["date"] == today.isoformat() else {})} for d in days]
+        monkeypatch.setattr(weather, "get_forecast", lambda db, at=at, now=now: {**kept, "days": now, "fetched_at": at.isoformat()})
+        text = _text(client, "/weather")
+        assert "No rain expected in Pattikonda for the next 5 days. Days 31°C, nights 19°C." in text
+        assert ("26°C" in text) is today_shown and f"{today - timedelta(days=1):%d-%m-%Y}" not in text
+    assert f"{today:%d-%m-%Y}: No rain expected in Pattikonda" in _description(client, "/weather")
+    assert "వర్షం సూచన లేదు" in _description(client, "/weather?lang=te")
+    monkeypatch.setattr(weather, "get_forecast", lambda db: None)
+    assert "7-day" in _description(client, "/weather")  # no forecast: the usual words, and the page still opens
+
+
+def test_timings_description_has_the_date_and_times(client, site):  # noqa: F811
+    d = client.get("/api/timings").json()["days"][0]
+    said = _description(client, "/timings")
+    assert f"{svc.local_today():%d-%m-%Y}: Rahu kalam {d['rahu']['start']}–{d['rahu']['end']}" in said and len(said) <= 160
+
+
+def test_emergency_page_lists_the_towns_own_stations(client, site, db):  # noqa: F811
+    from app.models import Category, Place
+
+    police = db.scalar(select(Category).where(Category.slug == "police"))
+    common = {"category_id": police.id, "address": "Main Road"}
+    db.add_all([Place(slug="sample-station", name_en="Sample Station", name_te="నమూనా స్టేషన్", status="published", **common),
+                Place(slug="hidden-station", name_en="Hidden Station", status="draft", **common)])
+    db.commit()
+    page = client.get("/emergency").text
+    text = _text(client, "/emergency")
+    assert "Police stations in Pattikonda" in text and "Sample Station : Main Road" in text and "Hidden Station" not in page
+    assert '"category":["hospitals","police"]' in page  # the list travels with the page
+    assert "నమూనా స్టేషన్" in _text(client, "/emergency?lang=te")

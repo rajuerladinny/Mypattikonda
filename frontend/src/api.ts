@@ -29,7 +29,7 @@ export interface OpenStatus {
   closes: string | null;
   next_open: { in_days: number; weekday: number; time: string } | null;
 }
-export interface PlaceCardGeo { latitude?: number | null; longitude?: number | null; distance_km?: number | null; town_km?: number | null }
+export interface PlaceCardGeo { latitude?: number | null; longitude?: number | null; distance_km?: number | null; town_km?: number | null; road_km?: number | null }
 export interface Festival { name_en: string; name_te?: string | null; when?: string | null }
 export interface TravelInfo {
   deity_en?: string | null; deity_te?: string | null; district?: string | null; state?: string | null;
@@ -39,7 +39,7 @@ export interface TravelInfo {
   official_url?: string | null; road_km?: number | null; sources?: { title: string; url?: string | null }[];
 }
 export interface TripBus { slug: string; destination: string; destination_te: string | null; km_to_stop: number | null }
-export interface TripLeg { place: PlaceCard; km_from_previous: number | null; buses?: TripBus[] }
+export interface TripLeg { place: PlaceCard; km_from_previous: number | null; road_km?: number | null; buses?: TripBus[] }
 export interface TripWeather {
   stops: { slug: string; name_en: string; name_te: string | null; days: WeatherDay[]; warnings: WeatherWarning[] }[];
   stale: boolean; attribution: string;
@@ -47,6 +47,9 @@ export interface TripWeather {
 export interface Trip {
   slug: string; title_en: string; title_te: string | null; summary_en: string; summary_te: string | null; days: number;
   notes_en: string | null; notes_te: string | null; stops: TripLeg[]; total_km: number | null; maps_url: string | null;
+  road_total_km?: number | null; heading_en?: string | null; heading_te?: string | null; page_title_en?: string | null; page_title_te?: string | null;
+  road_en?: string | null; road_te?: string | null; day_plan?: boolean;
+  other_towns?: { slug: string; name_en: string; name_te: string | null; path: string; km: number | null }[];
 }
 export interface PlaceCard extends PlaceCardGeo {
   id?: number;
@@ -58,6 +61,7 @@ export interface PlaceCard extends PlaceCardGeo {
   landmark: string | null;
   locality: string | null;
   summary: string | null;
+  summary_te?: string | null;
   cover: Photo | null;
   is_fictional: boolean;
   verified: boolean;
@@ -99,6 +103,8 @@ export interface PlaceDetail extends PlaceCard {
   upi_link?: string | null;
   confirmed_by_residents?: boolean;
   residents_fix_phone?: boolean;
+  phone_checked_on?: string | null;
+  other_stations?: { slug: string; name_en: string; name_te: string | null }[];
   amenities?: string[];
   upcoming_screenings: Screening[];
 }
@@ -166,13 +172,13 @@ export interface MarketPrice {
   note: string | null;
   source: string | null;
 }
-export interface Commodity { slug: string; name_en: string; name_te: string; unit: "kg" | "quintal"; latest: string }
+export interface Commodity { slug: string; name_en: string; name_te: string; unit: "kg" | "quintal"; latest: string; opens?: boolean }
 export interface MarketPrices { market: string; commodity: string; unit: "kg" | "quintal"; latest: MarketPrice | null; previous: MarketPrice | null; history: MarketPrice[] }
 
 export type NewsSection = "cricket" | "cinema" | "trending" | "tirumala" | "tech" | "jobs" | "agri" | "health";
 export interface NewsItem { id: number; title: string; summary: string | null; url: string; source_name: string | null; language: string; published_at: string }
 export interface BigStory { label: string; sources: number; items: NewsItem[] }
-export interface News { section: NewsSection; items: NewsItem[]; updated_at: string | null; big_story?: BigStory | null }
+export interface News { section: NewsSection; items: NewsItem[]; updated_at: string | null; big_story?: BigStory | null; town_items?: NewsItem[] }
 export interface ArticleCard {
   slug: string; topic: string | null; title_en: string; title_te: string | null; summary_en: string; summary_te: string | null;
   reading_minutes: number; published_at: string | null;
@@ -201,11 +207,14 @@ export type AdPlacement = "home" | "news" | "shops" | "learn" | "listing" | "vis
 export interface SponsoredAd { id: number; advertiser: string; title: string; alt_text: string; click_url: string; image: { src: string; srcset: string; width: number; height: number } }
 export interface AdSenseConfig { enabled: boolean; client: string | null; slots: Partial<Record<AdPlacement, string>> }
 
-export interface WeatherDay { date: string; min_c: number; max_c: number; rain_mm: number; rain_prob: number | null; symbol: string | null }
+export interface WeatherDay { date: string; min_c: number; max_c: number; rain_mm: number; rain_prob: number | null; symbol: string | null;
+  /** Late in the day: only the hours that are left, so not the day's high. */ rest?: boolean }
 export interface Weather {
   current: { temp_c: number | null; humidity: number | null; wind_kmh: number; symbol: string | null };
   days: WeatherDay[]; rain_alert: string | null; fetched_at: string; attribution: string; stale: boolean;
   warnings?: WeatherWarning[];
+  /** The days ahead in one sentence, missing when the forecast is too short or was saved before this existed. */
+  line?: L3 | null;
 }
 type L3 = { en: string; te: string; kn: string };
 /** Heat or heavy rain, worked out by the server from the forecast. */
@@ -254,7 +263,7 @@ function qs(params?: Params): string {
 export interface Market { name: string; name_en: string; name_te: string; latest: string }
 export interface PriceAlert {
   id: number; commodity: string; crop_en: string; crop_te: string | null; unit: "kg" | "quintal";
-  market: string; market_te: string; direction: "above" | "below"; threshold_en: string; threshold_te: string;
+  market: string; market_te: string; once_available?: boolean; direction: "above" | "below"; threshold_en: string; threshold_te: string;
 }
 
 export interface PushConfig {
@@ -331,7 +340,7 @@ export const api = {
   commodities: (market?: string) => request<Commodity[]>("/commodities", { params: { market } }),
   markets: () => request<Market[]>("/markets"),
   priceAlerts: (endpoint: string) => request<PriceAlert[]>("/push/price-alerts/list", { body: { endpoint } }),
-  addPriceAlert: (body: { endpoint: string; commodity: string; market: string; direction: "above" | "below"; amount: number }) =>
+  addPriceAlert: (body: { endpoint: string; commodity: string; market: string; direction: "above" | "below"; amount?: number; once_available?: boolean }) =>
     request<PriceAlert>("/push/price-alerts", { body }),
   deletePriceAlert: (id: number, endpoint: string) => request<void>(`/push/price-alerts/${id}/delete`, { body: { endpoint } }),
   contributePhoto: (form: FormData) => request<{ reference: string }>("/photo-contributions", { form }),

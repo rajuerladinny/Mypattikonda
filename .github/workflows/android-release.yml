@@ -12,11 +12,11 @@ on:
         description: What to do
         type: choice
         default: build only
-        options: [build only, internal test, closed test, store page, signing certificate]
+        options: [build only, internal test, closed test, saved version to closed test, store page, signing certificate]
       version:
-        description: For "signing certificate", the version code
+        description: For "signing certificate" and "saved version to closed test", the version code
         type: number
-        default: 5
+        default: 6
 
 permissions:
   contents: read
@@ -103,6 +103,7 @@ jobs:
         run: |
           case "$WHAT" in
             "store page") python3 play_upload.py --store ;;
+            "saved version to closed test") python3 play_upload.py --move "$VERSION" ;;
             "signing certificate") python3 play_upload.py --signing-key "$VERSION" ;;
             *) python3 play_upload.py --bundle "$(find signed -name '*.aab')" --track "${WHAT% test}" ;;
           esac

@@ -1,0 +1,15 @@
+{
+  "note": "Board exam timetables, copied only from the boards' own PDFs. A board without papers says so on the page. issued: the date on the PDF. source: what it was copied from.",
+  "boards": [
+    {"id": "exam_ap_ssc", "state": "Andhra Pradesh", "short": ["10th class", "10వ తరగతి", "10ನೇ ತರಗತಿ"], "name": ["AP 10th class (SSC)", "ఏపీ 10వ తరగతి (SSC)", "ಆಂಧ್ರ 10ನೇ ತರಗತಿ (SSC)"],
+     "site": "https://bse.ap.gov.in", "issued": null, "source": null, "tentative": false, "papers": []},
+    {"id": "exam_ap_inter1", "state": "Andhra Pradesh", "short": ["Inter 1st year", "ఇంటర్ 1వ సంవత్సరం", "ಇಂಟರ್ 1ನೇ ವರ್ಷ"], "name": ["AP Intermediate, 1st year", "ఏపీ ఇంటర్మీడియట్, 1వ సంవత్సరం", "ಆಂಧ್ರ ಇಂಟರ್‌ಮೀಡಿಯೆಟ್, 1ನೇ ವರ್ಷ"],
+     "site": "https://bie.ap.gov.in", "issued": null, "source": null, "tentative": true, "papers": []},
+    {"id": "exam_ap_inter2", "state": "Andhra Pradesh", "short": ["Inter 2nd year", "ఇంటర్ 2వ సంవత్సరం", "ಇಂಟರ್ 2ನೇ ವರ್ಷ"], "name": ["AP Intermediate, 2nd year", "ఏపీ ఇంటర్మీడియట్, 2వ సంవత్సరం", "ಆಂಧ್ರ ಇಂಟರ್‌ಮೀಡಿಯೆಟ್, 2ನೇ ವರ್ಷ"],
+     "site": "https://bie.ap.gov.in", "issued": null, "source": null, "tentative": true, "papers": []},
+    {"id": "exam_ka_sslc", "state": "Karnataka", "short": ["SSLC", "SSLC", "SSLC"], "name": ["Karnataka SSLC, Exam 1", "కర్ణాటక SSLC, పరీక్ష 1", "ಕರ್ನಾಟಕ SSLC, ಪರೀಕ್ಷೆ 1"],
+     "site": "https://kseab.karnataka.gov.in", "issued": null, "source": null, "tentative": false, "papers": []},
+    {"id": "exam_ka_puc2", "state": "Karnataka", "short": ["2nd PUC", "2nd PUC", "ದ್ವಿತೀಯ ಪಿಯುಸಿ"], "name": ["Karnataka 2nd PUC, Exam 1", "కర్ణాటక 2nd PUC, పరీక్ష 1", "ಕರ್ನಾಟಕ ದ್ವಿತೀಯ ಪಿಯುಸಿ, ಪರೀಕ್ಷೆ 1"],
+     "site": "https://kseab.karnataka.gov.in", "issued": null, "source": null, "tentative": false, "papers": []}
+  ]
+}

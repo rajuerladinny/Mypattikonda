@@ -74,7 +74,8 @@ test("a new release keeps saved answers, drops old files and loads on the next p
     site.release((sw) => sw.replace(/BUILD = "\w+"/, 'BUILD = "next"').replace(/ENTRY = "[^"]+"/, 'ENTRY = "/assets/index-next.js"'));
     await page.evaluate(() => { (window as unknown as { same: boolean }).same = true; return navigator.serviceWorker.getRegistration().then((r) => r!.update()); });
     await expect.poll(() => page.evaluate(() => caches.keys())).toContain("ptk-shell-next");
-    await expect.poll(() => page.evaluate(async () => (await caches.keys()).filter((k) => k.startsWith("ptk-shell")).length)).toBe(2);
+    // The browser lets the release before finish what it is doing first, such as saving pages for later, however slow the server is.
+    await expect.poll(() => page.evaluate(async () => (await caches.keys()).filter((k) => k.startsWith("ptk-shell")).length), { timeout: 30_000 }).toBe(2);
     expect(await page.evaluate(() => caches.keys())).toEqual(expect.arrayContaining(["ptk-data-v7", "ptk-shell-next"]));
     expect(await saved()).toBeGreaterThanOrEqual(before);
     expect(shell).toMatch(/^ptk-shell-[0-9a-f]{10}$/);

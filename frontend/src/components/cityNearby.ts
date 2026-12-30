@@ -1,3 +1,4 @@
+import { popularOf } from "./cityText";
 import { useCallback } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { request } from "../api";
@@ -11,6 +12,7 @@ import type { PositionSource } from "./areaData";
 export type CityRow = {
   id: string; name: string; category: string; type: string; list: string; area: string | null;
   lat: number; lon: number; pos: PositionSource; acc: number | null; dist: number; band: number; curated: boolean;
+  kind?: string; // hospitals: which group (backend area_answers.CARE)
 };
 type Summary = { counts: Record<string, number>; nearest: Record<string, CityRow>; total: number; covered: boolean };
 
@@ -53,14 +55,31 @@ export function useCityPlaces(origin: Placed | null, filter: string, radius: num
   return { rows: cats.length ? places.data ?? [] : [], loading, failed: summary.isError || places.isError };
 }
 
-/** The city's neighbourhoods for "Choose your area", loaded the first time the picker opens. */
-export function useLocalities(enabled: boolean) {
+/** A hospital, medical shop, bank and the bus station near the starting point, by name (the server chooses: area_answers.py). */
+export function useCloseBy(origin: Placed | null) {
   return useQuery({
-    queryKey: ["localities"],
-    enabled,
-    staleTime: Infinity,
-    queryFn: () => request<{ localities: Locality[] }>("/localities").then((r) => r.localities),
+    queryKey: ["nearby-close", origin && forServer(origin)],
+    enabled: !!origin,
+    staleTime: 10 * 60_000,
+    queryFn: () => request<{ places: CityRow[] }>("/nearby/close", { params: forServer(origin!) }).then((r) => r.places),
+    select: useCallback((rows: CityRow[]) => rows.map((r) => measured(origin!, r)), [origin]),
   });
+}
+
+/** The city's neighbourhoods for "Choose your area", loaded the first time the picker opens. */
+type CityAreas = { localities: Locality[]; popular?: string[] };
+const useAreas = <T,>(enabled: boolean, select: (r: CityAreas) => T) =>
+  useQuery({ queryKey: ["localities"], enabled, staleTime: Infinity, queryFn: () => request<CityAreas>("/localities"), select });
+const areasOf = (r: CityAreas) => r.localities;
+const popularIn = (r: CityAreas) => popularOf(r.localities, r.popular);
+
+export function useLocalities(enabled: boolean) {
+  return useAreas(enabled, areasOf);
+}
+
+/** The well-known areas of this town, chosen by the server. */
+export function usePopularAreas(enabled: boolean): Locality[] {
+  return useAreas(enabled, popularIn).data ?? [];
 }
 
 /** Names that mean the same area ("K R Puram", "Krishnarajapuram") compare equal. */

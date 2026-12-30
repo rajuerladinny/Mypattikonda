@@ -25,17 +25,17 @@ import math
 import re
 from datetime import timedelta
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request, Response
 from pydantic import BaseModel, Field
 from sqlalchemy import func, or_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
-from .. import area_places, locations, retention
+from .. import area_answers, area_places, locations, retention, shop_page
 from .. import services as svc
 from ..auth import require_editor, user_for
 from ..db import get_db
-from ..models import AdminUser, AreaPlace, AreaPlaceCheck, AreaPlaceGone, AreaRequest, PinLink, ShopPosition, ShopPositionTip
+from ..models import AdminUser, AreaPlace, AreaPlaceCheck, AreaPlaceGone, AreaRequest, PinLink, Place, ShopPosition, ShopPositionTip
 from ..security import key_hash, new_key
 from ..ratelimit import limit
 from .autofill import DEVICE, NEEDED, _net, _voter
@@ -128,6 +128,22 @@ def nearby_summary(lat: float = Query(ge=-90, le=90), lon: float = Query(ge=-180
     return {**area_places.nearby_summary(db, lat, lon, radius), "covered": True, "radius": radius, "credit": CITY_CREDIT}
 
 
+@router.get("/nearby/close", dependencies=[Depends(limit("nearby", 120, 60))])
+def close_places(lat: float = Query(ge=-90, le=90), lon: float = Query(ge=-180, le=180), db: Session = Depends(get_db)) -> dict:
+    """A hospital, medical shop, bank and the bus station near a point, by name (a town's home page)."""
+    places = area_places.close_by(db, lat, lon, area_places.reach(area_places.TOWN_MAX_M)) if _city_covers(lat, lon) else []
+    return {"places": places, "credit": CITY_CREDIT}
+
+
+@router.get("/nearby/shops", dependencies=[Depends(limit("nearby", 120, 60))])
+def shops_near(lat: float | None = Query(default=None, ge=-90, le=90), lon: float | None = Query(default=None, ge=-180, le=180),
+               db: Session = Depends(get_db)) -> dict:
+    """The top of a town's Shops page: kinds with their number and the nearest few, from a point or the town's centre."""
+    if lat is not None and lon is not None and not _city_covers(lat, lon):
+        lat = lon = None
+    return {**shop_page.data(db, lat, lon), "credit": CITY_CREDIT}
+
+
 CITY_CREDIT = "Overture Maps Places (CDLA-Permissive-2.0); © OpenStreetMap contributors (ODbL)"
 
 
@@ -140,22 +156,48 @@ def _city_covers(lat: float, lon: float) -> bool:
 
 
 @router.get("/localities")
-def city_localities() -> dict:
-    """The city's neighbourhoods, suburbs and villages (name, name in the city's language, centre), for "choose your area"."""
+def city_localities(db: Session = Depends(get_db)) -> dict:
+    """The city's neighbourhoods, suburbs and villages (name, name in the city's language, centre), for "choose your
+    area", and the well-known ones to offer first."""
     city = area_places.city_of(locations.here().slug)
-    return {"localities": city["localities"] if city else [], "anchor": city["anchor"] if city else None}
+    return {"popular": area_places.popular_areas(db, city["town"]) if city else [],
+            "localities": city["localities"] if city else [], "anchor": city["anchor"] if city else None}
 
 
 @router.get("/near")
 def near_areas(db: Session = Depends(get_db)) -> dict:
     """Every area page, A to Z (the "All areas" page)."""
-    return {"groups": [{"letter": k, "areas": v} for k, v in area_places.near_index(db)]}
+    groups = area_places.near_index(db)
+    have = {a["name"].casefold() for _, areas in groups for a in areas}
+    return {"groups": [{"letter": k, "areas": v} for k, v in groups],
+            "popular": [n for n in area_places.popular_areas(db, locations.here().slug) if n.casefold() in have] if groups else []}
 
 
 @router.get("/near-top")
 def near_top_areas(db: Session = Depends(get_db)) -> dict:
     """The best-known areas with a page, for the home page."""
     return {"areas": area_places.near_top(db)}
+
+
+@router.get("/near-kinds/{category}")
+def near_kind(category: str, db: Session = Depends(get_db)) -> dict:
+    """The best-known areas with a page for one kind of place ("Hospitals by area"); the first few with their exact number."""
+    if category not in area_places.NEAR_CATEGORIES:
+        raise HTTPException(404, "No area pages for this kind of place.")
+    areas = area_places.near_top(db, 24, category)
+    for a in areas[:6]:
+        if page := area_places.near_page(db, a["slug"]):
+            a["count"] = area_places.near_detail(db, page)["summary"]["counts"].get(category, 0)
+    return {"areas": areas, "radius": area_places.NEAR_RADIUS_M}
+
+
+@router.get("/near-place/{slug}")
+def near_place(slug: str, db: Session = Depends(get_db)) -> dict:
+    """The area pages closest to a place to visit, a shop or an office; none when it isn't on the map or is far from them."""
+    place = db.scalar(svc.public_places_query().where(Place.slug == slug))
+    if place is None or place.is_fictional or place.latitude is None or place.longitude is None:
+        return {"areas": [], "temple": False}
+    return {"areas": area_places.near_point(db, place.latitude, place.longitude), "temple": place.category.slug == "temples"}
 
 
 @router.get("/near/{slug}")
@@ -165,9 +207,26 @@ def near_area(slug: str, db: Session = Depends(get_db)) -> dict:
     page = area_places.near_page(db, area_places.near_alias(db, slug) or slug) if ok else None
     if page is None:
         raise HTTPException(404, "No page for this area.")
-    exact = area_places.near_detail(db, page)["summary"]["counts"]
+    detail = area_places.near_detail(db, page)
+    exact = detail["summary"]["counts"]
     return {**page, "counts": {c: exact.get(c, 0) for c in page["counts"]}, "radius": area_places.NEAR_RADIUS_M,
-            "neighbours": [{"slug": p["slug"], "name": p["name"], "name_local": p["name_local"]} for p in area_places.near_neighbours(db, page)]}
+            "answers": [{k: p[k] for k in ("category", "name", "area", "dist")} for p in detail["answers"]],
+            "travel": area_answers.travel(page["lat"], page["lon"]),
+            "neighbours": [{"slug": p["slug"], "name": p["name"], "name_local": p["name_local"], "lat": p["lat"], "lon": p["lon"],
+                            "kinds": list(p["counts"]),
+                            "dist": int(area_places._metres(page["lat"], page["lon"], p["lat"], p["lon"]))}
+                           for p in area_places.near_neighbours(db, page)]}
+
+
+@router.get("/near/{slug}/{category}")
+def near_kind_list(slug: str, category: str, db: Session = Depends(get_db)) -> dict:
+    """One kind of place around an area ("Hospitals near X"): the closest one, the first of each group and a small map."""
+    ok = re.fullmatch(r"[a-z0-9-]{1,80}", slug)
+    page = area_places.near_page(db, area_places.near_alias(db, slug) or slug) if ok else None
+    if page is None or category not in page["counts"]:
+        raise HTTPException(404, "No page for this area.")
+    found = area_places.near_category(db, page, category)
+    return {**{k: v for k, v in found.items() if k not in ("list", "sure")}, "radius": area_places.NEAR_RADIUS_M, "credit": CITY_CREDIT}
 
 
 # ---------- apartments waiting for a check ----------
@@ -689,3 +748,50 @@ def use_pin_link(data: PinIn, x_pin_key: str = Header(default=""), db: Session =
     link.used_on = svc.local_today()
     db.commit()
     return {"saved": True, "name": place.name}
+
+
+# ---------- the city of lights (home page of a city, frontend/src/components/CityLights.tsx) ----------
+
+LIGHT_KINDS = {"restaurants": "food", "bakeries": "food", "cafes-juice": "food", "kirana": "groceries", "supermarkets": "groceries",
+               "pharmacies": "pharmacies", "hospitals": "hospitals", "clinics": "hospitals", "banks-atms": "banks", "schools": "schools",
+               "tuition-preschools": "schools", "colleges": "schools", "places-of-worship": "worship"}
+LIGHT_STEP = 1e4  # degrees are sent as whole ten-thousandths: about 11 m
+_lights_kept: dict[str, tuple[float, dict]] = {}
+
+
+@router.get("/city-lights", dependencies=[Depends(limit("nearby", 120, 60))])
+def city_lights(response: Response, db: Session = Depends(get_db)) -> dict:
+    """Every place of the city list as a point, by kind and with no names, to draw the whole city at once. Each kind is one
+    list of numbers: latitude, longitude, latitude, longitude..., from the city's south-west corner in ten-thousandths of a
+    degree, sorted by latitude, which is sent as the step from the point before (small numbers pack well)."""
+    import time
+
+    town = locations.here().slug
+    city = area_places.city_of(town)
+    if city is None:
+        raise HTTPException(404, "This town has no list of all its places.")
+    response.headers["Cache-Control"] = "public, max-age=3600"
+    hit = _lights_kept.get(town)
+    if hit and time.monotonic() - hit[0] < area_places.NEAR_CACHE_S:
+        return hit[1]
+    rows = db.execute(select(AreaPlace.lat, AreaPlace.lon, AreaPlace.category).where(
+        AreaPlace.area == city["area"], AreaPlace.active.is_(True), AreaPlace.gone_on.is_(None), AreaPlace.lat.is_not(None),
+        AreaPlace.lon.is_not(None), or_(AreaPlace.check.is_(False), AreaPlace.decided == "confirmed"))).all()
+    if not rows:
+        raise HTTPException(404, "This town's places are not loaded yet.")
+    south, west = min(r[0] for r in rows), min(r[1] for r in rows)
+    points: dict[str, list[tuple[int, int]]] = {}
+    for lat, lon, category in rows:
+        points.setdefault(LIGHT_KINDS.get(category, "other"), []).append((round((lat - south) * LIGHT_STEP), round((lon - west) * LIGHT_STEP)))
+    lights = {}
+    for kind, spots in points.items():
+        spots.sort()
+        flat, before = [], 0
+        for a, b in spots:
+            flat += [a - before, b]
+            before = a
+        lights[kind] = flat
+    out = {"south": south, "west": west, "step": LIGHT_STEP, "total": len(rows), "lights": lights,
+           "edge": area_places.border(town), "credit": CITY_CREDIT}
+    _lights_kept[town] = (time.monotonic(), out)
+    return out

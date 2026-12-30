@@ -1,4 +1,4 @@
-"""Temple circuits: every town gets the circuits within reach, in its own second language, without duplicates."""
+"""Temple circuits: every town gets the circuits within reach (Gurugram is far from all of them), in its own second language, without duplicates."""
 
 from sqlalchemy import func, select
 
@@ -13,8 +13,9 @@ def _trips(db, slug):
 
 
 def test_every_town_gets_circuits(db):
-    for town in locations.everywhere():
-        assert _trips(db, town.slug), town.slug
+    """The temples are in Andhra Pradesh, Telangana and Karnataka: every town there has some near it, and Gurugram has none."""
+    circuits = {c["slug"] for c in temple_circuits.CIRCUITS}
+    assert {t.slug for t in locations.everywhere() if not circuits & set(_trips(db, t.slug))} == {"gurugram"}
 
 
 def test_circuits_stay_within_reach(db):

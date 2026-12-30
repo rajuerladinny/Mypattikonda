@@ -28,7 +28,7 @@ def _jsonld(page):
 
 def test_home_has_keyword_title_town_data_and_content(client, site):
     page = client.get("/").text
-    assert re.search(r"<title>Mana Ooru Pattikonda \(పత్తికొండ\).*tomato prices.*</title>", page)
+    assert re.search(r"<title>Pattikonda \(పత్తికొండ\).*tomato prices.*</title>", page)
     types = [d["@type"] for d in _jsonld(page)]
     assert "WebSite" in types and "City" in types
     root = re.search(r'<div id="root">(.*?)</div>(?:<script type="application/json" id="page-data">.*?</script>)?</body>', page, re.S).group(1)
@@ -88,6 +88,13 @@ def test_place_page_content_and_breadcrumbs(client, site):
     crumbs = next(d for d in data if d["@type"] == "BreadcrumbList")
     assert [i["name"] for i in crumbs["itemListElement"]][-1] == "Mantralayam"
     assert "Raghavendra" in re.search(r'<div id="root">(.*)</div>', page, re.S).group(1)
+
+
+def test_empty_rentals_wait_but_the_price_page_stays_in_search(client, site):
+    assert 'content="noindex, follow"' in client.get("/rentals").text
+    prices = client.get("/market-prices").text  # no price yet: still offered, with its own title, and it says so
+    assert 'content="noindex' not in prices and "No recent price report for Pattikonda" in prices
+    assert re.search(r"<title>(.*?)</title>", prices)[1].startswith("Pattikonda market prices")
 
 
 def test_tomato_price_in_title_snippet(client, site, editor):
@@ -166,7 +173,7 @@ def test_site_name_tells_this_site_apart(client, site):
     assert {"Mana Ooru Pattikonda", "మన ఊరు పత్తికొండ"} <= set(site["alternateName"])
     assert "Mana Ooru" not in site["alternateName"]
     assert 'property="og:site_name" content="Mana Ooru Pattikonda · mana-ooru.com"' in page
-    assert "<title>మన ఊరు పత్తికొండ" in client.get("/?lang=te").text
+    assert re.search("<title>పత్తికొండ[^<]*మన ఊరు</title>", client.get("/?lang=te").text)
 
 
 def test_short_price_address_goes_to_the_prices_page(client, tmp_path, monkeypatch):
@@ -324,6 +331,21 @@ def test_area_pages_for_bengaluru_neighbourhoods(client, site, db, monkeypatch):
         assert client.get("/api/near-top", headers={"X-Location": "bengaluru"}).json() == {
             "areas": [{"slug": "hoodi", "name": "Hoodi", "name_local": "ಹೂಡಿ"}]}
         assert client.get("/api/near-top").json() == {"areas": []}
+        # lists and places lead to the area pages too: only to pages that exist, and not in towns without any
+        blr = {"X-Location": "bengaluru"}
+        assert client.get("/api/near-kinds/pharmacies", headers=blr).json()["areas"] == [
+            {"slug": "hoodi", "name": "Hoodi", "name_local": "ಹೂಡಿ", "count": 12}]
+        assert client.get("/api/near-kinds/hospitals", headers=blr).json()["areas"] == []  # Hoodi has no hospitals page here
+        assert client.get("/api/near-kinds/nonsense", headers=blr).status_code == 404
+        assert client.get("/api/near-place/nowhere", headers=blr).json() == {"areas": [], "temple": False}
+        for path in ("shops", "metro", "about", "visit"):
+            assert 'href="/bengaluru/near/hoodi"' in client.get("/bengaluru/" + path).text, path
+        assert "/near/" not in re.search(r'<div id="root">(.*)</div>', client.get("/bengaluru/doctors").text, re.S).group(1)
+        assert "/near/" not in re.search(r'<div id="root">(.*)</div>', client.get("/shops").text, re.S).group(1)
+        with locations.using("bengaluru"):
+            hoodi = area_places.near_page(db, "hoodi")
+            assert [a["slug"] for a in area_places.near_point(db, hoodi["lat"] + .01, hoodi["lon"])] == ["hoodi"]
+            assert area_places.near_point(db, hoodi["lat"] + .05, hoodi["lon"]) == []  # over 3 km away
         kept = area_places._near_cache.pop("bengaluru")  # while the list is first being made, the home page doesn't wait for it
         with area_places._near_building:
             assert client.get("/api/near-top", headers={"X-Location": "bengaluru"}).json() == {"areas": []}
@@ -335,7 +357,7 @@ def test_area_pages_for_bengaluru_neighbourhoods(client, site, db, monkeypatch):
         assert "ಬೆಂಗಳೂರಿನ ಎಲ್ಲ ಪ್ರದೇಶಗಳು" in client.get("/bengaluru/near?lang=kn").text
         assert client.get("/near").status_code == 404
         assert client.get("/api/near", headers={"X-Location": "bengaluru"}).json() == {
-            "groups": [{"letter": "H", "areas": [{"slug": "hoodi", "name": "Hoodi", "name_local": "ಹೂಡಿ"}]}]}
+            "groups": [{"letter": "H", "areas": [{"slug": "hoodi", "name": "Hoodi", "name_local": "ಹೂಡಿ"}]}], "popular": ["Hoodi"]}
     finally:
         for f in (area_places.city_files, area_places._city_meta, area_places._locality_grid):
             f.cache_clear()
@@ -380,11 +402,14 @@ def test_area_pages_for_hyderabad_in_telugu(client, site, db, monkeypatch):
         assert re.search(r"<title>(.*?)</title>", page).group(1).startswith("Pharmacies and medical stores near Madhapur, Hyderabad")
         assert "Hitec Medicals 0" in page and "Telugu and English" in client.get("/hyderabad/near/madhapur").text
         description = re.search(r'<meta name="description" content="(.*?)"', page).group(1)
-        assert "nearest first: Hitec Medicals 0, " in description and len(description) <= 160  # search results cut longer ones
+        assert description.startswith("12 pharmacies and medical stores within 3 km of Madhapur. Close by: Hitec Medicals 0 (") and len(description) <= 160  # search results cut longer ones
+        other = client.get("/hyderabad/near/madhapur/restaurants").text  # the counted words are tried on hospitals and pharmacies first
+        assert "near Madhapur, nearest first: " in re.search(r'<meta name="description" content="(.*?)"', other).group(1)
         item = [d for d in _jsonld(page) if d["@type"] == "ItemList"][0]["itemListElement"][0]["item"]
         assert item["address"]["addressRegion"] == "Telangana"
         te = client.get("/hyderabad/near/madhapur/pharmacies?lang=te").text
         assert "మాదాపూర్ దగ్గరి మందుల షాపులు" in te and "ಬಳಿಯ" not in te
+        assert re.search(r'name="description" content="మాదాపూర్ నుంచి 3 కి.మీ. లోపు 12 [^"]*దగ్గర్లో: Hitec Medicals 0 \(\d+ మీ\.\)[^"]*దారి', te)
         assert "మాదాపూర్ దగ్గరి దుకాణాలు" in client.get("/hyderabad/near/madhapur?lang=te").text
         index = client.get("/hyderabad/near").text
         assert "<title>All areas of Hyderabad" in index and "/hyderabad/near/madhapur" in index
@@ -489,3 +514,114 @@ def test_hyderabad_trip_public_card_and_search_copy(client, site):
     image = client.get(card.removeprefix("https://pattikonda.example"))
     assert image.status_code == 200
     assert Image.open(io.BytesIO(image.content)).size == (1200, 630)
+
+
+def test_every_family_trip_has_its_own_page_card_and_languages(client, site):
+    from app import logos, seo
+
+    assert set(logos.TRIP_CARDS) == set(seo.TRIPS)
+    listed, planner = whole_sitemap(client), client.get("/journey").text
+    cards = set()
+    for city, trip in seo.TRIPS.items():
+        path = "/journey/" + city
+        assert path in listed and path in planner
+        for lang in ("en", "te"):
+            r = client.get(f"{path}?lang={lang}")
+            title, _, days = trip[lang]
+            assert r.status_code == 200 and html.escape(title) in r.text and len(days) == (3 if city in logos.THREE_DAYS else 4)
+            assert all(html.escape(day) in r.text for day in days)
+        assert len(trip["kn"][2]) == len(days)
+        cards.add(client.get(f"/api/brand/pattikonda/share.jpg?card={city}").content)
+        assert client.get(f"/journey?trip={city}", follow_redirects=False).headers["location"].startswith(path + "?")
+    assert len(cards) == len(seo.TRIPS)
+    assert client.get("/journey/visakhapatnam/more").status_code == 404
+
+
+def test_the_trips_page_lists_every_trip(client, site):
+    from app import locations, seo, share_card
+    from app.routers.community import COUNTED
+
+    r = client.get("/trips")
+    assert r.status_code == 200 and "Family trips" in r.text and "/trips<" in whole_sitemap(client)
+    for city, trip in seo.TRIPS.items():
+        assert f"/journey/{city}" in r.text and html.escape(trip["en"][0]) in r.text
+        assert COUNTED.match(f"/journey/{city}")
+    assert COUNTED.match("/trips") and not COUNTED.match("/journey/unknown")
+    assert any(x["@type"] == "ItemList" and len(x["itemListElement"]) == len(seo.TRIPS) for x in _jsonld(r.text))
+    assert "కుటుంబ యాత్రలు" in client.get("/trips?lang=te").text
+    assert "card=trips" in html.unescape(r.text) and client.get("/trips/more").status_code == 404
+    # The page where a family makes its own trip.
+    assert 'href="/trips/my"' in r.text
+    for path, title in (("/trips/my", "Make your own family trip plan"), ("/trips/my?lang=te", "మీ సొంత కుటుంబ యాత్ర"), ("/bengaluru/trips/my?lang=kn", "ನಿಮ್ಮ ಸ್ವಂತ ಕುಟುಂಬ ಪ್ರವಾಸ")):
+        r = client.get(path)
+        assert r.status_code == 200 and title in r.text and "card=trips" in html.unescape(r.text), path
+    assert COUNTED.match("/trips/my") and not COUNTED.match("/trips/other")
+    pictures = {client.get(f"/api/brand/pattikonda/share.jpg?card=trips&lang={lang}").content for lang in ("en", "te", "kn")}
+    assert len(pictures) == 3 and share_card.trip("hyderabad", "en") not in pictures
+    assert "trips" in locations.RESERVED
+
+
+def test_search_engines_get_the_whole_trip_not_one_line_a_day(client, site):
+    from app import seo, trip_text
+
+    assert set(trip_text.trips()) == set(seo.TRIPS)
+    for city in seo.TRIPS:
+        for lang, i in (("en", 0), ("te", 1)):
+            text = html.unescape(client.get(f"/journey/{city}?lang={lang}").text)
+            for day in trip_text.trips()[city]["days"]:
+                assert day["title"][i] in text and all(s["name"][i] in text for s in day["stops"])
+    r = html.unescape(client.get("/journey/visakhapatnam").text)
+    assert "Closed on Mondays" in r and "Adult ₹40 · child ₹20" in r and "Open 2:00 pm – 9:00 pm" in r
+    trip = next(x for x in _jsonld(client.get("/journey/hyderabad").text) if x["@type"] == "TouristTrip")
+    assert trip["itinerary"]["itemListElement"][0]["item"]["name"] == "Golconda Fort"
+    assert "Golconda Fort" in client.get("/trips/my").text and "/trips/my<" in whole_sitemap(client)
+    with_kn = client.get("/bengaluru/journey/bengaluru?lang=kn").text
+    assert "ಮುಚ್ಚಿರುತ್ತದೆ" in with_kn
+
+
+def test_the_sankranti_page_tells_search_engines_the_dates(client, site):
+    r = client.get("/sankranti").text
+    for line in ("Bhogi: Thursday, 14 January 2027", "Sankranti: Friday, 15 January 2027", "Kanuma: Saturday, 16 January 2027", "gobbemmalu", 'href="/photo-contest"'):
+        assert line in r
+    assert "గొబ్బెమ్మలు" in client.get("/sankranti?lang=te").text
+    assert "Rangoli at the door" in client.get("/bengaluru/sankranti").text
+
+
+def test_only_known_missing_links_move_to_live_cities(client, site, monkeypatch):
+    from dataclasses import replace
+
+    from app import locations, seo
+    from app.routers.pages import _OLD_CITY_LINKS
+
+    town = locations.get("bengaluru")
+    original = seo.build
+    def with_park(path, db, lang):
+        if locations.here().slug == "bengaluru" and path == "places/cubbon-park":
+            return seo.Page("Cubbon Park", "Bengaluru")
+        return original(path, db, lang)
+    monkeypatch.setattr(seo, "build", with_park)
+    url = "/places/cubbon-park?lang=kn&area=private"
+    assert len(_OLD_CITY_LINKS) == 9
+    with monkeypatch.context() as live:
+        live.setitem(locations._all(), "bengaluru", replace(town, status="published"))
+        r = client.get(url, follow_redirects=False)
+        assert r.status_code == 301 and r.headers["location"] == "/bengaluru/places/cubbon-park?lang=kn"
+        assert client.get("/bengaluru/shops/demo-kirana", follow_redirects=False).status_code == 404
+        assert client.get("/places/no-such-park", follow_redirects=False).status_code == 404
+    monkeypatch.setitem(locations._all(), "bengaluru", replace(town, status="draft"))
+    assert client.get(url, follow_redirects=False).status_code == 404
+
+
+def test_an_area_that_gave_way_leads_to_its_neighbour(client, site, monkeypatch):
+    from app import area_places
+
+    live = [{"slug": "jayanagar"}]
+    monkeypatch.setattr(area_places, "near_pages", lambda db: live)
+    r = client.get("/bengaluru/near/byrasandra/hospitals?lang=kn", follow_redirects=False)
+    assert r.status_code == 301 and r.headers["location"] == "/bengaluru/near/jayanagar/hospitals?lang=kn"
+    from app import locations
+    with locations.using(locations.get("bengaluru")):
+        live.append({"slug": "byrasandra"})
+        assert area_places.near_alias(None, "byrasandra") is None  # its own page is back
+        live[:] = []
+        assert area_places.near_alias(None, "byrasandra") is None  # nowhere to go

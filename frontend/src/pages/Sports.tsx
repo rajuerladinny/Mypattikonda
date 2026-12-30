@@ -5,6 +5,7 @@ import { ApiError, request } from "../api";
 import { ShareButton } from "../components/Share";
 import { useLang } from "../i18n";
 import { formatDate, useTitle } from "../util";
+import { LoadFailed, unlessMissing } from "../components/LoadFailed";
 import { NotFound } from "./NotFound";
 
 /* Local tournaments (cricket, kabaddi, volleyball…): fixtures, live scores and results. Editors
@@ -102,10 +103,11 @@ export function Sports() {
 export function TournamentPage() {
   const { slug = "" } = useParams();
   const { pick, locale } = useLang();
-  const q = useQuery({ queryKey: ["sports", slug], queryFn: () => request<Tournament>(`/sports/${encodeURIComponent(slug)}`), retry: false, refetchInterval: 60_000 });
+  const q = useQuery({ queryKey: ["sports", slug], queryFn: () => request<Tournament>(`/sports/${encodeURIComponent(slug)}`), retry: unlessMissing, refetchInterval: 60_000 });
   const t = q.data;
   useTitle(t ? pick(t.name, t.name_te ?? t.name) : pick("Local tournaments", "స్థానిక టోర్నమెంట్లు"));
   if (q.error instanceof ApiError && q.error.status === 404) return <NotFound />;
+  if (q.isError && !q.data) return <LoadFailed again={() => void q.refetch()} />;
   if (!t) return <div className="wrap skeleton" style={{ height: 320, marginTop: 32 }} />;
   const s = SPORTS[t.sport] ?? SPORTS.other;
   const ms = order(t.matches);

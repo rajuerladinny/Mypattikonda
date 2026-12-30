@@ -12,10 +12,11 @@ from __future__ import annotations
 
 import logging
 from collections import defaultdict
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 import httpx
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from .config import get_settings
@@ -26,6 +27,7 @@ log = logging.getLogger("pattikonda.weather")
 URL = "https://api.met.no/weatherapi/locationforecast/2.0/complete"
 CACHE_KEY = "weather_cache"
 FRESH_FOR = timedelta(minutes=30)
+LATE_HOUR = 15  # from three in the afternoon the hottest hours are behind us
 RAIN_ALERT_MM = 10.0
 RAIN_ALERT_PROB = 70.0
 ATTRIBUTION = "Weather data from MET Norway (api.met.no), CC BY 4.0"
@@ -93,19 +95,32 @@ def summarise(raw: dict, tz: str = "Asia/Kolkata") -> dict:
             d["symbols"].append(six.get("summary", {}).get("symbol_code"))
         elif one and not d["symbols"]:
             d["symbols"].append(one.get("summary", {}).get("symbol_code"))
+    started = datetime.fromisoformat(series[0]["time"].replace("Z", "+00:00")).astimezone(zone)
     out_days = []
-    for date in sorted(days)[:7]:
-        d = days[date]
+    for day in sorted(days)[:7]:
+        d = days[day]
         if not d["temps"]:
             continue
         out_days.append({
-            "date": date, "min_c": round(min(d["temps"])), "max_c": round(max(d["temps"])),
+            "date": day, "min_c": round(min(d["temps"])), "max_c": round(max(d["temps"])),
             "rain_mm": round(d["rain_mm"], 1),
             "rain_prob": round(d["rain_prob"]) if d["rain_prob"] is not None else None,
             "symbol": next((x for x in d["symbols"] if x), None),
         })
+    if out_days and out_days[0]["date"] == started.date().isoformat() and started.hour >= LATE_HOUR:
+        out_days[0]["rest"] = True  # only the hours that are left: today's high is no longer in the forecast
     alert = next((d for d in out_days if d["rain_mm"] >= RAIN_ALERT_MM or (d["rain_prob"] or 0) >= RAIN_ALERT_PROB), None)
     return {"current": current, "days": out_days, "rain_alert": alert["date"] if alert else None}
+
+
+def _whole_day(new: dict, old: dict | None) -> dict:
+    """A forecast only holds the hours still to come. The day's low and high keep what an earlier one said about today."""
+    today = new["days"][0] if new["days"] else None
+    before = next((d for d in (old or {}).get("days", []) if today and d["date"] == today["date"]), None)
+    if before and not before.get("rest"):
+        today.update(min_c=min(today["min_c"], before["min_c"]), max_c=max(today["max_c"], before["max_c"]))
+        today.pop("rest", None)
+    return new
 
 
 def point_key(lat: float, lng: float) -> str:
@@ -134,18 +149,52 @@ def _cached(db: Session, key: str, now: datetime | None, fetch) -> dict | None:
         if now - fetched < FRESH_FOR:
             return {**cached, "stale": False}
     try:
-        summary = summarise(fetch(), get_settings().timezone)
+        summary = _whole_day(summarise(fetch(), get_settings().timezone), cached)
     except Exception as exc:  # noqa: BLE001 - network, HTTP or format errors
         log.warning("weather fetch failed: %s", exc)
         return {**cached, "stale": True} if cached else None
     value = {**summary, "fetched_at": now.isoformat(), "attribution": ATTRIBUTION}
     if row is None:
-        row = SiteSetting(key=key, value=value)
-        db.add(row)
+        # Two visitors can both be the first to ask: the second one's answer replaces the first's instead of failing.
+        db.execute(insert(SiteSetting).values(key=key, value=value).on_conflict_do_update(index_elements=["key"], set_={"value": value}))
     else:
         row.value = value
     db.commit()
     return {**value, "stale": False}
+
+
+# ---------- the days ahead in one plain sentence ----------
+
+RAIN_LIKELY_MM = 1.0  # less than this in a whole day hardly wets the road
+DAY_SHORT = (("Mon", "సోమ", "ಸೋಮ"), ("Tue", "మంగళ", "ಮಂಗಳ"), ("Wed", "బుధ", "ಬುಧ"), ("Thu", "గురు", "ಗುರು"),
+             ("Fri", "శుక్ర", "ಶುಕ್ರ"), ("Sat", "శని", "ಶನಿ"), ("Sun", "ఆది", "ಭಾನು"))
+
+
+def week_line(forecast: dict | None, today: str) -> dict[str, str] | None:
+    """"No rain expected in Pattikonda for the next 6 days. Days 29–31°C, nights 19–21°C." in the three languages.
+    From tomorrow on: in the evening today's figures only cover the hours that are left."""
+    rows = [d for d in (forecast or {}).get("days", []) if d["date"] > today]
+    if len(rows) < 3:
+        return None
+
+    def span(key: str) -> str:
+        low, high = min(d[key] for d in rows), max(d[key] for d in rows)
+        return str(low) if low == high else f"{low}–{high}"
+
+    h, n = locations.here(), len(rows)
+    wet = [date.fromisoformat(d["date"]) for d in rows if d["rain_mm"] >= RAIN_LIKELY_MM]
+    names = [", ".join(f"{DAY_SHORT[d.weekday()][i]} {d.day}" for d in wet) for i in range(3)]
+    if wet:
+        rain = (f"Some rain likely in {h.name_en} on {names[0]}.", f"{h.name_te}లో వర్షం పడే అవకాశం: {names[1]}.", f"{h.name_te}: ಮಳೆ ಸಾಧ್ಯತೆ {names[2]}.")
+    elif any(d["rain_mm"] > 0 for d in rows):
+        rain = (f"Little or no rain in {h.name_en} for the next {n} days.", f"{h.name_te}లో వచ్చే {n} రోజులు వర్షం దాదాపు లేదు.",
+                f"{h.name_te}: ಮುಂದಿನ {n} ದಿನ ಮಳೆ ಬಹುತೇಕ ಇಲ್ಲ.")
+    else:
+        rain = (f"No rain expected in {h.name_en} for the next {n} days.", f"{h.name_te}లో వచ్చే {n} రోజులు వర్షం సూచన లేదు.",
+                f"{h.name_te}: ಮುಂದಿನ {n} ದಿನ ಮಳೆ ಸೂಚನೆ ಇಲ್ಲ.")
+    hot, cool = span("max_c"), span("min_c")
+    return {"en": f"{rain[0]} Days {hot}°C, nights {cool}°C.", "te": f"{rain[1]} పగలు {hot}°C, రాత్రి {cool}°C.",
+            "kn": f"{rain[2]} ಹಗಲು {hot}°C, ರಾತ್ರಿ {cool}°C."}
 
 
 # ---------- warnings worked out from the forecast (no editor needed) ----------

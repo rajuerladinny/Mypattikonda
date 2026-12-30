@@ -88,8 +88,13 @@ def _weather(db: Session, te: bool) -> str:
     if not days:
         return ("వాతావరణ సమాచారం ఇప్పుడు అందుబాటులో లేదు." if te else "The forecast isn't available right now.") + f" {_site()}/weather"
     out = []
+    now = (data.get("current") or {}).get("temp_c")
     for d in days[:2]:
         rain = d.get("rain_mm") or 0
+        if d.get("rest"):  # today's high is no longer in the forecast
+            if now is not None:
+                out.append(f"• ఇప్పుడు: {round(now)}°C, రాత్రి వరకు వర్షం {rain} మి.మీ" if te else f"• Now: {round(now)}°C, rain until midnight {rain} mm")
+            continue
         hi, lo = d.get("max_c"), d.get("min_c")
         if te:
             out.append(f"• {d.get('date')}: {lo}°–{hi}°C, వర్షం {rain} మి.మీ")

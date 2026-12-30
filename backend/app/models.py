@@ -59,7 +59,7 @@ class TimestampMixin:
 
 LOCATION_STATUSES = ("draft", "published")
 LOCATION_KINDS = ("town", "city")
-SECOND_LANGUAGES = ("te", "kn")  # Telugu, Kannada
+SECOND_LANGUAGES = ("te", "kn", "hi")  # Telugu, Kannada; Hindi for names only (its pages are in English)
 
 
 class Location(TimestampMixin, Base):
@@ -451,6 +451,15 @@ class HistoryEntry(LocationScoped, TimestampMixin, Base):
     photo: Mapped[Photo | None] = relationship()
 
 
+class MarketImport(Base):
+    __tablename__ = "market_imports"
+
+    area: Mapped[str] = mapped_column(String(100), primary_key=True)
+    requested: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    succeeded: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    report: Mapped[dict] = mapped_column(JSONB)
+
+
 class MarketPrice(TimestampMixin, Base):
     """Daily wholesale price range at a market, entered by an editor. Rupees per kg, stored in paise."""
 
@@ -468,6 +477,7 @@ class MarketPrice(TimestampMixin, Base):
     min_paise: Mapped[int] = mapped_column(Integer)
     max_paise: Mapped[int] = mapped_column(Integer)
     modal_paise: Mapped[int | None] = mapped_column(Integer)
+    observations: Mapped[list[dict] | None] = mapped_column(JSONB)
     note: Mapped[str | None] = mapped_column(Text)
     source: Mapped[str | None] = mapped_column(Text)
     entered_by_id: Mapped[int | None] = mapped_column(ForeignKey("admin_users.id"))
@@ -882,7 +892,7 @@ class Doctor(LocationScoped, TimestampMixin, Base):
     place: Mapped[Place | None] = relationship()
 
 
-PUSH_TOPICS = ("week", "event_eve", "notices", "prices", "events", "exams", "morning", "missing", "tirumala", "deadlines", "weather", "tithi", "games")
+PUSH_TOPICS = ("week", "event_eve", "rentals", "notices", "prices", "events", "exams", "morning", "missing", "tirumala", "deadlines", "weather", "tithi", "games")
 
 
 class PushSubscription(LocationScoped, Base):
@@ -914,6 +924,7 @@ class PriceAlert(Base):
     commodity: Mapped[str] = mapped_column(String(40))
     market: Mapped[str] = mapped_column(String(80), default="Pattikonda")
     direction: Mapped[str] = mapped_column(String(10))
+    once_available: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
     threshold_paise: Mapped[int] = mapped_column(Integer)  # per kg (for quintal crops: rupees per quintal)
     last_sent_on: Mapped[date | None] = mapped_column(Date)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
@@ -1705,6 +1716,9 @@ class Train(LocationScoped, TimestampMixin, Base):
     departs: Mapped[time | None] = mapped_column(Time)
     days: Mapped[list[int]] = mapped_column(ARRAY(Integer), default=list)
     platform: Mapped[str | None] = mapped_column(String(10))
+    # Main places after this station: [{"place": "Hyderabad", "at": "23:55", "day": 0}], day 1 is the next day
+    calls: Mapped[list[dict]] = mapped_column(JSONB, default=list, server_default="[]")
+    station: Mapped[str | None] = mapped_column(String(8))  # its code, in a town with more than one
     note: Mapped[str | None] = mapped_column(String(200))
     source: Mapped[str] = mapped_column(String(300))
     verified_at: Mapped[date | None] = mapped_column(Date)
@@ -1866,6 +1880,7 @@ class ContestEntry(LocationScoped, Base):
     height: Mapped[int] = mapped_column(Integer)
     status: Mapped[str] = mapped_column(String(20), default="pending")
     sender_hash: Mapped[str] = mapped_column(String(64))  # keyed hash of the phone's random id, to allow 2 a week
+    send_id: Mapped[str | None] = mapped_column(String(36))  # the same each time a phone tries again, so a photo is kept once
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 

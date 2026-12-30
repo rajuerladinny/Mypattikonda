@@ -21,6 +21,11 @@ def _shorter(title: str) -> list[str]:
     if m := re.fullmatch(r"(.* (?:దగ్గరి|ಬಳಿಯ|ಸಮೀಪದ) )(.*)( · .*)", title):  # "హూడి దగ్గరి ఆసుపత్రులు, క్లినిక్‌లు · town": the town stays
         items = _items(m[2])
         return out + [m[1] + ", ".join(items[:n]) + m[3] for n in range(len(items) - 1, 0, -1)]
+    if title.endswith(" km by road"):  # "Mantralayam to Alampur Jogulamba distance: about 87 km by road"
+        out.append(title.removesuffix(" by road"))
+    if re.search(r"\d (?:కి\.మీ|ಕಿ\.ಮೀ)\.$", title):  # the same in Telugu and Kannada: "from" goes first, then "about" (the page says it)
+        out.append(title.replace(" నుండి ", " – "))
+        out.append(re.sub(r": (?:సుమారు|ಸುಮಾರು) ", ": ", out[-1]))
     name = title.split(" · ")[0]  # "Srisailam · శ్రీశైలం": the page in the other language has the other name
     if name != title:
         out.append(name)

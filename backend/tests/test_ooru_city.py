@@ -25,7 +25,7 @@ def test_bengaluru_is_a_kannada_city_draft(client):
     assert (b["kind"], b["second_lang"], b["name_te"], b["state"], b["status"]) == ("city", "kn", "ಬೆಂಗಳೂರು", "Karnataka", "draft")
     # Town centres are public so the phone can suggest the nearest town.
     p = client.get("/api/locations").json()[0]
-    assert p["latitude"] == 15.40 and p["second_lang"] == "te"
+    assert p["latitude"] == 15.39542 and p["second_lang"] == "te"
 
 
 def test_state_schemes_and_guides_stay_in_their_state(client, editor, db):
@@ -52,7 +52,9 @@ def test_state_schemes_and_guides_stay_in_their_state(client, editor, db):
 
 def test_facts_in_kannada(client):
     facts = client.get("/api/directory", headers=BLR).json()["facts"]
-    assert [(f["label_te"], f["value_te"]) for f in facts] == [("ಜಿಲ್ಲೆ", "ಬೆಂಗಳೂರು ನಗರ"), ("ರಾಜ್ಯ", "ಕರ್ನಾಟಕ")]
+    assert [(f["label_te"], f["value_te"]) for f in facts][:2] == [("ಜಿಲ್ಲೆ", "ಬೆಂಗಳೂರು ನಗರ"), ("ರಾಜ್ಯ", "ಕರ್ನಾಟಕ")]
+    assert [f["key"] for f in facts[2:]] == ["std", "population", "station"]
+    assert all(any("\u0c80" <= c <= "\u0cff" for c in f["label_te"]) for f in facts)  # every label is Kannada
 
 
 def test_city_pages_for_search_engines_in_english_and_kannada(client, db, tmp_path, monkeypatch):
@@ -86,7 +88,9 @@ def test_city_pages_for_search_engines_in_english_and_kannada(client, db, tmp_pa
 
 
 def test_prices_are_imported_for_every_towns_district():
-    assert mandi.districts() == ["Anantapur", "Bangalore", "Hyderabad", "Kurnool", "NTR", "Visakhapatnam"]
+    towns = ["Anantapur", "Bangalore", "Hyderabad", "Kurnool", "NTR", "Visakhapatnam"]
+    asked = mandi.districts()
+    assert asked[:6] == towns and asked[6:] == mandi.MARKET_DATA["districts"]  # then those of the markets around them
     assert mandi.market_name("Gooty") == "Gooty" and mandi.market_name("Anantapur") == "Anantapur"
     assert mandi.market_name("Bangalore") == "Bangalore"
     assert mandi.market_name("Bowenpally") == "Bowenpally"
@@ -107,7 +111,7 @@ def test_admins_can_add_a_city(client, editor):
         "slug": "mysuru", "name_en": "Mysuru", "name_te": "ಮೈಸೂರು", "district": "Mysuru", "state": "Karnataka",
         "latitude": 12.30, "longitude": 76.64, "mandi_market": "Mysore", "mandi_district": "Mysore", "kind": "city", "second_lang": "kn"})
     assert r.status_code == 201 and (r.json()["kind"], r.json()["second_lang"]) == ("city", "kn")
-    bad = client.post("/api/admin/locations", headers=editor, json={**r.json(), "slug": "x2", "second_lang": "hi"})
+    bad = client.post("/api/admin/locations", headers=editor, json={**r.json(), "slug": "x2", "second_lang": "ta"})
     assert bad.status_code == 422
 
 
@@ -269,3 +273,35 @@ def test_show_only_one_area_hides_the_others_and_brings_them_back(client, editor
     assert "whitefield" in back
     assert public() == before - {"jayanagar"}
     assert client.get("/api/admin/towns/hidden-areas", headers={**editor, **BLR}).json()["slugs"] == []
+
+
+def test_every_town_with_a_list_sends_the_app_its_centre_and_well_known_areas(client):
+    from app import area_places
+
+    for city in area_places._city_meta():
+        h = {"X-Location": city["town"]}
+        here = client.get("/api/location", headers=h).json()
+        assert here["centre"] == {"lat": city["anchor"]["lat"], "lon": city["anchor"]["lon"]}
+        r = client.get("/api/localities", headers=h).json()
+        names = {x["name"].lower() for x in r["localities"]}
+        chosen = area_places.NEAR_PREFER.get(city["town"]) or area_places._POPULAR_MORE.get(city["town"]) or ()
+        assert r["popular"][:len(chosen)] == list(chosen)
+        assert sum(n.lower() in names for n in r["popular"]) >= min(4, len(chosen)), city["town"]
+
+
+def test_a_new_town_needs_nothing_in_the_app(client, db, monkeypatch):
+    """Its row and its list of places are enough: centre, areas and well-known areas follow from them."""
+    from app import area_places
+
+    db.add(Location(slug="newtown", name_en="Newtown", name_te="న్యూటౌన్", district="Kurnool", state="Andhra Pradesh",
+                    latitude=15.5, longitude=77.9, mandi_market="Newtown", status="published", sort_order=99))
+    db.commit()
+    locations.refresh(db)
+    area = {"name": "Fort Road", "name_local": "ఫోర్ట్ రోడ్", "lat": 15.51, "lon": 77.91}
+    city = {"town": "newtown", "area": "newtown", "lang": "te", "anchor": {"name": "Newtown", "lat": 15.5012, "lon": 77.9034}, "localities": [area]}
+    monkeypatch.setattr(area_places, "_city_meta", lambda: (city,))
+    monkeypatch.setattr(area_places, "near_pages", lambda _db: [area | {"slug": "fort-road", "map_name": "Fort Road"}])
+    h = {"X-Location": "newtown"}
+    here = client.get("/api/location", headers=h).json()
+    assert here["city_list"] and here["centre"] == {"lat": 15.5012, "lon": 77.9034} and here["metro"] is False
+    assert client.get("/api/localities", headers=h).json()["popular"] == ["Fort Road"]

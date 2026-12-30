@@ -1,5 +1,5 @@
 import { expect, test, type Locator } from "@playwright/test";
-import { EDITOR, kodigehalliList, watchErrors } from "./helpers";
+import { EDITOR, askForEverything, kodigehalliList, watchErrors } from "./helpers";
 import { CATEGORY_PHOTOS } from "../src/components/categoryPhotos";
 
 // "My apartment" opens a sheet: pick an apartment by name, or "📍 Use my location". On the Kodigehalli map page the
@@ -41,6 +41,9 @@ test("Bengaluru area, local guide and official sources", async ({ page }) => {
 test("Android shortcuts use the selected city without rewriting ordinary shared links", async ({page}) => {
   await page.goto("/bengaluru/");
   await expect(page.locator("#blr-question")).toBeVisible();
+  await page.evaluate(() => localStorage.setItem("mana-town-chosen", "bengaluru")); // as "Change town" does
+  await askForEverything(page); // the test database keeps Bengaluru as a draft, and drafts are never opened this way
+  await page.route(/\/api\/locations(\?|$)/, r => r.fulfill({json: [{slug: "bengaluru", name_en: "Bengaluru", name_te: "ಬೆಂಗಳೂರು"}]}));
   await page.goto("/buses?source=android-shortcut");
   await expect(page).toHaveURL(/\/bengaluru\/buses$/);
   await expect(page.getByRole("link", {name: /Namma BMTC/})).toBeVisible();
@@ -665,8 +668,9 @@ test("Kodigehalli everyday shops include near-apartment groceries, bakeries and 
   await page.goto("/bengaluru/shops?category=bakeries&lang=en");
   await page.locator("#area-pick").selectOption("kodigehalli-kr-puram");
   await expect(panel.getByText("Cake Lane")).toBeVisible();
-  await page.locator("#area-pick").selectOption("whitefield");
-  await expect(panel).toHaveCount(0);
+  await page.locator("#area-pick").selectOption("whitefield"); // the city's own list there, not Kodigehalli's
+  await expect(page.locator(".near-retail:not([data-source=city])")).toHaveCount(0);
+  await expect(page.locator(".near-retail[data-source=city] [data-place]").first()).toBeVisible();
 });
 
 test("Kodigehalli service coverage stays separate from verified listings",async({page})=>{
@@ -961,7 +965,7 @@ test("Kodigehalli multilingual Rust search and offline guide",async({page,contex
   await context.setOffline(true);
   try{
     await copy.setContent(html);
-    await expect(copy.locator("article")).toHaveCount(2552);
+    await expect(copy.locator("article")).toHaveCount(2550);
     await expect(copy.getByText("Q-Mart",{exact:true})).toBeVisible();
     await expect(copy.getByText("Life Plus Pharma",{exact:true})).toBeVisible();
   }finally{await context.setOffline(false);await copy.close()}
@@ -974,7 +978,7 @@ test("Kodigehalli coverage compares seven landmarks without changing home",async
   await expect(panel.locator("option")).toHaveCount(7);
   await expect(panel.locator("details")).toHaveCount(24);
   await panel.getByRole("button",{name:"3 km"}).click();
-  await expect(panel.getByRole("status")).toContainText("945 / 2552");
+  await expect(panel.getByRole("status")).toContainText("944 / 2550");
   await panel.getByRole("button",{name:"500 m"}).click();
   const initial=await panel.getByRole("status").innerText();
   await panel.locator("select").selectOption({label:"Green Avenue Layout"});
@@ -1335,14 +1339,16 @@ test("choose your area: any Bengaluru neighbourhood by name fills the lists from
 
 test("area pages: Pharmacies near Indiranagar measures from Indiranagar and links to nearby areas", async ({ page }) => {
   await mockCity(page);
+  await askForEverything(page); // the page carries the real area; this test gives its own
   await page.route("**/api/near/indiranagar", r => r.fulfill({ json: { slug: "indiranagar", name: "Indiranagar", name_local: "ಇಂದಿರಾನಗರ",
     lat: 12.9784, lon: 77.6408, radius: 3000, total: 900, counts: { pharmacies: 17, restaurants: 228 },
     neighbours: [{ slug: "domlur", name: "Domlur", name_local: "ದೊಮ್ಮಲೂರು" }] } }));
+  await page.route("**/api/near/indiranagar/*", r => r.fulfill({ status: 500, json: {} })); // without it, the plain list
   await page.route("**/api/near/nowhere", r => r.fulfill({ status: 404, json: { detail: "No page for this area." } }));
   await page.goto("/bengaluru/near/indiranagar/pharmacies?lang=en");
   await expect(page.getByTestId("near-title")).toHaveText("Pharmacies near Indiranagar");
-  await expect(page.getByTestId("near-start")).toContainText("Indiranagar"); // distances now start from the area
   const list = page.locator(".near-retail").first();
+  await expect(list).toContainText("Around Indiranagar"); // distances now start from the area
   await expect(list).toHaveAttribute("data-source", "city");
   await expect(list.locator("article").first()).toContainText("Test Pharmacy 100 Feet Road");
   await expect(page.getByTestId("near-areas").getByRole("link", { name: "Domlur" })).toHaveAttribute("href", "/bengaluru/near/domlur/pharmacies");
@@ -1360,10 +1366,10 @@ test("all areas: A to Z with search and popular areas, linked from area pages", 
   await page.route("**/api/near", r => r.fulfill({ json: { groups: [
     { letter: "H", areas: [{ slug: "hoodi", name: "Hoodi", name_local: "ಹೂಡಿ" }, { slug: "hsr-layout", name: "HSR Layout", name_local: "ಎಚ್‌ಎಸ್‌ಆರ್ ಬಡಾವಣೆ" }] },
     { letter: "I", areas: [{ slug: "indiranagar", name: "Indiranagar", name_local: "ಇಂದಿರಾನಗರ" }] },
-    { letter: "K", areas: [{ slug: "kodigehalli", name: "Kodigehalli", name_local: "ಕೊಡಿಗೇಹಳ್ಳಿ" }] }] } }));
+    { letter: "K", areas: [{ slug: "kodigehalli", name: "Kodigehalli", name_local: "ಕೊಡಿಗೇಹಳ್ಳಿ" }] }], popular: ["Whitefield", "Hoodi", "Indiranagar", "HSR Layout"] } }));
   await page.goto("/bengaluru/near?lang=en");
   await expect(page.getByTestId("near-all-title")).toHaveText("All areas of Bengaluru");
-  await expect(page.locator(".near-popular a")).toHaveText(["Hoodi", "Indiranagar", "HSR Layout"]); // in POPULAR_AREAS order
+  await expect(page.locator(".near-popular a")).toHaveText(["Hoodi", "Indiranagar", "HSR Layout"]); // in the server's order
   await expect(page.locator(".near-letters a")).toHaveText(["H", "I", "K"]);
   const list = page.getByTestId("near-all-list");
   await expect(list.getByRole("link")).toHaveCount(4);
@@ -1739,6 +1745,8 @@ test("a resident or owner adds a missing shop from the list; it waits as a shop 
 
 test("location first: inside Kodigehalli the lists measure from the phone; picking an apartment hides the question", async ({ page, context }) => {
   await context.grantPermissions(["geolocation"]);
+  // A phone that hasn't been asked yet: with a "yes" already given, the lists start from it without the card (my-location.spec.ts).
+  await page.addInitScript(() => { navigator.permissions.query = () => Promise.resolve({ state: "prompt" } as PermissionStatus); });
   await context.setGeolocation({ latitude: 13.0062, longitude: 77.7321, accuracy: 20 }); // about 200 m from Sowmya Sankalp
   await page.goto("/bengaluru/neighbourhood?lang=en");
   const card = page.getByTestId("locate-first");
@@ -2099,8 +2107,7 @@ test("the home page names the area the phone is in, and follows it", async ({ pa
   await context.setGeolocation({ latitude: 12.9785, longitude: 77.6965, accuracy: 20 }); // Ferns City
   await page.goto("/bengaluru/?lang=en");
   const near = page.getByTestId("near-you");
-  await near.getByRole("button", { name: "Find places near you" }).click();
-  await expect(near).toContainText("Near Doddanekundi");
+  await expect(near).toContainText("Near Doddanekundi"); // location is already allowed: no tap needed
   await context.setGeolocation({ latitude: 12.979, longitude: 77.641, accuracy: 20 });
   await page.reload();
   await expect(near).toContainText("Near Indiranagar");

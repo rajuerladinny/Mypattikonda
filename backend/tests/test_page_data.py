@@ -78,7 +78,7 @@ def test_one_failing_answer_does_not_stop_the_page(client, monkeypatch):
     def broken(db):
         raise RuntimeError("no")
     monkeypatch.setattr(page_data, "EVERY_PAGE", [(["sections"], "/sections", broken, None), page_data.EVERY_PAGE[1]])
-    names = [n for n, _ in read(client, "/adoni/buses")["data"]]
+    names = [n for n, _ in read(client, "/adoni/education")["data"]]
     assert names == [["ooru-list"]]
 
 
@@ -88,6 +88,12 @@ def test_first_photo():
     assert page_data.first_photo([[["slides"], [slide]], [["history"], {"stories": [{"photo": {"id": 2}}]}]]) is None
     assert page_data.first_photo([[["slides"], [slide]]]) is None  # not known: nothing is asked for twice
     assert page_data.first_photo([[["slides"], []], [["history"], {"stories": []}]]) is None
+    # Only a draft place has a photo: the town's own picture, as on its About page.
+    facts = [["town-facts"], {"cover": {"photo": {"id": 3}}}]
+    assert page_data.first_photo([[["slides"], []], [["history"], {"stories": []}], facts]) == {"id": 3}
+    assert page_data.first_photo([[["slides"], [slide]], [["history"], {"stories": []}], facts]) == {"id": 1}
+    assert page_data.first_photo([[["history"], {"stories": []}], facts]) is None
+    assert page_data.first_photo([[["slides"], []], [["history"], {"stories": []}], [["town-facts"], {"cover": None}]]) is None
 
 
 def test_photo_size_is_the_one_the_app_asks_for():

@@ -272,7 +272,7 @@ def test_temples_and_buses_pages_list_the_towns_places_by_kind(client, db):
         assert temples.title.startswith("Temples, churches and mosques in Kurnool")
         assert "<h2>Churches in Kurnool</h2>" in temples.body and "Sample Church" in temples.body
         assert "Darshan and prayer times are not added yet" in temples.description
-        assert buses.title.startswith("Bus stands and railway stations in Kurnool") and "Bus times are not added yet" in buses.description
+        assert buses.title.startswith("Kurnool bus stand and railway station") and "Bus times are not added yet" in buses.description
         assert "Sample Junction" in buses.body and '"TrainStation"' in str(buses.jsonld).replace("'", '"')
         assert "కర్నూలు: రైల్వే స్టేషన్లు" in seo.build("/buses", db, "te").body
     after = client.get("/api/sections", headers=knl).json()

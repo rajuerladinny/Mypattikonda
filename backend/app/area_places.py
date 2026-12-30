@@ -11,6 +11,7 @@ ShopPosition (an editor, or two residents, standing there) beats the file. See d
 from __future__ import annotations
 
 import json
+import re
 from collections import OrderedDict
 from functools import lru_cache
 from pathlib import Path
@@ -19,7 +20,7 @@ from threading import Lock
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from . import locations
+from . import area_answers, distances, locations
 from .models import AreaPlace, ShopPosition
 
 DATA = Path(__file__).resolve().parents[2] / "data" / "places"
@@ -42,7 +43,7 @@ def files() -> dict[str, dict]:
 
 
 def _row(p: dict) -> dict:
-    return {"list": p["list"], "name": p["name"], "category": p["category"], "type": p["type"],
+    return {"list": p["list"], "name": tidy_name(p["name"]), "category": p["category"], "type": p["type"],
             "locality": p.get("area", ""), "band": int(p["band"]), "lat": p.get("lat"), "lon": p.get("lon"),
             "pos_source": p.get("pos"), "pos_accuracy": p.get("acc"), "check": bool(p.get("check"))}
 
@@ -267,6 +268,28 @@ CATEGORY_TE: dict[str, str] = {
 }
 
 
+PLAIN_ONE = {"bus": "bus", "churches": "church", "pharmacies": "pharmacy"}
+
+
+def counted(n: int, label: str) -> str:
+    """"7 banks and ATMs", "1 bank or ATM": an English heading in the middle of a sentence."""
+    words = [w if w.isupper() or w[:2].isupper() or w == "Metro" else w.lower() for w in label.split(" ")]
+    if n == 1:
+        words = ["or" if w == "and" else PLAIN_ONE.get(w) or (w[:-1] if w.endswith("s") and not w.endswith("ss") else w) for w in words]
+    return f"{n:,} {' '.join(words)}"
+
+
+def short_label(label: str) -> str:
+    """"Hospitals" for "Hospitals and clinics", but all of "Bike and car mechanics"."""
+    first = label.split(" and ")[0].split(",")[0]
+    return first if first.endswith("s") else label
+
+
+def tidy_name(name: str) -> str:
+    """The maps have names such as "Bus Station  , Tenali": one space after a comma, none before it."""
+    return re.sub(r"\s*,\s*", ", ", re.sub(r"\s+", " ", name)).strip(" ,") if re.search(r"\s,|\s\s", name) else name
+
+
 def category_label(category: str, lang: str = "en") -> str:
     """A category's heading in English, Kannada or Telugu."""
     en, kn = CATEGORY_LABELS.get(category, (category.replace("-", " ").capitalize(), category.replace("-", " ")))
@@ -311,7 +334,70 @@ def fix_areas(data: dict) -> dict:
     for p in data.get("places", []):
         if p.get("area") in AREA_FIXES:
             p["area"] = AREA_FIXES[p["area"]]
+    _saved_names(data)
+    _known_names(data)
     return data
+
+
+def known_areas(town: str | None) -> dict:
+    """data/places/city/known-areas.json for one town: well-known areas that get a page of their own whatever the rules
+    below say, and the usual spelling of areas the map data spells its own way."""
+    path = CITY / "known-areas.json"
+    return json.loads(path.read_text(encoding="utf-8")).get(town, {}) if town and path.exists() else {}
+
+
+@lru_cache
+def border(town: str) -> list[list[float]] | None:
+    """The edge of a town's list, [lat, lon] around it, where a district border cuts it (data/places/city/borders.json)."""
+    path = CITY / "borders.json"
+    ring = json.loads(path.read_text(encoding="utf-8")).get(town, {}).get("ring") if path.exists() else None
+    out: list[list[float]] = []
+    for lat, lon in ring or []:  # a corner every 300 m or so is enough to draw it
+        if not out or _metres(lat, lon, *out[-1]) > 300:
+            out.append([round(lat, 4), round(lon, 4)])
+    return out or None
+
+
+def saved_pages(town: str | None) -> dict:
+    """data/places/city/near-pages.json for one town: every area page that has been live (search engines have it), so
+    new map data can never take it away. {"pages": {slug: [area's map name, local name, lat, lon, "category category"]},
+    "also": {other spelling's slug: slug}}. scripts/near_pages.py adds to it from the live site; nothing is taken out."""
+    path = CITY / "near-pages.json"
+    return json.loads(path.read_text(encoding="utf-8")).get(town, {}) if town and path.exists() else {}
+
+
+def _saved_names(data: dict) -> None:
+    """An area with a saved page stays in the city's list, with its local name, when the map data drops either."""
+    by_name = {loc["name"]: loc for loc in data["localities"]}
+    for name, local, lat, lon, _cats in saved_pages(data.get("town")).get("pages", {}).values():
+        loc = by_name.get(name)
+        if loc is None:
+            loc = by_name[name] = {"name": name, "lat": lat, "lon": lon, "name_local": None}
+            data["localities"].append(loc)
+        loc["name_local"] = loc["name_local"] or local
+
+
+def _known_names(data: dict) -> None:
+    """Write known_areas into a city's localities: ``name`` stays the map data's (places and saved choices use it),
+    ``page_name`` is the one an area page shows, ``page_slug`` the address of a page that is added for it."""
+    known = known_areas(data.get("town"))
+    if not known:
+        return
+    by_name = {loc["name"]: loc for loc in data["localities"]}
+    for a in known.get("areas", []):
+        loc = by_name.get(a["map"])
+        if loc is None:
+            if "lat" not in a:  # the area left the map data
+                continue
+            loc = {"name": a["map"], "lat": a["lat"], "lon": a["lon"], "name_local": None}
+            data["localities"].append(loc)
+        loc |= {"page_name": a["name"], "page_slug": slugify(a["name"]),
+                "name_local": a["local"] if a.get("replace") else loc["name_local"] or a.get("local")}
+    for name, usual in known.get("spelling", {}).items():
+        if name in by_name:
+            by_name[name]["page_name"] = usual
+
+
 NEARBY_MAX_M = 5000
 TOWN_MAX_M = 10000  # a town small enough to list from its centre to its edge
 TOWN_MAX_PLACES = 5000
@@ -385,7 +471,20 @@ def load_names(db: Session) -> None:
         if hit:
             local = {loc["name"]: loc.get("name_local") for loc in (city_of(town) or {}).get("localities", [])}
             for page in hit[1]:
-                page["name_local"] = local.get(page["name"]) or page["name_local"]
+                page["name_local"] = local.get(page["map_name"]) or page["name_local"]
+
+
+def _touched(db: Session, refs: set[str]) -> set[str]:
+    """Of the entries we left out ourselves (twice in the list, a name that says nothing, a closed bank), those that an owner,
+    an editor or a resident has added something to in the current town: they stay on the site."""
+    from .models import OwnerInvite, PinLink, PlaceClaim, ShopPositionTip, TimingReport
+
+    if not refs:
+        return set()
+    found: set[str] = set()
+    for col in (ShopPosition.ref_id, ShopPositionTip.ref_id, PlaceClaim.ref_id, OwnerInvite.ref_id, PinLink.ref_id, TimingReport.place):
+        found |= set(db.scalars(select(col).where(col.in_(refs))))
+    return found
 
 
 def sync_city(db: Session) -> list[str]:
@@ -413,7 +512,8 @@ def sync_city(db: Session) -> list[str]:
                     new.append({"ref_id": p["id"], "area": area, "location_id": town.id, "active": True, **want})
                 elif not row.active or any(getattr(row, c) != want[c] for c in cols):
                     changed.append({"id": row.id, "active": True, "name_key": None, **want})  # fill_keys spells it again
-            retired = [r.id for ref, r in have.items() if ref not in seen and r.active and not ref.startswith(ADDED)]
+            keep = _touched(db, {*data.get("same", ()), *data.get("hidden", ())} - seen)
+            retired = [r.id for ref, r in have.items() if ref not in seen and r.active and not ref.startswith(ADDED) and ref not in keep]
             for i in range(0, len(new), 5000):
                 db.execute(insert(AreaPlace), new[i:i + 5000])
             if changed:
@@ -509,6 +609,8 @@ def _around(db: Session, lat: float, lon: float, radius_m: int, categories: list
     rows.update({r.id: r for r in db.execute(q.join(S, saved).where(in_box(S)))})
     found = []
     for r in rows.values():
+        if r.area.endswith("-city") and area_answers.misfiled(r.category, r.name):
+            continue
         plat, plon, pos, acc = ((r.slat, r.slon, r.ssource, SAVED_ACCURACY.get(r.ssource, 30)) if r.ssource
                                 else (r.lat, r.lon, r.pos_source, r.pos_accuracy))
         d = _metres(lat, lon, plat, plon)
@@ -544,7 +646,8 @@ def _public(t: tuple) -> dict:
         label = nearest_locality(locations.here().slug, plat, plon) or label
     return {"id": r.ref_id, "name": r.name, "category": r.category, "type": r.type, "list": r.list,
             "area": label, "lat": round(plat, 6), "lon": round(plon, 6), "pos": pos, "acc": acc,
-            "dist": int(d), "band": 100 if d <= 100 else int(math.ceil(d / 250) * 250), "curated": curated}
+            "dist": int(d), "band": 100 if d <= 100 else int(math.ceil(d / 250) * 250), "curated": curated,
+            **({"kind": area_answers.kind(r.category, r.type, r.name)} if r.category == "hospitals" else {})}
 
 
 def nearby(db: Session, lat: float, lon: float, radius_m: int, category: str | list[str] | None = None,
@@ -576,6 +679,28 @@ def nearby_summary(db: Session, lat: float, lon: float, radius_m: int) -> dict:
     return _summary(_around(db, lat, lon, radius_m))
 
 
+CLOSE_BY = ("hospitals", "pharmacies", "banks-atms", "transport-stops")
+
+
+def bus_stations(db: Session, radius_m: int) -> list[tuple]:
+    """(name, lat, lon) of the bus stations on the town's map, never single roadside stops; none where the town has no map list."""
+    city = city_of(locations.here().slug)
+    if city is None:
+        return []
+    near = _around(db, city["anchor"]["lat"], city["anchor"]["lon"], radius_m, ["transport-stops"])
+    return [(t[2].name, t[3], t[4]) for t in _unique(near) if area_answers.is_bus_station(t[2])]
+
+
+def close_by(db: Session, lat: float, lon: float, radius_m: int) -> list[dict]:
+    """A hospital, medical shop, bank and the bus station near a point, by name, for a town's home page."""
+    by_cat: dict[str, list[tuple]] = {c: [] for c in CLOSE_BY}
+    for t in _around(db, lat, lon, radius_m, list(CLOSE_BY)):
+        by_cat[t[2].category].append(t)
+    near = {c: _unique(ts) for c, ts in by_cat.items()}
+    bus = area_answers.bus_station(near.pop("transport-stops"), distances.town_place(locations.here().slug))
+    return [_public(t) for t in area_answers.named(near) + ([bus] if bus else [])]
+
+
 # ---------- area pages for search (B3): "Pharmacies near Hoodi" ----------
 # A page per well-known neighbourhood of the city list, and per everyday category there, only where the open map
 # data has enough real places: no empty or near-identical pages. Lists are the same /api/nearby the app uses.
@@ -600,8 +725,30 @@ NEAR_PREFER: dict[str, tuple[str, ...]] = {
                       "Pendurthi", "Siripuram", "Marripalem", "Gopalapatnam", "Arilova", "Simhachalam"),
     "anantapur": ("Sai Nagar", "Kamalanagar", "Ashok Nagar", "Aravinda Nagar", "Ram Nagar", "Adimurthy Nagar", "Srinagar Colony",
                   "Old Town"),
+    "gurugram": ("Cyber City", "DLF Phase 1", "DLF Phase 4", "Sector 14", "Sadar Bazar", "Sushant Lok Phase 1", "Sector 56",
+                 "South City 1", "Palam Vihar", "Sector 31", "Sector 48", "Manesar"),
 }
+# "Popular areas" in the smaller towns: chosen by hand, but they don't decide which areas get a page.
+_POPULAR_MORE: dict[str, tuple[str, ...]] = {
+    "kurnool": ("Rajvihar", "B Camp", "C Camp", "Old Bus Stand Area", "Prakash Nagar", "Budhwar Pet", "Kotha Peta", "Kallur"),
+    "adoni": ("Havanapet", "HBG Nagar", "SKD Colony", "Old Town", "Ambedkar Nagar"),
+    "guntakal": ("P&T Colony", "Hanumesh Nagar", "Tilak Nagar", "Patha Guntakal", "Kasapuram"),
+    "gooty": ("Railway Colony", "Sai Nagar", "Kothapeta", "Jangala Colony"),
+}
+POPULAR_MAX = 12
+
+
+def popular_areas(db: Session, town: str) -> list[str]:
+    """The areas offered before anything is typed, as the city list names them. A town nobody has chosen them for gets
+    its best-known areas with a page, so a new town needs no list of its own."""
+    chosen = NEAR_PREFER.get(town) or _POPULAR_MORE.get(town)
+    if chosen:
+        return list(chosen)
+    return [p.get("map_name", p["name"]) for p in near_pages(db)[:POPULAR_MAX]]
+
+
 _NOT_AN_AREA = r"\d|\b(ward|block|stage|phase|sector|cross|main|road|extension)\b"
+_NUMBERED = {"gurugram"}  # people there say "Sector 14" and "DLF Phase 2": the numbered places are its areas
 _near_cache: dict[str, tuple[float, list[dict]]] = {}
 _near_building = Lock()
 
@@ -626,9 +773,15 @@ def _alias_key(name: str) -> str:
     return re.sub(r"[aeu]$", "", k)
 
 
+# Areas whose page was live and then gave way to a better-known one next to it.
+MOVED_AREAS = {"bengaluru": {"byrasandra": "jayanagar"}}  # 140 m apart
+
+
 def near_alias(db: Session, slug: str) -> str | None:
     """The page an area's other spelling was folded into (for a redirect), or None."""
-    near_pages(db)
+    pages = near_pages(db)
+    if (moved := MOVED_AREAS.get(locations.here().slug, {}).get(slug)) and {p["slug"] for p in pages} & {slug, moved} == {moved}:
+        return moved
     fixed = next((slugify(good) for bad, good in AREA_FIXES.items() if slugify(bad) == slug), None)
     return fixed or _near_alias.get(locations.here().slug, {}).get(slug)
 
@@ -670,7 +823,8 @@ def warm_near_pages() -> None:
 
 
 def _build_near_pages(db: Session, town: str) -> list[dict]:
-    """Counted on a ~550 m grid (good enough to decide which pages exist)."""
+    """Counted on a ~550 m grid (good enough to decide which pages exist). Pages that have been live (saved_pages) come
+    first and always stay, with their categories; the rules below only decide about new ones."""
     import math
     import re
     import time
@@ -692,12 +846,15 @@ def _build_near_pages(db: Session, town: str) -> list[dict]:
         known = dict(db.execute(select(AreaPlace.locality, func.count()).where(AreaPlace.area == city["area"])
                                 .group_by(AreaPlace.locality)).all())
         slugs = Counter(slugify(loc["name"]) for loc in city["localities"])
+        extra = known_areas(town).get("areas", [])
+        by_extra = {n for a in extra for n in (a["map"], *a.get("also", []))}  # added below, so they never take another's page
+        order = {a["map"]: n for n, a in enumerate(extra)}
+        by_name = {loc["name"]: loc for loc in city["localities"]}
+        saved = saved_pages(town)
         reach = math.ceil(NEAR_RADIUS_M / 111320 / cell) + 1
         cands = []
-        for loc in city["localities"]:
-            s = slugify(loc["name"])
-            if (not loc.get("name_local") or slugs[s] > 1 or s == town or re.search(_NOT_AN_AREA, loc["name"], re.I)):
-                continue
+
+        def around(loc: dict) -> Counter:
             i, j = int(loc["lat"] // cell), int(loc["lon"] // cell)
             counts: Counter = Counter()
             for a in range(i - reach, i + reach + 1):
@@ -705,30 +862,61 @@ def _build_near_pages(db: Session, town: str) -> list[dict]:
                     c = grid.get((a, b))
                     if c and _metres(loc["lat"], loc["lon"], (a + 0.5) * cell, (b + 0.5) * cell) <= NEAR_RADIUS_M:
                         counts += c
+            return counts
+
+        def add(loc: dict, s: str, total: int, counts: Counter, keep: tuple[str, ...] = ()) -> None:
+            out.append({"slug": s, "name": loc["name"], "name_local": loc["name_local"], "lat": loc["lat"], "lon": loc["lon"],
+                        "total": total, "counts": {c: counts[c] for c in NEAR_CATEGORIES if c in keep or counts[c] >= NEAR_MIN_CATEGORY}})
+
+        for s, (name, _local, lat, lon, cats) in saved.get("pages", {}).items():
+            loc = by_name[name] | {"lat": lat, "lon": lon}
+            counts = around(loc)
+            add(loc, s, sum(counts.values()), counts, tuple(cats.split()))
+        for loc in city["localities"]:
+            s = slugify(loc["name"])
+            if (s in saved.get("pages", {}) or not (loc.get("name_local") or city.get("lang") == "hi") or loc["name"] in by_extra or slugs[s] > 1 or s == town
+                    or (town not in _NUMBERED and re.search(_NOT_AN_AREA, loc["name"], re.I))):
+                continue
+            counts = around(loc)
             total = sum(counts.values())
             if total >= NEAR_MIN_TOTAL:
                 cands.append((known.get(loc["name"], 0), total, s, loc, counts))
         prefer = {n.casefold() for n in NEAR_PREFER.get(town, ())}
         cands.sort(key=lambda t: (t[3]["name"].casefold() not in prefer, -t[0], -t[1], t[2]))
-        aliases: dict[str, str] = {}
+        aliases: dict[str, str] = dict(saved.get("also", {}))
         for _known, total, s, loc, counts in cands:
             key = _alias_key(loc["name"])
-            twin = next((p for p in out if _alias_key(p["name"]) == key
+            twin = next((p for p in out if p["name"] not in order and _alias_key(p["name"]) == key
                          and _metres(loc["lat"], loc["lon"], p["lat"], p["lon"]) < NEAR_ALIAS_M), None)
             if twin:  # another spelling of an area that already has a page: send its address there
                 mine, theirs = (re.sub(r"[^a-z]", "", n.lower()) for n in (loc["name"], twin["name"]))
-                if theirs[:-1] == mine and theirs[-1:] in ("a", "u"):
+                if theirs[:-1] == mine and theirs[-1:] in ("a", "u") and twin["slug"] not in saved.get("pages", {}):
                     # the page takes the shorter, usual English spelling ("Bellandur", not "Bellanduru")
                     aliases = {k: (s if v == twin["slug"] else v) for k, v in aliases.items()} | {twin["slug"]: s}
                     twin.update(slug=s, name=loc["name"], name_local=loc["name_local"])
                 else:
                     aliases[s] = twin["slug"]
                 continue
-            if any(_metres(loc["lat"], loc["lon"], p["lat"], p["lon"]) < NEAR_SAME_M for p in out):
+            if any(_metres(loc["lat"], loc["lon"], p["lat"], p["lon"]) < NEAR_SAME_M for p in out if p["name"] not in order):
                 continue
-            out.append({"slug": s, "name": loc["name"], "name_local": loc["name_local"], "lat": loc["lat"], "lon": loc["lon"],
-                        "total": total, "counts": {c: counts[c] for c in NEAR_CATEGORIES if counts[c] >= NEAR_MIN_CATEGORY}})
-        _near_alias[town] = aliases
+            add(loc, s, total, counts)
+        for a in extra:  # well-known areas, beside their smaller neighbours: nobody's page goes away for them
+            loc = by_name.get(a["map"])
+            if loc is None or not loc.get("name_local"):
+                continue
+            if not any(p["slug"] == loc["page_slug"] for p in out):
+                counts = around(loc)
+                if (total := sum(counts.values())) >= NEAR_MIN_TOTAL:
+                    add(loc, loc["page_slug"], total, counts)
+            if any(p["slug"] == loc["page_slug"] and p["name"] == a["map"] for p in out):
+                aliases |= {slugify(n): loc["page_slug"] for n in (a["map"], *a.get("also", []))}
+        out.sort(key=lambda p: (order.get(p["name"], -1), p["name"].casefold() not in prefer, -known.get(p["name"], 0), -p["total"], p["slug"]))
+        have = {p["slug"] for p in out}
+        for p in out:  # the usual spelling is shown, and its address leads to the page; the page's own address stays
+            p["map_name"] = p["name"]
+            p["name"] = by_name[p["name"]].get("page_name", p["name"])
+            aliases[slugify(p["name"])] = p["slug"]
+        _near_alias[town] = {k: v for k, v in aliases.items() if k not in have}
     _near_cache[town] = (time.monotonic(), out)
     return out
 
@@ -765,20 +953,57 @@ def _keep(db: Session, key: tuple, work):
 
 def near_detail(db: Session, page: dict) -> dict:
     """An area page's exact figures ("summary", as nearby_summary) and the five nearest places of each of its
-    categories ("first"), from one read of the places around it. Shared between requests: don't change it."""
+    categories ("first"), and the one named at the top ("answers"), from one read of the places around it. Shared between requests: don't change it."""
     def work() -> dict:
         found = _around(db, page["lat"], page["lon"], NEAR_RADIUS_M)
         by_cat: dict[str, list[tuple]] = {c: [] for c in page["counts"]}
         for t in found:
             if t[2].category in by_cat:
                 by_cat[t[2].category].append(t)
-        return {"summary": _summary(found), "first": {c: [_public(t) for t in _unique(ts)[:5]] for c, ts in by_cat.items()}}
+        near = {c: _unique(ts) for c, ts in by_cat.items()}
+        answers = area_answers.named(near)
+        return {"summary": _summary(found), "first": {c: [_public(t) for t in ts[:5]] for c, ts in near.items()},
+                "answers": [_public(t) for t in answers]}
     return _keep(db, (page["slug"],), work)
+
+
+NEAR_CLOSE_M = 1000  # the small map of a list page; the whole list's radius where fewer than NEAR_FEW are this close
+NEAR_FEW, NEAR_DOTS = 5, 100
+NEAR_ROWS = {"hospital": 4}  # rows shown of each group of hospitals; the others get two
+NEAR_FIRST = 8  # rows shown of a list without groups
+
+
+def near_category(db: Session, page: dict, category: str) -> dict:
+    """One category's own page ("Hospitals near X"): how many, the closest one by name, the first of each group, the
+    dots of the small map, and the 40 nearest ("list", for search engines). Shared between requests: don't change it."""
+    def work() -> dict:
+        found = nearby(db, page["lat"], page["lon"], NEAR_RADIUS_M, category, None)
+        for p in found:
+            p["kind"] = area_answers.kind(category, p["type"], p["name"])
+        counts: dict[str, int] = {}
+        for p in found:
+            counts[p["kind"]] = counts.get(p["kind"], 0) + 1
+        care = category == "hospitals"
+        kinds = [k for k in area_answers.CARE if k in counts] if care else sorted(counts, key=lambda k: -counts[k])
+        # Only a place whose own name says what it is stands at the top (area_answers.RULES), where the category has such a rule.
+        sure = [p for p in found if category not in area_answers.RULES or area_answers.says_so(category, p["name"])]
+        first = sure[0] if sure else None
+        rows = ([p for k in kinds for p in [x for x in found if x["kind"] == k][:NEAR_ROWS.get(k, 2)]] if care else found[:NEAR_FIRST])
+        close = [p for p in found if p["dist"] <= NEAR_CLOSE_M]
+        reach = NEAR_CLOSE_M if len(close) >= NEAR_FEW else NEAR_RADIUS_M
+        dots = [p for p in found if p["dist"] <= reach]
+        return {"total": len(found), "close": len(close), "kinds": [{"kind": k, "count": counts[k]} for k in kinds], "grouped": care,
+                "first": first, "nearest": first is not None and all(p["dist"] >= first["dist"] for p in found
+                                                                      if not care or p["kind"] == "hospital"),
+                "rows": rows, "reach": reach, "dots_total": len(dots),
+                "dots": [[p["name"], round(p["lat"], 5), round(p["lon"], 5), p["kind"], p["dist"]] for p in dots[:NEAR_DOTS]],
+                "sure": sure[:3], "list": found[:40]}
+    return _keep(db, (page["slug"], category), work)
 
 
 def near_list(db: Session, page: dict, category: str) -> list[dict]:
     """The 40 nearest places of one category, for its own page. Shared between requests: don't change it."""
-    return _keep(db, (page["slug"], category), lambda: nearby(db, page["lat"], page["lon"], NEAR_RADIUS_M, category, 40))
+    return near_category(db, page, category)["list"]
 
 
 def near_neighbours(db: Session, page: dict, n: int = 8, category: str | None = None) -> list[dict]:
@@ -788,17 +1013,28 @@ def near_neighbours(db: Session, page: dict, n: int = 8, category: str | None = 
     return others[:n]
 
 
-def near_top(db: Session, n: int = 12) -> list[dict]:
-    """The best-known areas with a page, for a city's home page. The home page must never wait for the whole list to be
-    made (seconds on the live server): it uses the last one, however old, and leaves the links out while the first is being made."""
+def _near_ready(db: Session) -> list[dict]:
+    """The area pages, for a link on another page. That page must never wait for the whole list to be made (seconds on the
+    live server): it uses the last one, however old, and leaves the links out while the first is being made."""
     town = locations.here().slug
     if not city_of(town):
         return []
     hit = _near_cache.get(town)
     if hit is None and _near_building.locked():
         return []
-    pages = hit[1] if hit else near_pages(db)
+    return hit[1] if hit else near_pages(db)
+
+
+def near_top(db: Session, n: int = 12, category: str | None = None) -> list[dict]:
+    """The best-known areas with a page (with a page for the category, when given)."""
+    pages = [p for p in _near_ready(db) if not category or category in p["counts"]]
     return [{k: p[k] for k in ("slug", "name", "name_local")} for p in pages[:n]]
+
+
+def near_point(db: Session, lat: float, lon: float, n: int = 4) -> list[dict]:
+    """The area pages closest to a place ("Around this temple"): only those whose own lists reach it."""
+    found = sorted(((int(_metres(lat, lon, p["lat"], p["lon"])), p) for p in _near_ready(db)), key=lambda t: (t[0], t[1]["slug"]))
+    return [{"slug": p["slug"], "name": p["name"], "name_local": p["name_local"], "dist": m} for m, p in found[:n] if m <= NEAR_RADIUS_M]
 
 
 def near_index(db: Session) -> list[tuple[str, list[dict]]]:

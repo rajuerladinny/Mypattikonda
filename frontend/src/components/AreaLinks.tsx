@@ -8,11 +8,8 @@ import { useWords } from "./stockText";
 
 type Area = { slug: string; name: string; name_local: string | null };
 
-/** The city's best-known areas low on its home page, and the way to all of them. Asked for only when the reader gets near. */
-export function AreaLinks() {
-  const { w } = useWords();
-  const { lang } = useLang();
-  const { town } = useOoru();
+/** [a mark to put on the page, whether the reader is close to it]: what is low on a page is asked for only then. */
+export function useNearScreen() {
   const box = useRef<HTMLDivElement>(null);
   const [near, setNear] = useState(typeof IntersectionObserver === "undefined");
   useEffect(() => {
@@ -21,6 +18,15 @@ export function AreaLinks() {
     watch.observe(box.current);
     return () => watch.disconnect();
   }, [near]);
+  return [box, near] as const;
+}
+
+/** The city's best-known areas low on its home page, and the way to all of them. Asked for only when the reader gets near. */
+export function AreaLinks() {
+  const { w } = useWords();
+  const { lang } = useLang();
+  const { town } = useOoru();
+  const [box, near] = useNearScreen();
   const q = useQuery({ queryKey: ["near-top"], queryFn: () => request<{ areas: Area[] }>("/near-top"), enabled: near, staleTime: 30 * 60_000 });
   const areas = q.data?.areas ?? [];
   if (!areas.length) return <div ref={box} className="min-h-px" />;

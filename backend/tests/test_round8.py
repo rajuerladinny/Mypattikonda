@@ -152,3 +152,59 @@ def test_price_summary_for_card(client, db):
     d = client.get("/api/market-prices/summary?market=Adoni").json()
     assert d["market_te"] == "ఆదోని" and d["items"][0]["price"] == 6100 and d["items"][0]["previous"] == 6000
     assert client.get("/api/market-prices/summary?market=Nowhere").status_code == 404
+
+
+def test_scheme_source_repair_preserves_editor_changes(db, client):
+    from app.models import Scheme
+    from app.round8_content import _LEGACY_SOURCES, seed_round8
+
+    targets = {
+        "ntr-bharosa-pensions": "https://eluru.ap.gov.in/scheme/ntr-bharosa-pension-scheme/",
+        "national-scholarships": "https://scholarships.gov.in/Students",
+    }
+    for slug, url in targets.items():
+        assert client.get(f"/api/schemes/{slug}").json()["official_url"] == url
+        row = db.scalar(select(Scheme).where(Scheme.slug == slug))
+        for field, value in _LEGACY_SOURCES[slug].items():
+            setattr(row, field, value)
+        row.how_en = "Local instructions"
+    db.commit()
+    seed_round8(db)
+    db.commit()
+    for slug, url in targets.items():
+        row = db.scalar(select(Scheme).where(Scheme.slug == slug))
+        assert row.official_url == url and row.how_en == "Local instructions"
+        assert row.how_te != _LEGACY_SOURCES[slug]["how_te"]
+        assert "₹15,000" not in row.benefit_en
+        row.official_url = "https://editor.example.org/details"
+    db.commit()
+    seed_round8(db)
+    db.commit()
+    for slug in targets:
+        row = db.scalar(select(Scheme).where(Scheme.slug == slug))
+        assert row.official_url == "https://editor.example.org/details"
+
+
+def test_national_scholarship_is_visible_across_states_after_bootstrap(db, client):
+    from app.models import Scheme
+    from app.round8_content import _LEGACY_SOURCES, seed_round8
+
+    path = "/api/schemes/national-scholarships"
+    row = db.scalar(select(Scheme).where(Scheme.slug == "national-scholarships"))
+    assert row.state is None
+    row.state = "Andhra Pradesh"
+    for field, value in _LEGACY_SOURCES[row.slug].items():
+        setattr(row, field, value)
+    db.commit()
+    seed_round8(db)
+    db.commit()
+    for town in ["bengaluru", "hyderabad"]:
+        headers = {"X-Location": town}
+        assert client.get(path, headers=headers).json()["official_url"] == "https://scholarships.gov.in/Students"
+        assert client.get("/api/schemes/ntr-bharosa-pensions", headers=headers).status_code == 404
+    row.state = "Andhra Pradesh"
+    row.how_en = "Ask the local AP office."
+    db.commit()
+    seed_round8(db)
+    db.commit()
+    assert row.state == "Andhra Pradesh"

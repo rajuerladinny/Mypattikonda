@@ -2,7 +2,10 @@ import { useWords } from "../components/stockText";
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useSearchParams } from "react-router-dom";
-import { api } from "../api";
+import { api, request } from "../api";
+import { useT3 } from "../components/useT3";
+import { trackTap } from "../components/shareCount";
+import type { Market, Crop } from "./market/data";
 import { useLang } from "../i18n";
 import { useTitle } from "../util";
 import { useOoru } from "../ooru";
@@ -11,7 +14,7 @@ import { AreaBar, useAreas, useMyArea } from "../components/AreaBar";
 
 type State = "loading" | "unsupported" | "iphone" | "denied" | "off" | "on" | "error";
 
-const KN: Record<string, string> = { event_eve: "ನಾಳೆಯ ಕಾರ್ಯಕ್ರಮಗಳು, ಸಂಜೆ 6 ರಿಂದ", week: "ಈ ವಾರ ನಿಮ್ಮ ಊರಲ್ಲಿ: ಭಾನುವಾರ ಸಂಜೆ ಒಂದೇ ಸಂದೇಶ" };
+const KN: Record<string, string> = { rentals: "ನಿಮ್ಮ ಪ್ರದೇಶದ ಹೊಸ ಬಾಡಿಗೆ ಜಾಹೀರಾತುಗಳು, ಸಂಜೆ ಒಮ್ಮೆ", exam_ka_sslc: "SSLC ಪರೀಕ್ಷೆಗಳು: ಪ್ರತಿ ಪರೀಕ್ಷೆಯ ಹಿಂದಿನ ದಿನ ಸಂಜೆ", exam_ka_puc2: "ದ್ವಿತೀಯ ಪಿಯುಸಿ ಪರೀಕ್ಷೆಗಳು: ಪ್ರತಿ ಪರೀಕ್ಷೆಯ ಹಿಂದಿನ ದಿನ ಸಂಜೆ", event_eve: "ನಾಳೆಯ ಕಾರ್ಯಕ್ರಮಗಳು, ಸಂಜೆ 6 ರಿಂದ", week: "ಈ ವಾರ ನಿಮ್ಮ ಊರಲ್ಲಿ: ಭಾನುವಾರ ಸಂಜೆ ಒಂದೇ ಸಂದೇಶ" };
 
 export function Alerts() {
   const { t, lang } = useLang();
@@ -23,7 +26,7 @@ export function Alerts() {
   const [params] = useSearchParams();
   const wanted = params.get("topic");
   const withWanted = (list: string[]) => (wanted && !list.includes(wanted) ? [...list, wanted] : list);
-  const [topics, setTopics] = useState<string[]>(() => withWanted(["notices", "prices", "events"]));
+  const [topics, setTopics] = useState<string[]>(() => wanted === "rentals" ? ["rentals"] : withWanted(["notices", "prices", "events"]));
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [endpoint, setEndpoint] = useState<string | null>(null);
@@ -54,6 +57,10 @@ export function Alerts() {
 
   async function save(next: string[]) {
     if (!cfg.data) return;
+    if (next.includes("rentals") && !area) {
+      setMsg({ ok: false, text: w("Choose an area for rental alerts.", "అద్దె అలర్ట్‌ల కోసం ప్రాంతాన్ని ఎంచుకోండి.", "ಬಾಡಿಗೆ ಸೂಚನೆಗಳಿಗೆ ಪ್ರದೇಶ ಆಯ್ಕೆ ಮಾಡಿ.") });
+      return;
+    }
     if (next.length === 0) return setMsg({ ok: false, text: t("alerts.pickOne") });
     setBusy(true);
     setMsg(null);
@@ -107,7 +114,7 @@ export function Alerts() {
           <p style={{ marginTop: 0 }}><strong>{state === "on" ? t("alerts.isOn") : t("alerts.isOff")}</strong></p>
           <fieldset style={{ border: 0, padding: 0, margin: "0 0 16px" }}>
             <legend className="small muted" style={{ marginBottom: 8 }}>{t("alerts.choose")}</legend>
-            {cfg.data.topics.map((tp) => (
+            {cfg.data.topics.filter(tp => tp.slug !== "rentals" || inCity || topics.includes(tp.slug)).map((tp) => (
               <label key={tp.slug} className="check" style={{ display: "flex", gap: 10, padding: "8px 0", alignItems: "center" }}>
                 <input type="checkbox" checked={topics.includes(tp.slug)} onChange={() => toggle(tp.slug)} style={{ width: 22, height: 22 }} />
                 <span>{lang === "kn" && KN[tp.slug] ? KN[tp.slug] : lang === "te" ? tp.name_te : tp.name_en}</span>
@@ -174,22 +181,30 @@ function TestAlert() {
 function PriceAlerts({ endpoint }: { endpoint: string }) {
   const { t, pick } = useLang();
   const qc = useQueryClient();
-  const markets = useQuery({ queryKey: ["markets"], queryFn: api.markets });
+  const [params] = useSearchParams();
+  const say = useT3();
   const { town } = useOoru();
-  const [market, setMarket] = useState(town.mandi_market ?? town.name_en);
-  const crops = useQuery({ queryKey: ["commodities", market], queryFn: () => api.commodities(market) });
+  const options = useQuery({ queryKey: ["price-options"], queryFn: () =>
+    request<{ markets: Pick<Market, "name" | "market">[]; crops: Crop[] }>("/market-prices/options") });
+  const [choice, setMarket] = useState(params.get("market"));
+  const [wanted, setCrop] = useState(params.get("crop"));
+  const [once, setOnce] = useState(params.get("first") === "1");
+  const markets = options.data?.markets ?? [];
+  const cropOptions = options.data?.crops ?? [];
+  const market = markets.find((m) => m.market === choice)?.market ?? town.mandi_market ?? town.name_en;
+  const crop = cropOptions.find((c) => c.slug === wanted)?.slug ?? "tomato";
+  const firstLabel = say(["First available price only", "ధర రాగానే ఒక్కసారి", "ಬೆಲೆ ಬಂದಾಗ ಒಮ್ಮೆ"]);
   const list = useQuery({ queryKey: ["price-alerts", endpoint], queryFn: () => api.priceAlerts(endpoint) });
-  const [crop, setCrop] = useState("tomato");
+
   const [direction, setDirection] = useState<"above" | "below">("above");
   const [amount, setAmount] = useState("");
-  const unit = crops.data?.find((c) => c.slug === crop)?.unit ?? "kg";
+  const unit = cropOptions.find((c) => c.slug === crop)?.unit ?? "kg";
   const refresh = () => qc.invalidateQueries({ queryKey: ["price-alerts", endpoint] });
   const add = useMutation({
-    mutationFn: () => api.addPriceAlert({ endpoint, commodity: crop, market, direction, amount: Number(amount) }),
-    onSuccess: () => { setAmount(""); refresh(); },
+    mutationFn: () => api.addPriceAlert({ endpoint, commodity: crop, market, direction, once_available: once, amount: once ? undefined : Number(amount) }),
+    onSuccess: () => { setAmount(""); trackTap("market-alert"); refresh(); },
   });
   const del = useMutation({ mutationFn: (id: number) => api.deletePriceAlert(id, endpoint), onSuccess: refresh });
-  const cropOptions = crops.data?.length ? crops.data : [{ slug: "tomato", name_en: "Tomato", name_te: "టమాటా", unit: "kg" as const, latest: "" }];
 
   return (
     <section className="panel" id="price-alerts" aria-labelledby="pa-h" style={{ marginTop: 24 }}>
@@ -199,7 +214,7 @@ function PriceAlerts({ endpoint }: { endpoint: string }) {
         <ul className="palert-list">
           {list.data.map((a) => (
             <li key={a.id}>
-              <span>🔔 {t(a.direction === "above" ? "palert.rowAbove" : "palert.rowBelow", {
+              <span>🔔 {a.once_available ? `${pick(a.crop_en, a.crop_te)} · ${pick(a.market, a.market_te)} · ${firstLabel}` : t(a.direction === "above" ? "palert.rowAbove" : "palert.rowBelow", {
                 c: pick(a.crop_en, a.crop_te), m: pick(a.market, a.market_te), p: pick(a.threshold_en, a.threshold_te) })}</span>
               <button type="button" className="btn btn-quiet btn-small" onClick={() => del.mutate(a.id)} disabled={del.isPending}>{t("palert.remove")}</button>
             </li>
@@ -209,22 +224,24 @@ function PriceAlerts({ endpoint }: { endpoint: string }) {
       <form className="palert-form" onSubmit={(e) => { e.preventDefault(); add.mutate(); }}>
         <div className="field"><label htmlFor="pa-crop">{t("palert.crop")}</label>
           <select id="pa-crop" value={crop} onChange={(e) => setCrop(e.target.value)}>
-            {cropOptions.map((c) => <option key={c.slug} value={c.slug}>{pick(c.name_en, c.name_te)}</option>)}
+            {cropOptions.map((c) => <option key={c.slug} value={c.slug}>{say(c.name)}</option>)}
           </select></div>
-        {markets.data && markets.data.length > 1 && (
+        {markets.length > 1 && (
           <div className="field"><label htmlFor="pa-market">{t("palert.market")}</label>
-            <select id="pa-market" value={market} onChange={(e) => { setMarket(e.target.value); setCrop("tomato"); }}>
-              {markets.data.map((m) => <option key={m.name} value={m.name}>{pick(m.name_en, m.name_te)}</option>)}
+            <select id="pa-market" value={market} onChange={(e) => { setMarket(e.target.value); }}>
+              {markets.map((m) => <option key={m.market} value={m.market}>{say(m.name)}</option>)}
             </select></div>
         )}
-        <div className="field"><label htmlFor="pa-dir">{t("palert.when")}</label>
+        <label className="check"><input type="checkbox" checked={once} onChange={(e) => setOnce(e.target.checked)} /> {firstLabel}</label>
+        {!once && <><div className="field"><label htmlFor="pa-dir">{t("palert.when")}</label>
           <select id="pa-dir" value={direction} onChange={(e) => setDirection(e.target.value as "above" | "below")}>
             <option value="above">{t("palert.above")}</option>
             <option value="below">{t("palert.below")}</option>
           </select></div>
         <div className="field"><label htmlFor="pa-amt">{unit === "kg" ? t("palert.amountKg") : t("palert.amountQuintal")}</label>
           <input id="pa-amt" className="input" type="number" inputMode="decimal" min={1} step="any" required value={amount} onChange={(e) => setAmount(e.target.value)} /></div>
-        <div><button className="btn" disabled={add.isPending}>{t("palert.add")}</button></div>
+        </>}
+        <div><button className="btn" disabled={add.isPending || !options.data || !markets.some((m) => m.market === market)}>{t("palert.add")}</button></div>
       </form>
       {add.isError && <p className="error-box" role="alert">{add.error.message}</p>}
     </section>

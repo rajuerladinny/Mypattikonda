@@ -34,7 +34,7 @@ RESERVED = frozenset({
     "about", "stories", "contact", "report", "instagram", "search", "shops", "places", "education", "cinemas", "buses", "news", "learn",
     "market-prices", "temples", "visit", "emergency", "weather", "doctors", "privacy", "services", "notices", "updates",
     "alerts", "events", "jobs", "map", "delete-my-data", "share-photos", "list-your-shop", "terms", "posters", "today", "wishes",
-    "board", "rentals", "property", "plots", "blood", "schemes", "exams", "towns", "owner", "your-shop", "send-timings", "ad-report", "clinic-token", "this-week", "trains", "pilgrimage", "temple-trip", "issues", "tirumala", "mantralayam-route", "tech", "agri", "nipah", "90s", "neighbourhood", "home-services", "feedback", "deadlines", "metro", "play", "quiz", "me", "photo-contest", "get-a-website", "society", "timings", "holidays", "local-news", "sports", "offers", "shopping-list", "advertise",
+    "board", "rentals", "property", "plots", "blood", "schemes", "exams", "towns", "owner", "your-shop", "send-timings", "ad-report", "clinic-token", "this-week", "trains", "pilgrimage", "temple-trip", "trips", "sankranti", "whatsapp-sim", "shivaratri", "ugadi", "distance", "issues", "tirumala", "mantralayam-route", "tech", "agri", "nipah", "90s", "neighbourhood", "home-services", "feedback", "deadlines", "metro", "play", "quiz", "me", "photo-contest", "get-a-website", "society", "timings", "holidays", "local-news", "sports", "offers", "shopping-list", "advertise",
     "weddings", "farmers", "farm-hire", "banks", "directory", "guides", "ask", "missing", "polls", "help-check", "journey", "add-place", "volunteer", "invite", "gold", "links", "pin", "near", "admin", "api",
     "media", "assets", "icons", "docs", "openapi.json", "robots.txt", "sitemap.xml", "sw.js", "manifest.webmanifest",
     "favicon.svg", "og-default.png", "ads.txt", "health", "well-known", ".well-known",
@@ -47,12 +47,18 @@ _cache: dict[str, Here] = {}
 _loaded_at = 0.0
 
 
+# Towns with a metro: their rail stops are called "Metro and rail".
+METRO = frozenset({"bengaluru", "hyderabad", "gurugram"})
+
+# The languages a town's pages can be read in. A Hindi town has Hindi names, but the site itself has no Hindi text yet.
+PAGES_IN = {"te": "Telugu and English", "kn": "Kannada and English"}
+
 # The towns the app starts with. Pattikonda is live; Adoni (pilot) and Bengaluru are drafts until
 # editors have filled them in. Coordinates are town centres (Wikipedia / OpenStreetMap), used only for the weather
 # forecast and "km from town" distances. Both are in Kurnool district.
 STARTER_LOCATIONS = (
     {"slug": "pattikonda", "name_en": "Pattikonda", "name_te": "పత్తికొండ", "district": "Kurnool", "district_te": "కర్నూలు",
-     "state": "Andhra Pradesh", "latitude": 15.40, "longitude": 77.52, "mandi_market": "Pattikonda",
+     "state": "Andhra Pradesh", "latitude": 15.39542, "longitude": 77.50140, "mandi_market": "Pattikonda",
      "mandi_district": "Kurnool", "status": "published", "sort_order": 0},
     {"slug": "adoni", "name_en": "Adoni", "name_te": "ఆదోని", "district": "Kurnool", "district_te": "కర్నూలు",
      "state": "Andhra Pradesh", "latitude": 15.63, "longitude": 77.28, "mandi_market": "Adoni",
@@ -92,6 +98,11 @@ STARTER_LOCATIONS = (
     {"slug": "anantapur", "name_en": "Anantapur", "name_te": "అనంతపురం", "district": "Anantapur", "district_te": "అనంతపురం",
      "state": "Andhra Pradesh", "latitude": 14.68, "longitude": 77.60, "mandi_market": "Anantapur",
      "mandi_district": "Anantapur", "kind": "city", "status": "draft", "sort_order": 6},
+    # Beside Delhi: English pages with Hindi names. Centre: Wikipedia's coordinates. No price import until
+    # the market's name in the price data is checked. Draft until the owner opens it.
+    {"slug": "gurugram", "name_en": "Gurugram", "name_te": "गुरुग्राम", "district": "Gurugram", "district_te": "गुरुग्राम",
+     "state": "Haryana", "latitude": 28.4595, "longitude": 77.0266, "mandi_market": "Gurgaon",
+     "kind": "city", "second_lang": "hi", "status": "draft", "sort_order": 10},
 )
 
 
@@ -101,6 +112,11 @@ STARTER_FIXES = (
     # Agmarknet lists "Vijayawada APMC" under district NTR (split from Krishna in 2022), checked on data.gov.in.
     ("vijayawada", "mandi_district", "Krishna", "NTR"),
 )
+
+
+def pages_in(town: Here | None = None) -> str:
+    """"Telugu and English", or just "English"."""
+    return PAGES_IN.get((town or here()).second_lang, "English")
 
 
 def ensure_starter_locations(db: Session) -> None:

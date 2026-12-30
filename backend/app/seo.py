@@ -20,7 +20,7 @@ from datetime import date
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from . import locations, page_facts
+from . import area_answers, bus_page, city_days, distances, exam_timetables, locations, metro_map, metro_stations, news_page, page_facts, police, shivaratri, shop_page, sim_rule, town_facts, train_page, trip_roads, trip_text, ugadi, visit_list, visit_page
 from . import services as svc
 from .config import get_settings
 from .models import Article, BusDeparture, BusRoute, Category, Doctor, HistoryEntry, MarketPrice, Place
@@ -241,6 +241,24 @@ PAGES.update({
     "journey": ("Plan a journey by bus and train from Pattikonda", "పత్తికొండ నుండి బస్సు, రైలు ప్రయాణ ప్రణాళిక",
                 "How to get there by bus and train, with where to change: departures from every town on the site, worked out on your phone.",
                 "బస్సు, రైలులో ఎలా వెళ్ళాలి, ఎక్కడ మారాలి: సైట్‌లోని అన్ని ఊళ్ల బయలుదేరే సమయాలతో, మీ ఫోన్‌లోనే."),
+    "sankranti": ("Sankranti 2027: Bhogi 14, Sankranti 15, Kanuma 16 January", "సంక్రాంతి 2027: భోగి జనవరి 14, సంక్రాంతి 15, కనుమ 16",
+                  "Bhogi 14, Sankranti 15 and Kanuma 16 January 2027: greeting pictures with your family's name, the muggulu photo contest, events and trips.",
+                  "భోగి జనవరి 14, సంక్రాంతి 15, కనుమ 16: మీ కుటుంబం పేరుతో శుభాకాంక్షల చిత్రం, ముగ్గుల ఫోటో పోటీ, కార్యక్రమాలు, యాత్రలు."),
+    "shivaratri": ("Maha Shivaratri 2027: 6 March, Shiva temples near Pattikonda", "మహా శివరాత్రి 2027: మార్చి 6, పత్తికొండకు దగ్గరి శివాలయాలు",
+                   "Maha Shivaratri is on Saturday, 6 March 2027. Shiva temples near Pattikonda with distances, a greeting picture with your family's name, and local programmes.",
+                   "మహా శివరాత్రి 2027 మార్చి 6, శనివారం. పత్తికొండకు దగ్గరి శివాలయాలు, దూరాలు, మీ కుటుంబం పేరుతో శుభాకాంక్షల చిత్రం, కార్యక్రమాలు."),
+    "distance": ("Road distances from Pattikonda", "పత్తికొండ నుండి రోడ్డు దూరాలు",
+                 "Road distances from Pattikonda to nearby towns and temples, measured on OpenStreetMap roads.",
+                 "పత్తికొండ నుండి దగ్గరి ఊళ్లు, ఆలయాలకు రోడ్డు దూరాలు, ఓపెన్‌స్ట్రీట్‌మ్యాప్ రోడ్ల మీద కొలిచినవి."),
+    "whatsapp-sim": ("WhatsApp SIM rule from 1 January 2027: what to do", "వాట్సాప్ సిమ్ నియమం 2027: నేను ఏం చేయాలి?",
+                     "WhatsApp is not closing on 1 January 2027. What the SIM binding rule means if your SIM is in this phone, in another phone, lost, or you use a computer, and how to spot fake calls.",
+                     "జనవరి 1న వాట్సాప్ ఆగిపోదు. సిమ్ ఈ ఫోన్‌లో ఉన్నా, వేరే ఫోన్‌లో ఉన్నా, పోయినా, కంప్యూటర్‌లో వాడినా ఏం చేయాలి, నకిలీ కాల్స్‌ను ఎలా గుర్తించాలి."),
+    "ugadi": ("Ugadi 2027: 7 April, Plavanga new year, greeting picture", "ఉగాది 2027: ఏప్రిల్ 7, శ్రీ ప్లవంగ నామ సంవత్సరం",
+              "Ugadi is on Wednesday, 7 April 2027. The new year Plavanga, the six tastes of Ugadi pachadi, a greeting picture with your family's name, and temples near Pattikonda.",
+              "ఉగాది 2027 ఏప్రిల్ 7, బుధవారం. ఉగాది పచ్చడిలో ఆరు రుచులు, మీ కుటుంబం పేరుతో శుభాకాంక్షల చిత్రం, పత్తికొండకు దగ్గరి ఆలయాలు, కార్యక్రమాలు."),
+    "trips": ("Family trips: Hyderabad, Vizag, Bengaluru, Vijayawada", "కుటుంబ యాత్రలు: హైదరాబాద్, విశాఖ, బెంగళూరు, విజయవాడ",
+              "Ready day plans for family trips to Hyderabad, Visakhapatnam and Araku, Bengaluru and Mysuru, and Vijayawada, with maps, opening hours and a budget.",
+              "హైదరాబాద్, విశాఖపట్నం, అరకు, బెంగళూరు, మైసూరు, విజయవాడ కుటుంబ యాత్రల రోజువారీ ప్లాన్లు: మ్యాప్‌లు, తెరిచే వేళలు, బడ్జెట్‌తో."),
     "help-check": ("Help check · Pattikonda", "సరిచూడటంలో సహాయం · పత్తికొండ",
                    "Is this shop or place still there? Residents' answers put places on the site.",
                    "ఈ దుకాణం, ప్రదేశం ఇంకా ఉందా? ప్రజల జవాబులతో ప్రదేశాలు సైట్‌లోకి వస్తాయి."),
@@ -327,8 +345,8 @@ ROUTES: dict[str, set[int]] = {
     "privacy": {0}, "delete-my-data": {0}, "services": {0}, "notices": {0}, "updates": {0}, "issues": {0, 1}, "alerts": {0}, "jobs": {0, 1}, "map": {0}, "neighbourhood": {0}, "share-photos": {0},
     "list-your-shop": {0, 2}, "admin": {0},
     "terms": {0}, "posters": {0}, "today": {0}, "wishes": {0, 1}, "board": {0, 1}, "rentals": {0, 1}, "property": {0, 1}, "plots": {0}, "blood": {0}, "schemes": {0, 1}, "exams": {0}, "towns": {0, 1}, "owner": {0, 1}, "your-shop": {1}, "send-timings": {0, 1},
-    "ad-report": {0}, "timings": {0}, "holidays": {0}, "clinic-token": {0}, "shopping-list": {0}, "this-week": {0}, "trains": {0}, "pilgrimage": {0}, "temple-trip": {0}, "tirumala": {0}, "mantralayam-route": {0}, "tech": {0}, "agri": {0}, "nipah": {0}, "90s": {0}, "home-services": {0, 1, 2}, "feedback": {0}, "deadlines": {0}, "society": {0, 1}, "metro": {0}, "play": {0}, "quiz": {0}, "me": {0}, "photo-contest": {0}, "get-a-website": {0},
-    "local-news": {0, 1}, "sports": {0, 1}, "offers": {0}, "advertise": {0}, "weddings": {0}, "farmers": {0}, "farm-hire": {0}, "banks": {0, 1}, "directory": {0}, "guides": {0, 1}, "ask": {0, 1}, "missing": {0, 1}, "polls": {0}, "help-check": {0}, "journey": {0, 1}, "add-place": {0}, "volunteer": {0}, "invite": {0, 1}, "gold": {0}, "links": {0}, "pin": {0},
+    "ad-report": {0}, "timings": {0}, "holidays": {0}, "clinic-token": {0}, "shopping-list": {0}, "this-week": {0}, "trains": {0}, "pilgrimage": {0}, "temple-trip": {0}, "tirumala": {0}, "mantralayam-route": {0}, "tech": {0}, "agri": {0}, "nipah": {0}, "90s": {0}, "home-services": {0, 1, 2}, "feedback": {0}, "deadlines": {0}, "society": {0, 1}, "metro": {0, 1}, "play": {0}, "quiz": {0}, "me": {0}, "photo-contest": {0}, "get-a-website": {0},
+    "sankranti": {0}, "whatsapp-sim": {0}, "shivaratri": {0}, "ugadi": {0}, "distance": {0, 1}, "local-news": {0, 1}, "sports": {0, 1}, "offers": {0}, "advertise": {0}, "weddings": {0}, "farmers": {0}, "farm-hire": {0}, "banks": {0, 1}, "directory": {0}, "guides": {0, 1}, "ask": {0, 1}, "missing": {0, 1}, "polls": {0}, "help-check": {0}, "journey": {0, 1}, "trips": {0, 1}, "add-place": {0}, "volunteer": {0}, "invite": {0, 1}, "gold": {0}, "links": {0}, "pin": {0},
     "near": {0, 1, 2},
 }
 
@@ -401,6 +419,20 @@ GENERIC = {
 # Only pages listed here get a Kannada address (?lang=kn) in the sitemap; the rest stay English-only.
 # To be checked by a native speaker.
 KN_PAGES: dict[str, tuple[str, str]] = {
+    "market-prices": ("ಮಾರುಕಟ್ಟೆ ಬೆಲೆಗಳು", "ತರಕಾರಿ ಮತ್ತು ಬೆಳೆಗಳ ಮಾರುಕಟ್ಟೆ ಬೆಲೆಗಳು"),
+    "sankranti": ("ಸಂಕ್ರಾಂತಿ 2027: ಶುಭಾಶಯ, ರಂಗೋಲಿ ಸ್ಪರ್ಧೆ, ಪ್ರವಾಸ",
+                  "ಸಂಕ್ರಾಂತಿ 15 ಜನವರಿ 2027: ನಿಮ್ಮ ಕುಟುಂಬದ ಹೆಸರಿನ ಶುಭಾಶಯ ಚಿತ್ರ, ರಂಗೋಲಿ ಫೋಟೋ ಸ್ಪರ್ಧೆ, ಕಾರ್ಯಕ್ರಮಗಳು, ಪ್ರವಾಸಗಳು."),
+    "exams": ("ಪರೀಕ್ಷೆ ದಿನಾಂಕ, ಪ್ರವೇಶ ಪತ್ರ, ಫಲಿತಾಂಶ",
+              "SSLC, ಪಿಯುಸಿ ಮತ್ತು ಇತರ ಪರೀಕ್ಷೆಗಳ ದಿನಾಂಕ, ಪ್ರವೇಶ ಪತ್ರ, ಫಲಿತಾಂಶ, ಅಧಿಕೃತ ಜಾಲತಾಣದ ಕೊಂಡಿಗಳೊಂದಿಗೆ."),
+    "shivaratri": ("ಮಹಾ ಶಿವರಾತ್ರಿ 2027: 6 ಮಾರ್ಚ್, ಶಿವ ದೇವಾಲಯಗಳು",
+                   "ಮಹಾ ಶಿವರಾತ್ರಿ ಶನಿವಾರ, 6 ಮಾರ್ಚ್ 2027: ಶಿವ ದೇವಾಲಯಗಳು ಮತ್ತು ದೂರ, ನಿಮ್ಮ ಕುಟುಂಬದ ಹೆಸರಿನ ಶುಭಾಶಯ ಚಿತ್ರ, ಕಾರ್ಯಕ್ರಮಗಳು."),
+    "distance": ("ರಸ್ತೆ ದೂರಗಳು", "ದೇವಾಲಯಗಳು ಮತ್ತು ಊರುಗಳ ನಡುವಿನ ರಸ್ತೆ ದೂರ, ಓಪನ್‌ಸ್ಟ್ರೀಟ್‌ಮ್ಯಾಪ್ ರಸ್ತೆಗಳಲ್ಲಿ ಅಳೆದದ್ದು."),
+    "whatsapp-sim": ("ವಾಟ್ಸಾಪ್ ಸಿಮ್ ನಿಯಮ 2027: ನಾನು ಏನು ಮಾಡಬೇಕು?",
+                     "ಜನವರಿ 1ರಂದು ವಾಟ್ಸಾಪ್ ನಿಲ್ಲುವುದಿಲ್ಲ. ಸಿಮ್ ಈ ಫೋನ್‌ನಲ್ಲಿದ್ದರೆ, ಬೇರೆ ಫೋನ್‌ನಲ್ಲಿದ್ದರೆ, ಕಳೆದರೆ ಅಥವಾ ಕಂಪ್ಯೂಟರ್ ಬಳಸಿದರೆ ಏನು ಮಾಡಬೇಕು, ನಕಲಿ ಕರೆಗಳನ್ನು ಗುರುತಿಸುವುದು ಹೇಗೆ."),
+    "ugadi": ("ಯುಗಾದಿ 2027: 7 ಏಪ್ರಿಲ್, ಶ್ರೀ ಪ್ಲವಂಗ ನಾಮ ಸಂವತ್ಸರ",
+              "ಯುಗಾದಿ ಬುಧವಾರ, 7 ಏಪ್ರಿಲ್ 2027: ಬೇವು-ಬೆಲ್ಲ, ನಿಮ್ಮ ಕುಟುಂಬದ ಹೆಸರಿನ ಶುಭಾಶಯ ಚಿತ್ರ, ಹತ್ತಿರದ ದೇವಾಲಯಗಳು, ಕಾರ್ಯಕ್ರಮಗಳು."),
+    "trips": ("ಕುಟುಂಬ ಪ್ರವಾಸಗಳು: ಹೈದರಾಬಾದ್, ವಿಶಾಖ, ಬೆಂಗಳೂರು, ವಿಜಯವಾಡ",
+              "ಹೈದರಾಬಾದ್, ವಿಶಾಖಪಟ್ಟಣ, ಅರಕು, ಬೆಂಗಳೂರು, ಮೈಸೂರು ಮತ್ತು ವಿಜಯವಾಡ ಕುಟುಂಬ ಪ್ರವಾಸದ ದಿನದ ಯೋಜನೆಗಳು: ನಕ್ಷೆ, ತೆರೆದಿರುವ ಸಮಯ, ಬಜೆಟ್."),
     "send-timings": ("ನಿಮ್ಮ ದೇವಾಲಯ ಅಥವಾ ಕ್ಲಿನಿಕ್ ಸಮಯ ಕಳುಹಿಸಿ",
                      "ದೇವಾಲಯ, ಚರ್ಚ್, ಮಸೀದಿ ಮತ್ತು ಕ್ಲಿನಿಕ್‌ಗಳಿಗಾಗಿ: ನಿಮ್ಮ ಸಮಯ ಕಳುಹಿಸಿ. ಉಚಿತ. ತೋರಿಸುವ ಮೊದಲು ನಾವು ಕರೆ ಮಾಡುತ್ತೇವೆ."),
     "delete-my-data": ("ನನ್ನ ಮಾಹಿತಿ ಅಳಿಸಿ",
@@ -467,21 +499,78 @@ NAV_KN = {"": "ಮುಖಪುಟ", "temples": "ದೇವಾಲಯಗಳು", "v
           "emergency": "ತುರ್ತು", "weather": "ಹವಾಮಾನ", "notices": "ಸೂಚನೆಗಳು"}
 
 
-HYD_TRIP = {
-    "en": ("Hyderabad in 4 days: family trip planner",
-           "Plan four days in Hyderabad with maps, a family budget and a checklist. Pick your stops and share your itinerary on WhatsApp.",
-           ("Golconda Fort, Birla Mandir and the Hussain Sagar lakefront",
-            "Sanghi Temple and Ramoji Film City",
-            "Yadadri and Swarnagiri temples, with an optional stop at Surendrapuri",
-            "Charminar, Chowmahalla Palace, Laad Bazaar and Koti")),
-    "te": ("హైదరాబాద్ నాలుగు రోజుల కుటుంబ యాత్ర",
-           "మ్యాప్‌లు, కుటుంబ బడ్జెట్‌తో హైదరాబాద్ యాత్ర ప్లాన్ చేయండి. ప్రదేశాలు ఎంచుకుని వాట్సాప్‌లో పంచుకోండి.",
-           ("గోల్కొండ కోట, బిర్లా మందిర్, హుస్సేన్ సాగర్", "సంఘీ ఆలయం, రామోజీ ఫిల్మ్ సిటీ",
-            "యాదాద్రి, స్వర్ణగిరి ఆలయాలు, కావాలంటే సురేంద్రపురి", "చార్మినార్, చౌమహల్లా ప్యాలెస్, లాడ్ బజార్, కోఠి")),
-    "kn": ("ಹೈದರಾಬಾದ್ ನಾಲ್ಕು ದಿನಗಳ ಕುಟುಂಬ ಪ್ರವಾಸ",
-           "ನಕ್ಷೆ ಮತ್ತು ಕುಟುಂಬದ ಬಜೆಟ್ ಬಳಸಿ ಹೈದರಾಬಾದ್ ಪ್ರವಾಸ ಯೋಜಿಸಿ. ಸ್ಥಳಗಳನ್ನು ಆರಿಸಿ ವಾಟ್ಸಾಪ್‌ನಲ್ಲಿ ಹಂಚಿಕೊಳ್ಳಿ.",
-           ("ಗೋಲ್ಕೊಂಡ ಕೋಟೆ, ಬಿರ್ಲಾ ಮಂದಿರ, ಹುಸೇನ್ ಸಾಗರ್", "ಸಂಘಿ ದೇವಸ್ಥಾನ ಮತ್ತು ರಾಮೋಜಿ ಫಿಲ್ಮ್ ಸಿಟಿ",
-            "ಯಾದಾದ್ರಿ ಮತ್ತು ಸ್ವರ್ಣಗಿರಿ, ಬೇಕಿದ್ದರೆ ಸುರೇಂದ್ರಪುರಿ", "ಚಾರ್ಮಿನಾರ್, ಚೌಮಹಲ್ಲಾ ಅರಮನೆ, ಲಾಡ್ ಬಜಾರ್ ಮತ್ತು ಕೋಟಿ")),
+# The page where a family makes its own trip: /trips/my
+MY_TRIP = {
+    "en": ("Make your own family trip plan", "Choose temples, forts and city sights, add your own stops and get clock times, driving time and a budget. Free, kept on your phone, shared on WhatsApp."),
+    "te": ("మీ సొంత కుటుంబ యాత్ర ప్లాన్", "ఆలయాలు, కోటలు, నగర ప్రదేశాలు ఎంచుకుని, మీ స్టాప్‌లు కలపండి. సమయాలు, ప్రయాణం, బడ్జెట్ వస్తాయి. ఉచితం, మీ ఫోన్‌లోనే ఉంటుంది."),
+    "kn": ("ನಿಮ್ಮ ಸ್ವಂತ ಕುಟುಂಬ ಪ್ರವಾಸ ಯೋಜನೆ", "ದೇವಸ್ಥಾನ, ಕೋಟೆ, ನಗರದ ಸ್ಥಳಗಳನ್ನು ಆರಿಸಿ, ನಿಮ್ಮ ನಿಲ್ದಾಣ ಸೇರಿಸಿ. ಸಮಯ, ಪ್ರಯಾಣ, ಬಜೆಟ್ ಸಿಗುತ್ತದೆ. ಉಚಿತ, ನಿಮ್ಮ ಫೋನ್‌ನಲ್ಲೇ ಇರುತ್ತದೆ."),
+}
+
+# Family trip planners, one page each: /journey/<city> (title, description, one line a day).
+TRIPS = {
+    "hyderabad": {
+        "en": ("Hyderabad 4 day trip plan with family: places, timings",
+               "Golconda Fort, Ramoji Film City, Yadadri and Charminar in four days: opening hours, ticket prices, a map and a family budget. Change it and share it on WhatsApp.",
+               ("Golconda Fort, Birla Mandir and the Hussain Sagar lakefront",
+                "Sanghi Temple and Ramoji Film City",
+                "Yadadri and Swarnagiri temples, with an optional stop at Surendrapuri",
+                "Charminar, Chowmahalla Palace, Laad Bazaar and Koti")),
+        "te": ("హైదరాబాద్ నాలుగు రోజుల కుటుంబ యాత్ర",
+               "మ్యాప్‌లు, కుటుంబ బడ్జెట్‌తో హైదరాబాద్ యాత్ర ప్లాన్ చేయండి. ప్రదేశాలు ఎంచుకుని వాట్సాప్‌లో పంచుకోండి.",
+               ("గోల్కొండ కోట, బిర్లా మందిర్, హుస్సేన్ సాగర్", "సంఘీ ఆలయం, రామోజీ ఫిల్మ్ సిటీ",
+                "యాదాద్రి, స్వర్ణగిరి ఆలయాలు, కావాలంటే సురేంద్రపురి", "చార్మినార్, చౌమహల్లా ప్యాలెస్, లాడ్ బజార్, కోఠి")),
+        "kn": ("ಹೈದರಾಬಾದ್ ನಾಲ್ಕು ದಿನಗಳ ಕುಟುಂಬ ಪ್ರವಾಸ",
+               "ನಕ್ಷೆ ಮತ್ತು ಕುಟುಂಬದ ಬಜೆಟ್ ಬಳಸಿ ಹೈದರಾಬಾದ್ ಪ್ರವಾಸ ಯೋಜಿಸಿ. ಸ್ಥಳಗಳನ್ನು ಆರಿಸಿ ವಾಟ್ಸಾಪ್‌ನಲ್ಲಿ ಹಂಚಿಕೊಳ್ಳಿ.",
+               ("ಗೋಲ್ಕೊಂಡ ಕೋಟೆ, ಬಿರ್ಲಾ ಮಂದಿರ, ಹುಸೇನ್ ಸಾಗರ್", "ಸಂಘಿ ದೇವಸ್ಥಾನ ಮತ್ತು ರಾಮೋಜಿ ಫಿಲ್ಮ್ ಸಿಟಿ",
+                "ಯಾದಾದ್ರಿ ಮತ್ತು ಸ್ವರ್ಣಗಿರಿ, ಬೇಕಿದ್ದರೆ ಸುರೇಂದ್ರಪುರಿ", "ಚಾರ್ಮಿನಾರ್, ಚೌಮಹಲ್ಲಾ ಅರಮನೆ, ಲಾಡ್ ಬಜಾರ್ ಮತ್ತು ಕೋಟಿ")),
+    },
+    "visakhapatnam": {
+        "en": ("Vizag and Araku 4 day trip plan: places, timings, budget",
+               "RK Beach, Simhachalam, Bheemili, Borra Caves and Araku in four days from Visakhapatnam: opening hours, a map and a family budget. Share it on WhatsApp.",
+               ("RK Beach, the submarine and aircraft museums and VUDA Park",
+                "Simhachalam temple, the zoo and Kailasagiri",
+                "Thotlakonda, the red sand hills, Bheemili and Rushikonda beach",
+                "Borra Caves and Araku Valley")),
+        "te": ("విశాఖపట్నం, అరకు నాలుగు రోజుల కుటుంబ యాత్ర",
+               "మ్యాప్‌లు, కుటుంబ బడ్జెట్‌తో విశాఖ యాత్ర ప్లాన్ చేయండి. ప్రదేశాలు ఎంచుకుని వాట్సాప్‌లో పంచుకోండి.",
+               ("ఆర్కే బీచ్, జలాంతర్గామి, విమాన మ్యూజియాలు, వుడా పార్క్", "సింహాచలం ఆలయం, జూ, కైలాసగిరి",
+                "తొట్లకొండ, ఎర్రమట్టి దిబ్బలు, భీమిలి, రుషికొండ బీచ్", "బొర్రా గుహలు, అరకు లోయ")),
+        "kn": ("ವಿಶಾಖಪಟ್ಟಣ, ಅರಕು ನಾಲ್ಕು ದಿನಗಳ ಕುಟುಂಬ ಪ್ರವಾಸ",
+               "ನಕ್ಷೆ ಮತ್ತು ಕುಟುಂಬದ ಬಜೆಟ್ ಬಳಸಿ ವಿಶಾಖಪಟ್ಟಣ ಪ್ರವಾಸ ಯೋಜಿಸಿ. ಸ್ಥಳಗಳನ್ನು ಆರಿಸಿ ವಾಟ್ಸಾಪ್‌ನಲ್ಲಿ ಹಂಚಿಕೊಳ್ಳಿ.",
+               ("ಆರ್‌ಕೆ ಬೀಚ್, ಜಲಾಂತರ್ಗಾಮಿ ಮತ್ತು ವಿಮಾನ ವಸ್ತುಸಂಗ್ರಹಾಲಯ, ವುಡಾ ಪಾರ್ಕ್", "ಸಿಂಹಾಚಲಂ ದೇವಸ್ಥಾನ, ಮೃಗಾಲಯ, ಕೈಲಾಸಗಿರಿ",
+                "ತೊಟ್ಲಕೊಂಡ, ಕೆಂಪು ಮರಳು ದಿಬ್ಬಗಳು, ಭೀಮಿಲಿ, ರುಷಿಕೊಂಡ ಬೀಚ್", "ಬೊರ್ರಾ ಗುಹೆಗಳು ಮತ್ತು ಅರಕು ಕಣಿವೆ")),
+    },
+    "bengaluru": {
+        "en": ("Bangalore and Mysore 4 day trip plan: places, timings",
+               "Lalbagh, Bannerghatta zoo, Nandi Hills and Mysore Palace in four days from Bengaluru: opening hours, tickets, a map and a family budget.",
+               ("Lalbagh, Tipu Sultan's palace, the science museum and Cubbon Park",
+                "Bannerghatta zoo and the ISKCON temple",
+                "Nandi Hills, Bhoga Nandeeshwara temple and Devanahalli fort",
+                "Srirangapatna, Mysore Palace, the zoo and Chamundi Hill")),
+        "te": ("బెంగళూరు, మైసూరు నాలుగు రోజుల కుటుంబ యాత్ర",
+               "మ్యాప్‌లు, కుటుంబ బడ్జెట్, తెరిచే వేళలతో బెంగళూరు, మైసూరు యాత్ర ప్లాన్ చేయండి. వాట్సాప్‌లో పంచుకోండి.",
+               ("లాల్‌బాగ్, టిప్పు ప్యాలెస్, సైన్స్ మ్యూజియం, కబ్బన్ పార్క్", "బన్నేరుఘట్ట జూ, ఇస్కాన్ ఆలయం",
+                "నంది కొండలు, భోగ నందీశ్వర ఆలయం, దేవనహళ్లి కోట", "శ్రీరంగపట్నం, మైసూరు ప్యాలెస్, జూ, చాముండి కొండ")),
+        "kn": ("ಬೆಂಗಳೂರು, ಮೈಸೂರು ನಾಲ್ಕು ದಿನಗಳ ಕುಟುಂಬ ಪ್ರವಾಸ",
+               "ನಕ್ಷೆ, ಕುಟುಂಬದ ಬಜೆಟ್ ಮತ್ತು ತೆರೆದಿರುವ ಸಮಯದೊಂದಿಗೆ ಬೆಂಗಳೂರು, ಮೈಸೂರು ಪ್ರವಾಸ ಯೋಜಿಸಿ. ವಾಟ್ಸಾಪ್‌ನಲ್ಲಿ ಹಂಚಿಕೊಳ್ಳಿ.",
+               ("ಲಾಲ್‌ಬಾಗ್, ಟಿಪ್ಪು ಅರಮನೆ, ವಿಜ್ಞಾನ ವಸ್ತುಸಂಗ್ರಹಾಲಯ, ಕಬ್ಬನ್ ಪಾರ್ಕ್", "ಬನ್ನೇರುಘಟ್ಟ ಮೃಗಾಲಯ ಮತ್ತು ಇಸ್ಕಾನ್ ದೇವಸ್ಥಾನ",
+                "ನಂದಿ ಬೆಟ್ಟ, ಭೋಗ ನಂದೀಶ್ವರ ದೇವಸ್ಥಾನ, ದೇವನಹಳ್ಳಿ ಕೋಟೆ", "ಶ್ರೀರಂಗಪಟ್ಟಣ, ಮೈಸೂರು ಅರಮನೆ, ಮೃಗಾಲಯ, ಚಾಮುಂಡಿ ಬೆಟ್ಟ")),
+    },
+    "vijayawada": {
+        "en": ("Vijayawada and Amaravati 3 day trip plan: places, timings",
+               "Kanaka Durga temple, Undavalli Caves, Amaravati and Kondapalli in three days: opening hours, a map and a family budget. Share it on WhatsApp.",
+               ("Kanaka Durga temple, Bhavani Island, Prakasam Barrage and the Ambedkar statue",
+                "Undavalli Caves, Mangalagiri and Amaravati",
+                "Kondapalli fort and toys, and Gunadala")),
+        "te": ("విజయవాడ, అమరావతి మూడు రోజుల కుటుంబ యాత్ర",
+               "మ్యాప్‌లు, కుటుంబ బడ్జెట్, తెరిచే వేళలతో విజయవాడ, అమరావతి యాత్ర ప్లాన్ చేయండి. వాట్సాప్‌లో పంచుకోండి.",
+               ("కనకదుర్గ ఆలయం, భవానీ ద్వీపం, ప్రకాశం బ్యారేజీ, అంబేద్కర్ విగ్రహం", "ఉండవల్లి గుహలు, మంగళగిరి, అమరావతి",
+                "కొండపల్లి కోట, బొమ్మలు, గుణదల")),
+        "kn": ("ವಿಜಯವಾಡ, ಅಮರಾವತಿ ಮೂರು ದಿನಗಳ ಕುಟುಂಬ ಪ್ರವಾಸ",
+               "ನಕ್ಷೆ, ಕುಟುಂಬದ ಬಜೆಟ್ ಮತ್ತು ತೆರೆದಿರುವ ಸಮಯದೊಂದಿಗೆ ವಿಜಯವಾಡ, ಅಮರಾವತಿ ಪ್ರವಾಸ ಯೋಜಿಸಿ. ವಾಟ್ಸಾಪ್‌ನಲ್ಲಿ ಹಂಚಿಕೊಳ್ಳಿ.",
+               ("ಕನಕದುರ್ಗಾ ದೇವಸ್ಥಾನ, ಭವಾನಿ ದ್ವೀಪ, ಪ್ರಕಾಶಂ ಬ್ಯಾರೇಜ್, ಅಂಬೇಡ್ಕರ್ ಪ್ರತಿಮೆ", "ಉಂಡವಲ್ಲಿ ಗುಹೆಗಳು, ಮಂಗಳಗಿರಿ, ಅಮರಾವತಿ",
+                "ಕೊಂಡಪಲ್ಲಿ ಕೋಟೆ, ಗೊಂಬೆಗಳು ಮತ್ತು ಗುಣದಲ")),
+    },
 }
 
 
@@ -490,15 +579,27 @@ def kn_text(path: str) -> tuple[str, str] | None:
     if locations.here().second_lang != "kn":
         return None
     parts = [p for p in path.strip("/").split("/") if p]
-    if parts == ["journey", "hyderabad"]:
-        return HYD_TRIP["kn"][:2]
+    if len(parts) == 2 and parts[0] == "market-prices":
+        return KN_PAGES.get("market-prices")
+    if len(parts) == 2 and parts[0] == "journey" and parts[1] in TRIPS:
+        return TRIPS[parts[1]]["kn"][:2]
+    if parts == ["trips", "my"]:
+        return MY_TRIP["kn"]
     if parts and parts[0] == "near":
         return near_kn(parts[1:], "kn")
+    if len(parts) == 2 and parts[0] == "metro":
+        return metro_stations.text(parts[1], "kn")
+    if len(parts) == 2 and parts[0] == "distance":
+        pair = distances.get(parts[1])
+        return (distances.title(pair, "kn"), distances.description(pair, "kn")) if pair and distances.kannada(pair) else None
+    if parts == ["distance"] and (told := distances.summary("kn")):
+        return f"{locations.here().name_te}: ರಸ್ತೆ ದೂರಗಳು", told
     if len(parts) == 2 and parts[0] == "invite":
         return f"ನಿಮಗೆ ಆಹ್ವಾನ: ನಮ್ಮ ಊರು {locations.here().name_te}", f"{locations.here().name_te}: ಹತ್ತಿರದ ಅಂಗಡಿ, ಸೇವೆ, ಬಸ್ ಮತ್ತು ಸೂಚನೆಗಳು. ಉಚಿತ, ಖಾತೆ ಬೇಕಿಲ್ಲ."
     if len(parts) > 1:
         return None
-    return KN_PAGES.get(parts[0] if parts else "")
+    head = parts[0] if parts else ""
+    return town_facts.kannada(head) or KN_PAGES.get(head)
 
 
 def _near_meta(slug: str) -> dict | None:
@@ -513,7 +614,7 @@ def _near_meta(slug: str) -> dict | None:
     if hit is None or hit[0] is not city:  # a new list, or names an editor has just corrected
         names: dict[str, dict] = {}
         for loc in city["localities"]:
-            names.setdefault(slugify(loc["name"]), loc)
+            names.setdefault(loc.get("page_slug") or slugify(loc["name"]), loc)
         hit = _near_by_slug[town] = (city, names)
     return hit[1].get(slug)
 
@@ -532,6 +633,8 @@ NEAR_TEXT: dict[str, dict[str, str]] = {
         "area_desc": "{area} ಇಂದ {km} ಕಿಮೀ ಒಳಗಿನ ಔಷಧಾಲಯ, ಆಸ್ಪತ್ರೆ, ಶಾಲೆ, ದಿನಸಿ ಮತ್ತು ಹೋಟೆಲ್‌ಗಳು, ಹತ್ತಿರದವು ಮೊದಲು. ಉಚಿತ, ಕನ್ನಡ ಮತ್ತು ಇಂಗ್ಲಿಷ್‌ನಲ್ಲಿ.",
         "cat_title": "{area} ಬಳಿಯ {what} · {city}",
         "cat_desc": "{area} ಇಂದ {km} ಕಿಮೀ ಒಳಗಿನ {what}, ಹತ್ತಿರದವು ಮೊದಲು, ದೂರ ಮತ್ತು ನಕ್ಷೆಯೊಂದಿಗೆ.",
+        "cat_names": "{area} ಬಳಿಯ {what}, ಹತ್ತಿರದವು ಮೊದಲು", "more": ". ಇನ್ನಷ್ಟು ಸ್ಥಳಗಳು ಪುಟದಲ್ಲಿ.",
+        "cat_none": "{area} ಇಂದ {km} ಕಿಮೀ ಒಳಗೆ {what} ಈಗ ನಮ್ಮ ಪಟ್ಟಿಯಲ್ಲಿ ಇಲ್ಲ. ಹತ್ತಿರದ ಪ್ರದೇಶಗಳನ್ನು ನೋಡಿ.",
         "credit": "ಮಾಹಿತಿ: OpenStreetMap ಮತ್ತು Overture Maps. ನಮ್ಮ ಊರು ಈ ಸ್ಥಳಗಳಿಗೆ ಇನ್ನೂ ಭೇಟಿ ನೀಡಿಲ್ಲ; ಹೋಗುವ ಮೊದಲು ಖಚಿತಪಡಿಸಿಕೊಳ್ಳಿ.",
         "all_areas": "ಎಲ್ಲ ಪ್ರದೇಶಗಳು", "all_of_city": "{city_in} ಎಲ್ಲ ಪ್ರದೇಶಗಳು", "see_all": "ಎಲ್ಲ {n} ನೋಡಿ",
         "also": "ಇನ್ನಷ್ಟು: {area}", "nearby": "ಹತ್ತಿರದ ಪ್ರದೇಶಗಳು",
@@ -543,6 +646,8 @@ NEAR_TEXT: dict[str, dict[str, str]] = {
         "area_desc": "{area} నుంచి {km} కి.మీ. లోపు మందుల షాపులు, ఆసుపత్రులు, బడులు, కిరాణా, హోటళ్లు, దగ్గరివి ముందు. ఉచితం, తెలుగు, ఇంగ్లీషులో.",
         "cat_title": "{area} దగ్గరి {what} · {city}",
         "cat_desc": "{area} నుంచి {km} కి.మీ. లోపు {what}, దగ్గరివి ముందు, దూరం, మ్యాప్‌తో.",
+        "cat_names": "{area} దగ్గరి {what}, దగ్గరివి ముందు", "more": ". ఇంకా చాలా ఈ పేజీలో.",
+        "cat_none": "{area} నుంచి {km} కి.మీ. లోపు {what} ఇప్పుడు మా జాబితాలో లేవు. దగ్గరి ప్రాంతాలు చూడండి.",
         "credit": "సమాచారం: OpenStreetMap, Overture Maps. మన ఊరు ఈ స్థలాలను ఇంకా చూడలేదు; వెళ్లే ముందు ఒకసారి నిర్ధారించుకోండి.",
         "all_areas": "అన్ని ప్రాంతాలు", "all_of_city": "{city_in} అన్ని ప్రాంతాలు", "see_all": "మొత్తం {n} చూడండి",
         "also": "{area} దగ్గర ఇంకా", "nearby": "దగ్గరి ప్రాంతాలు",
@@ -589,9 +694,47 @@ def lang_query(lang: str) -> str:
     return "?lang=te" if lang == "te" else "?lang=kn" if lang == "kn" else ""
 
 
+# A city outside the Telugu and Kannada states: the town pages' words about tomato prices, farms, MeeSeva and Telugu cinema
+# don't fit it.
+ENGLISH_CITY: dict[str, tuple[str, str]] = {
+    "trips": ("Trips from {town}: ready plans with a map", "Ready day plans in and around {town}, and longer family trips in the south, with maps, opening hours and a budget."),
+    "events": ("Events in {town}: festivals, schools and sports", "Festivals, school events, city events and local sports in {town}."),
+    "": ("Mana Ooru {town} ({local}): shops, services and places near you",
+         "{town} city guide: shops, pharmacies, hospitals, schools, restaurants and banks around your sector, nearest first, with emergency numbers."),
+    "market-prices": ("Vegetable and crop prices at the {town} market today", "Daily wholesale vegetable and crop prices at the {town} market, with a 30-day chart."),
+    "education": ("Schools and colleges in {town}", "Schools and colleges in {town} by sector and area."),
+    "weather": ("{town} weather today and 7-day rain forecast", "Today's weather in {town} and the 7-day forecast, with rain alerts."),
+    "alerts": ("Phone alerts for {town}", "Get power cut, water supply, area notice and festival alerts on your phone. No sign-up needed."),
+    "news": ("News: cricket, cinema, AI and tech, jobs and trending",
+             "Cricket, cinema, AI and technology, job notifications and trending headlines, linking to the original publishers."),
+    "learn": ("Learn: AI, online safety and fact-checking", "Plain-language guides to AI, UPI scams and checking viral messages."),
+    "nipah": ("Nipah virus: precautions, symptoms and latest news",
+              "How Nipah spreads, the precautions to take, the symptoms, when to go to hospital, and the latest news."),
+    "towns": ("Sectors and areas of {town}", "Explore shops and services by sector and area in {town}."),
+    "local-news": ("Local news from {town}", "News sent in by {town} residents and checked by our editors: schools, sports, health and city events."),
+    "visit": ("Places to visit in {town}: museums, parks, old forts and a day plan", "What to see in and around {town} on one map, with opening hours, "
+              "distance by road and a ready plan for your visit."),
+    "metro": ("{town} metro stations: what is near each one",
+              "Every metro station in {town} on one map: cafés, banks, hospitals and shops within 300 m, 500 m or 1 km, and where to change lines."),
+    "directory": ("{town} at a glance: offices and services", "{town}'s key facts, government offices, hospitals, pharmacies and more."),
+}
+
+
+# Temples and festivals of the Telugu and Kannada states. Far from them (Gurugram) the pages still open from a shared link,
+# but no menu, sitemap or search result offers them there. The same list for the menus: SOUTH in frontend/src/sections.ts.
+SOUTH = frozenset({"tirumala", "pilgrimage", "temple-trip", "mantralayam-route", "sankranti", "shivaratri", "ugadi"})
+
+
+def far() -> bool:
+    """The current town is outside the Telugu and Kannada states."""
+    return locations.here().second_lang == "hi"
+
+
 def page_text(head: str) -> tuple[str, str, str, str]:
     """(title_en, title_te, description_en, description_te) of a page, for the current town."""
     h = locations.here()
+    if own := town_facts.text(head) if head in ("", "about") else None:
+        return own
     if h.slug == locations.DEFAULT_SLUG:
         return PAGES[head]
     if h.slug == "bengaluru":
@@ -658,6 +801,9 @@ def page_text(head: str) -> tuple[str, str, str, str]:
         if head in city:
             title, summary = city[head]
             return title, title, summary, summary
+    if h.second_lang == "hi" and head in ENGLISH_CITY:
+        title, summary = (x.format(town=h.name_en, local=h.name_te) for x in ENGLISH_CITY[head])
+        return title, title, summary, summary
     if head in GENERIC:
         return tuple(x.format(town=h.name_en, te=h.name_te, district=h.district) for x in GENERIC[head])  # type: ignore[return-value]
     return tuple(x.replace("Pattikonda", h.name_en).replace("పత్తికొండ", h.name_te) for x in PAGES[head])  # type: ignore[return-value]
@@ -696,7 +842,7 @@ def _rupees(paise: int | None) -> str:
 def _place_list(places: list[Place], lang: str) -> str:
     items = []
     for p in places:
-        extra = p.summary or (p.category.name_en if p.category else "")
+        extra = (visit_page.summary_te(p) if lang == "te" else None) or p.summary or (p.category.name_en if p.category else "")
         items.append(f"<li>{_link(svc.place_path(p), _pick(lang, p.name_en, p.name_te), lang)}"
                      + (f" — {e(extra)}" if extra else "") + "</li>")
     return "<ul>" + "".join(items) + "</ul>" if items else ""
@@ -711,9 +857,19 @@ def _places(db: Session, *, group: str | None = None, category: str | None = Non
     return list(db.scalars(q.order_by(Place.name_en).limit(limit)).unique().all())
 
 
-def latest_price(db: Session, commodity: str = "tomato") -> MarketPrice | None:
-    return db.scalar(select(MarketPrice).where(MarketPrice.commodity == commodity, MarketPrice.market == locations.here().mandi_market)
+def latest_price(db: Session, commodity: str = "tomato", market: str | None = None) -> MarketPrice | None:
+    return db.scalar(select(MarketPrice).where(MarketPrice.commodity == commodity, MarketPrice.market == (market or locations.here().mandi_market),
+                                        MarketPrice.price_date <= today())
                      .order_by(MarketPrice.price_date.desc()).limit(1))
+
+
+def opening_price(db: Session) -> MarketPrice | None:
+    """The newest price of the crop the town's price page opens on, at the market it opens on."""
+    from . import mandi, market_page
+
+    market = market_page.shown(db)
+    crop = mandi.opening_crop(mandi.newest_dates(db, market, today()), today())
+    return latest_price(db, crop, market) if crop else None
 
 
 def _price_sentence(p: MarketPrice, lang: str) -> str:
@@ -722,31 +878,39 @@ def _price_sentence(p: MarketPrice, lang: str) -> str:
     when = p.price_date.strftime("%-d %b %Y")
     crop_en, crop_te, unit, _ = COMMODITIES.get(p.commodity, (p.commodity, p.commodity, "kg", ()))
     money = _rupees if unit == "kg" else (lambda v: f"₹{v:,}")  # paise per kg = rupees per quintal
-    main = money(p.modal_paise if p.modal_paise is not None else p.min_paise)
+    from .price_alerts import price_value
+    main = money(price_value(p))
     rng = f"{money(p.min_paise)}–{money(p.max_paise)}"
     market_en, market_te = MARKETS.get(p.market, (p.market, p.market))
+    if lang == "kn":
+        from .market_page import _name, LOOK
+        per = "ಕೆಜಿ" if unit == "kg" else "ಕ್ವಿಂಟಲ್"
+        return f"{_name(p.market)[2]} · {LOOK[p.commodity][1]} · {when} · {main}/{per} ({rng})"
     if lang == "te":
         per = "కిలోకు" if unit == "kg" else "క్వింటాలుకు"
         return f"{market_te} మార్కెట్‌లో {crop_te} ధర ({when}): {per} {main} (పరిధి {rng})."
     return f"{crop_en} price at {market_en} market on {when}: {main} per {unit} (range {rng})."
 
 
-def _crop_page(page: Page, db: Session, slug: str, lang: str) -> bool:
+def _crop_page(page: Page, db: Session, slug: str, lang: str, selected: str | None = None) -> bool:
     """/market-prices/<crop>: today's price, the week's change and the last few market days."""
-    from . import mandi, price_trends
+    from . import mandi, market_page, price_trends
 
     if slug not in mandi.COMMODITIES:
         return False
-    market = locations.here().mandi_market
-    rows = db.scalars(select(MarketPrice).where(MarketPrice.commodity == slug, MarketPrice.market == market)
+    market = selected if selected in mandi.MARKETS else market_page.shown(db)
+    page.noindex = page.noindex or not market_page.in_town(market)  # that market's own town has this page
+    rows = db.scalars(select(MarketPrice).where(MarketPrice.commodity == slug, MarketPrice.market == market,
+                                             MarketPrice.price_date <= today())
                       .order_by(MarketPrice.price_date.desc()).limit(10)).all()
     if not rows or (today() - rows[0].price_date).days > 60:
         return False
     en, te, unit, _ = mandi.COMMODITIES[slug]
-    m_en, m_te = mandi.MARKETS.get(market, (market, market))
-    page.title = (f"{te} ధర ఈరోజు · {m_te} మార్కెట్ (₹ {'కిలోకు' if unit == 'kg' else 'క్వింటాలుకు'})" if lang == "te"
-                  else f"{en} price today at {m_en} market (₹ per {unit})")
+    day = rows[0].price_date if (today() - rows[0].price_date).days < market_page.DAYS else None
+    page.title = market_page.titles(market, slug, day)[{"te": 1, "kn": 2}.get(lang, 0)]
     sentence = _price_sentence(rows[0], lang)
+    if rows[0].source:
+        sentence += " · " + rows[0].source
     wk = next((x for x in price_trends.week(db, market, today()) if x["slug"] == slug), None)
     change = ""
     if wk and wk["change_pct"] is not None:
@@ -761,7 +925,9 @@ def _crop_page(page: Page, db: Session, slug: str, lang: str) -> bool:
     head = ("<tr><th>తేదీ</th><th>పరిధి</th><th>సాధారణ ధర</th></tr>" if lang == "te"
             else "<tr><th>Date</th><th>Range</th><th>Most common</th></tr>")
     page.body = f"<p><strong>{e(page.description)}</strong></p><table>{head}{trs}</table>"
-    page.canonical_path = "/market-prices" if slug == "tomato" else f"/market-prices/{slug}"  # tomato is the main page
+    root = market_page.data(db, market) if slug == "tomato" else None
+    same = root and root["opens"] == slug and not root["basket"]
+    page.canonical_path = "/market-prices" if same else f"/market-prices/{slug}"
     page.crumbs.append((te if lang == "te" else en, f"/market-prices/{slug}"))
     return True
 
@@ -771,12 +937,11 @@ def _crop_page(page: Page, db: Session, slug: str, lang: str) -> bool:
 # {town} and {town_te} are filled in for the current town. Only what the site itself does is described.
 GUIDE: dict[str, tuple[tuple[str, str], tuple[str, str]]] = {
     "market-prices": (
-        ("Prices here are the wholesale rates at the {town} market yard, taken from the government's Agmarknet "
-         "price reports. The most common price is what most lots sold for that day; the range shows the lowest "
-         "and highest lots. Tomato and onion are shown per kg, field crops per quintal (100 kg), as farmers quote them.",
-         "ఇక్కడి ధరలు {town_te} మార్కెట్ యార్డులోని టోకు ధరలు. ఇవి ప్రభుత్వ అగ్‌మార్క్‌నెట్ ధరల నివేదికల నుండి తీసుకున్నవి. "
+        ("Prices here are from the government's Agmarknet price reports for the {town} market. Shop prices are usually higher. The most common price is what most lots sold for that day; the range shows the lowest "
+         "and highest lots. Vegetables are shown per kg, field crops per quintal (100 kg), as farmers quote them.",
+         "ఇక్కడి ధరలు {town_te} మార్కెట్‌వి, ప్రభుత్వ అగ్‌మార్క్‌నెట్ ధరల నివేదికల నుండి తీసుకున్నవి. దుకాణాల్లో ధరలు సాధారణంగా ఎక్కువ. "
          "సాధారణ ధర అంటే ఆ రోజు ఎక్కువ లాట్లు అమ్ముడైన ధర; పరిధి అంటే ఆ రోజు అతి తక్కువ, అతి ఎక్కువ ధరలు. "
-         "టమాటా, ఉల్లిపాయ కిలోకు, మిగతా పంటలు రైతులు చెప్పుకునే విధంగా క్వింటాలుకు (100 కిలోలు) చూపిస్తాం."),
+         "కూరగాయలు కిలోకు, మిగతా పంటలు రైతులు చెప్పుకునే విధంగా క్వింటాలుకు (100 కిలోలు) చూపిస్తాం."),
         ("Before taking a load to market, compare today's price with the 30-day chart. Tap a crop to see its last "
          "few market days, and turn on price alerts to get the price on your phone.",
          "సరుకు మార్కెట్‌కు తీసుకెళ్లే ముందు నేటి ధరను 30 రోజుల చార్ట్‌తో పోల్చి చూడండి. ఒక పంటపై నొక్కితే గత కొన్ని "
@@ -791,6 +956,14 @@ GUIDE: dict[str, tuple[tuple[str, str], tuple[str, str]]] = {
          "trip. If a time here is wrong, tell us from the page and residents' reports are used to correct it.",
          "పండుగ రోజుల్లో, వర్షాకాలంలో సమయాలు మారవచ్చు, కాబట్టి దూర ప్రయాణానికి ముందు బస్ స్టేషన్‌లో ఒకసారి అడిగి "
          "తెలుసుకోండి. ఇక్కడ ఉన్న సమయం తప్పయితే పేజీ నుండే మాకు చెప్పండి; ఊరి ప్రజలు చెప్పిన వివరాలతో సరిచేస్తాం."),
+    ),
+    "buses-no-times": (
+        ("This page gives the bus stand of {town}, road distances to places around it and the railway station to use.",
+         "ఈ పేజీలో {town_te} బస్టాండ్ ఎక్కడ ఉంది, చుట్టుపక్కల ఊర్లకు రోడ్డు దూరం, రైలుకు ఏ స్టేషన్ అనేది తెలుసుకోవచ్చు."),
+        ("Tap a place to see the distance and open the route. Bus times are not added yet, so ask at the bus stand; if you "
+         "know one, add it from the page and it shows once three people say the same.",
+         "ఒక ఊరిపై నొక్కితే దూరం, దారి కనిపిస్తాయి. బస్సు సమయాలు ఇంకా చేర్చలేదు, కాబట్టి బస్టాండ్‌లో అడగండి. మీకు తెలిసిన సమయం ఉంటే "
+         "పేజీ నుండే చేర్చండి; ముగ్గురు ఒకటే చెబితే అది కనిపిస్తుంది."),
     ),
     "temples": (
         ("Temples in {town} with darshan timings, the main pujas and upcoming festivals and jataras. Each temple "
@@ -930,14 +1103,19 @@ def _other_places(db: Session, lang: str) -> str:
     return f"<h2>{e(_pick(lang, 'Places', 'ప్రదేశాలు'))}</h2>{_place_list(places, lang)}" if places else ""
 
 
-def _guide(head: str, lang: str) -> str:
+def _guide(head: str, lang: str, db: Session) -> str:
     """The GUIDE text for a section page in English or Telugu (nothing for Kannada pages)."""
     g = GUIDE.get(head)
     if not g or lang not in ("en", "te"):
         return ""
     h = locations.here()
     i = 1 if lang == "te" else 0
-    about, use = (p[i].format(town=h.name_en, town_te=h.name_te) for p in g)
+    en, te = h.name_en, h.name_te
+    if head == "market-prices":  # another market's prices when the town's own sends none
+        from . import mandi, market_page
+        market = market_page.shown(db)
+        en, te = (en, te) if market == h.mandi_market else mandi.MARKETS[market]
+    about, use = (p[i].format(town=en, town_te=te) for p in g)
     return (f"<section><h2>{e(_pick(lang, 'About this page', 'ఈ పేజీ గురించి'))}</h2><p>{e(about)}</p>"
             f"<h2>{e(_pick(lang, 'How to use it', 'ఎలా ఉపయోగించాలి'))}</h2><p>{e(use)}</p></section>")
 
@@ -946,10 +1124,11 @@ def _lists(head: str, db: Session, lang: str) -> str:
     """Real data for a section page in the reader's language: other crops' prices, bus routes, phone numbers."""
     te = lang == "te"
     if head == "market-prices":
+        from . import market_page
         from .mandi import COMMODITIES
-        items = []
+        items, market = [], market_page.shown(db)
         for slug, (en, te_name, _, _) in COMMODITIES.items():
-            p = latest_price(db, slug)
+            p = latest_price(db, slug, market)
             if p and (today() - p.price_date).days <= 60:
                 items.append(f"<li>{_link('/market-prices/' + slug, te_name if te else en, lang)}: {e(_price_sentence(p, lang))}</li>")
         return (f"<h2>{e(_pick(lang, 'Latest price of each crop', 'ఒక్కో పంట తాజా ధర'))}</h2><ul>{''.join(items)}</ul>") if items else ""
@@ -985,7 +1164,7 @@ EMPTY_WHEN = {
     "services": "services", "doctors": "doctors", "events": "events", "jobs": "jobs", "learn": "learn", "stories": "stories",
     "towns": "towns", "offers": "offers", "weddings": "weddings", "banks": "banks", "ask": "questions", "guides": "guides",
     "farm-hire": "farm_hire", "local-news": "local_news", "sports": "sports", "exams": "exams", "gold": "gold",
-    "property": "property", "plots": "property", "news/cricket": "cricket", "news/cinema": "cinema", "news/trending": "news",
+    "property": "property", "plots": "property", "rentals": "rentals", "news/cricket": "cricket", "news/cinema": "cinema", "news/trending": "news",
     "news/tech": "tech_news", "news/jobs": "job_news", "news/agri": "agri_news", "news/health": "health_news",
     "mantralayam-route": "mantralayam_route",
 }
@@ -1002,7 +1181,7 @@ def empty_pages(db: Session) -> frozenset[str]:
     return frozenset(p for p, key in EMPTY_WHEN.items() if not counts.get(key) and not area.get(p))
 
 
-def build(path: str, db: Session, lang: str) -> Page:
+def build(path: str, db: Session, lang: str, *, market: str | None = None, crop: str | None = None) -> Page:
     parts = [p for p in path.strip("/").split("/") if p]
     head = parts[0] if parts else ""
     rest = len(parts) - 1 if parts else 0
@@ -1018,10 +1197,11 @@ def build(path: str, db: Session, lang: str) -> Page:
         page = Page(title=town_name(lang), description=_pick(lang, home[2], home[3]))
     page.noindex = head in ("neighbourhood", "search", "admin", "owner", "your-shop", "send-timings", "ad-report", "clinic-token", "shopping-list", "society", "wishes", "posters", "me", "pin", "invite") or (head in ("list-your-shop", "issues") and rest > 0)
     # Towns still being prepared stay out of search engines until they are published.
-    page.noindex = page.noindex or locations.here().status != "published"
+    page.noindex = page.noindex or locations.here().status != "published" or (far() and head in SOUTH)
     if lang == "kn" and (kt := kn_text(path)):
         page.title, page.description = kt
-    if rest <= 1 and "/".join(parts) in EMPTY_WHEN and "/".join(parts) in empty_pages(db):
+    empty = rest <= 1 and "/".join(parts) in EMPTY_WHEN and "/".join(parts) in empty_pages(db)
+    if empty:
         page.noindex = True
     name = page_text(head)[1 if lang == "te" else 0].split(":")[0] if head in PAGES else ""
     if head:
@@ -1029,16 +1209,65 @@ def build(path: str, db: Session, lang: str) -> Page:
 
     if not parts:
         _home(page, db, lang)
+    elif head == "trips" and rest:
+        if parts[1:] != ["my"]:
+            return _not_found(lang)
+        page.title, page.description = MY_TRIP.get(lang, MY_TRIP["en"])
+        page.crumbs.append((page.title, "/trips/my"))
+        page.body = f"<p>{e(page.description)}</p>" + "".join(
+            f"<h2>{_link('/journey/' + city, trip.get(lang, trip['en'])[0], lang)}</h2><p>{trip_text.places(city, lang)}</p>" for city, trip in TRIPS.items())
+    elif head == "trips":
+        page.body = f"<p>{e(page.description)}</p><p>{_link('/trips/my', MY_TRIP.get(lang, MY_TRIP['en'])[0], lang)}</p>" + "".join(
+            f"<h2>{_link('/journey/' + city, trip.get(lang, trip['en'])[0], lang)}</h2><p>{e('; '.join(trip.get(lang, trip['en'])[2]))}</p>"
+            for city, trip in TRIPS.items())
+        page.jsonld.append({"@context": "https://schema.org", "@type": "ItemList", "name": page.title,
+                            "itemListElement": [{"@type": "ListItem", "position": i, "name": trip.get(lang, trip["en"])[0], "url": url_for("/journey/" + city, lang)}
+                                                for i, (city, trip) in enumerate(TRIPS.items(), 1)]})
+    elif head == "sankranti":
+        page.body = (f"<p>{e(page.description)}</p>{trip_text.sankranti(lang, locations.here().second_lang == 'kn')}<ul>"
+                     + "".join(f"<li>{_link('/' + p, _section_name(p, lang), lang)}</li>" for p in ("photo-contest", "holidays", "events", "temples", "trips")) + "</ul>")
+    elif head == "whatsapp-sim":
+        page.body = (f"<p>{e(page.description)}</p>{sim_rule.text(lang)}<ul>"
+                     + "".join(f"<li>{_link('/' + p, _section_name(p, lang), lang)}</li>" for p in ("learn", "emergency", "alerts")) + "</ul>")
+    elif head == "exams":
+        found = exam_timetables.heading(lang)
+        if found:
+            page.title, page.description = found
+        page.body = (f"<p>{e(page.description)}</p>{exam_timetables.text(lang)}<ul>"
+                     + "".join(f"<li>{_link('/' + p, _section_name(p, lang), lang)}</li>" for p in ("deadlines", "holidays", "education")) + "</ul>")
+    elif head == "shivaratri":
+        page.body = (f"<p>{e(page.description)}</p>{shivaratri.text(db, lang)}<ul>"
+                     + "".join(f"<li>{_link('/' + p, _section_name(p, lang), lang)}</li>" for p in ("temples", "events", "holidays", "trips")) + "</ul>")
+    elif head == "ugadi":
+        page.body = (f"<p>{e(page.description)}</p>{ugadi.text(db, lang)}<ul>"
+                     + "".join(f"<li>{_link('/' + p, _section_name(p, lang), lang)}</li>" for p in ("temples", "events", "holidays", "trips")) + "</ul>")
+    elif head == "metro" and rest:
+        if not _station(page, db, parts[1], lang):
+            return _not_found(lang)
+    elif head == "metro" and metro_stations.here():
+        from .routers.metro import state
+
+        if not state(db)["on"]:  # the route planner is hidden: the page is the list of stations
+            page.title, page.description = metro_stations.INDEX["kn" if lang == "kn" else "en"]
+        page.body = f"<p>{e(page.description)}</p>" + metro_stations.index_body(lang, lambda p, words: _link(p, words, lang))
+    elif head == "metro" and (stations := metro_map.body()):
+        page.body = f"<p>{e(page.description)}</p>{stations}"
+    elif head == "distance":
+        if not _distance(page, db, parts[1] if rest else "", lang):
+            return _not_found(lang)
     elif head == "journey":
-        title, description, days = HYD_TRIP.get(lang, HYD_TRIP["en"])
         if not rest:
-            page.body = f"<p>{e(page.description)}</p><p>{_link('/journey/hyderabad', title, lang)}</p>"
-        elif parts[1] != "hyderabad":
+            page.body = f"<p>{e(page.description)}</p>" + "".join(
+                f"<p>{_link('/journey/' + city, trip.get(lang, trip['en'])[0], lang)}</p>" for city, trip in TRIPS.items())
+        elif rest > 1 or parts[1] not in TRIPS:
             return _not_found(lang)
         else:
+            title, description, days = TRIPS[parts[1]].get(lang, TRIPS[parts[1]]["en"])
             page.title, page.description = title, description
-            page.crumbs.append((title, "/journey/hyderabad"))
-            page.body = f"<p>{e(description)}</p><ol>" + "".join(f"<li>{e(day)}</li>" for day in days) + "</ol>"
+            page.crumbs.append((title, "/journey/" + parts[1]))
+            page.body = f"<p>{e(description)}</p><ol>" + "".join(f"<li>{e(day)}</li>" for day in days) + "</ol>" + trip_text.itinerary(parts[1], lang) + "<ul>" + "".join(
+                f"<li>{_link('/journey/' + city, trip.get(lang, trip['en'])[0], lang)}</li>" for city, trip in TRIPS.items() if city != parts[1]) + f"<li>{_link('/trips/my', MY_TRIP.get(lang, MY_TRIP['en'])[0], lang)}</li></ul>"
+            page.jsonld.append(trip_text.structured(parts[1], title, description, url_for("/journey/" + parts[1], lang)))
             page.jsonld.append({"@context": "https://schema.org", "@type": "ItemList", "name": title,
                                 "itemListElement": [{"@type": "ListItem", "position": i, "name": day}
                                                     for i, day in enumerate(days, 1)]})
@@ -1058,8 +1287,13 @@ def build(path: str, db: Session, lang: str) -> Page:
         from .buses import regional_types
         TYPES = regional_types()
         deps = r.departures
-        page.title = (f"{locations.here().name_en} to {r.destination} bus timings" if lang != "te"
-                      else f"{locations.here().name_te} నుండి {r.destination_te or r.destination} బస్సు సమయాలు")
+        pair = distances.get(r.slug)
+        here_en, here_te, to_te = locations.here().name_en, locations.here().name_te, r.destination_te or r.destination
+        if deps:
+            page.title = f"{here_te} నుండి {to_te} బస్సు సమయాలు" if lang == "te" else f"{here_en} to {r.destination} bus timings"
+        else:  # no times yet: the title promises only what the page has
+            km = f"{pair['km']} {'కి.మీ.' if lang == 'te' else 'km'}, " if pair and pair.get("km") else ""
+            page.title = f"{here_te} నుండి {to_te} బస్సు: {km}ఎక్కే చోటు" if lang == "te" else f"{here_en} to {r.destination} bus: {km}where to board"
         times = ", ".join(d.departs.strftime("%H:%M") for d in deps[:12])
         if lang == "te":
             page.description = (f"{locations.here().name_te} నుండి {r.destination_te or r.destination} బస్సులు: {times}. {r.boarding_point} లో ఎక్కండి."
@@ -1070,27 +1304,48 @@ def build(path: str, db: Session, lang: str) -> Page:
         rows = "".join(f"<li>{d.departs:%H:%M} · {e(TYPES.get(d.bus_type, TYPES['other'])[1 if lang == 'te' else 0])}"
                        + (f" · via {e(d.via)}" if d.via else "") + "</li>" for d in deps)
         page.body = f"<p>{e(page.description)}</p>" + (f"<ul>{rows}</ul>" if rows else "")
+        if pair:
+            page.description += " " + distances.answer(pair, lang)
+        if not deps:
+            page.description += " బస్సు సమయాలు ఇంకా చేర్చలేదు." if lang == "te" else " Bus times are not added yet."
+        if pair:
+            page.body += distances.links([pair], lang)
         page.crumbs.append((r.destination, "/" + path.strip("/")))
     elif head == "learn" and rest == 1:
         if not _article(page, db, parts[1], lang):
             return _not_found(lang)
     elif head == "news" and rest == 1:
-        if parts[1] not in NEWS_NAMES:
+        if parts[1] not in news_page.NAMES:
             return _not_found(lang)
-        page.title = _pick(lang, *NEWS_NAMES[parts[1]])
-        page.description = "Headlines linking to the original publishers."
+        news_page.fill(page, db, parts[1], lang)
     elif head in ("events", "jobs") and rest == 1:
         if parts[1] not in ("submit", "post"):
             return _not_found(lang)
         page.noindex = True
     elif head == "market-prices" and rest == 1:
-        if not _crop_page(page, db, parts[1], lang):
+        if not _crop_page(page, db, parts[1], lang, market):
             return _not_found(lang)
     elif head == "market-prices":
-        p = latest_price(db)
-        if p:
-            page.description = _price_sentence(p, lang) + " " + page.description
-            page.body = f"<p><strong>{e(_price_sentence(p, lang))}</strong></p>"
+        from . import market_page
+        d = market_page.data(db, market, crop)
+        i = {"te": 1, "kn": 2}.get(lang, 0)
+        page.title = d["titles"][i]
+        name = d["market"]["name"][i]
+        if d["crop"]["price"] is None:
+            page.description = [f"No recent price report for {name}. Choose another market or set an alert.",
+                                f"{name} తాజా ధరలు ఇంకా అందలేదు. మరో మార్కెట్ చూడండి లేదా అలర్ట్ పెట్టుకోండి.",
+                                f"{name} ಇತ್ತೀಚಿನ ಬೆಲೆಗಳು ಇನ್ನೂ ಲಭ್ಯವಿಲ್ಲ. ಬೇರೆ ಮಾರುಕಟ್ಟೆ ನೋಡಿ ಅಥವಾ ಸೂಚನೆ ಪಡೆಯಿರಿ."][i]
+        elif d["basket"] and not crop:
+            page.description = page.title + " · " + ", ".join(x["name"][i] for x in d["crops"] if x["slug"] in d["basket"]["crops"])
+        else:
+            p = latest_price(db, d["crop"]["slug"], d["market"]["market"])
+            page.description = _price_sentence(p, lang)
+        page.body = f"<p><strong>{e(page.description)}</strong></p>"
+    elif head == "rentals" and not rest and empty:
+        page.description = {
+            "te": "ప్రస్తుతం అద్దె ప్రకటనలు లేవు. మీ ఇంటిని లేదా గదిని ఉచితంగా జాబితాలో చేర్చండి.",
+            "kn": "ಸದ್ಯ ಬಾಡಿಗೆ ಜಾಹೀರಾತುಗಳಿಲ್ಲ. ನಿಮ್ಮ ಮನೆ ಅಥವಾ ಕೊಠಡಿಯನ್ನು ಉಚಿತವಾಗಿ ಸೇರಿಸಿ.",
+        }.get(lang, "No active rentals here yet. List a room or home for rent free of charge.")
     elif head in ("visit", "temples"):
         places = _places(db, group="visit") if head == "visit" else _places(db, category="pattikonda-temples") + _places(db, category="places-of-worship")
         page.body = _place_list(places, lang)
@@ -1099,18 +1354,24 @@ def build(path: str, db: Session, lang: str) -> Page:
             trips = db.scalars(select(TripPlan).where(TripPlan.status == "published").order_by(TripPlan.id)).all()
             if trips:
                 page.body += (f"<h2>{e(_pick(lang, 'Suggested trips', 'సూచించిన యాత్రలు'))}</h2><ul>"
-                              + "".join(f"<li>{_link('/visit/trips/' + t.slug, _pick(lang, t.title_en, t.title_te), lang)}</li>" for t in trips) + "</ul>")
+                              + "".join(f"<li>{_link('/visit/trips/' + t.slug, trip_roads.name(_pick(lang, t.title_en, t.title_te), t.days, lang), lang)}</li>" for t in trips) + "</ul>")
+            if locations.here().second_lang != "hi" and (own := visit_list.words(visit_list.data(db), lang, page.title)):
+                page.title, page.description = own if ":" not in page.title else (page.title, own[1])  # a title that says more stays
+            page.body += distances.links(distances.of_town(locations.here().slug), lang)
     elif head in ("shops", "education", "cinemas", "services"):
         group = {"cinemas": "movies"}.get(head, head)
-        page.body = _place_list(_places(db, group=group), lang)
+        page.body = _place_list([p for p in _places(db, group=group) if not p.is_fictional], lang)  # never a made-up example shop
     elif head in ("about", "stories"):
         sections = ("story",) if head == "stories" else ("name", "timeline")
         entries = db.scalars(select(HistoryEntry).where(HistoryEntry.status == "published", HistoryEntry.section.in_(sections))
                              .order_by(HistoryEntry.section, HistoryEntry.sort_order, HistoryEntry.id)).all()
+        local = "te" if lang == locations.here().second_lang else "en"  # Kannada towns keep Kannada in the _te fields
         page.body = "".join(
-            f"<section><h2>{e(_pick(lang, h.title_en, h.title_te))}</h2>"
+            f"<section><h2>{e(_pick(local, h.title_en, h.title_te))}</h2>"
             + (f"<p><em>{e(h.period_label)}</em></p>" if h.period_label else "")
-            + _paras(_pick(lang, h.body_en, h.body_te)) + "</section>" for h in entries)
+            + _paras(_pick(local, h.body_en, h.body_te)) + "</section>" for h in entries)
+        if head == "about":
+            page.body = _glance(db, lang, full=True) + page.body
     elif head == "events":
         _events(page, db, lang)
     elif head == "schemes" and rest == 1:
@@ -1289,18 +1550,38 @@ def build(path: str, db: Session, lang: str) -> Page:
                                      f"{e(_pick(lang, a.summary_en, a.summary_te))}</li>" for a in arts) + "</ul>"
     if rest == 0 and head in ("shops", "education", "doctors", "services", "temples", "buses", "cinemas"):
         _area_lists(page, db, head, lang)
+    timetable = head != "buses" or _bus_times(db)  # nothing may promise bus times while the town has none
+    if rest == 0 and not timetable and "next buses" in page_text("buses")[0] and page.description == page_text("buses")[3 if lang == "te" else 2]:
+        name = locations.here().name_te if lang == "te" else locations.here().name_en
+        page.title, page.description = bus_page.words(bus_page.data(db), lang) or (
+            (f"{name} నుండి బస్సులు", f"{name} నుండి బస్సు సమయాలు ఇంకా చేర్చలేదు. మీకు తెలిసిన సమయం చేర్చండి.") if lang == "te"
+            else (f"Buses from {name}", f"Bus times from {name} are not added yet. Add one you know."))
+    if rest == 0 and head == "trains" and lang != "kn":
+        page.title, page.description = train_page.words(train_page.data(db), lang)
+    if rest == 0 and (today := page_facts.description(head, db, lang)):
+        page.description = today
     if not page.body:
         page.body = f"<p>{e(page.description)}</p>"
     if rest == 0:
         page.body += page_facts.section(head, db, lang)
+    if rest == 0 and head in BY_AREA:
+        page.body += _by_area(db, BY_AREA[head], lang)
+    elif rest == 0 and head in ("shops", "metro", "about", "visit"):
+        page.body += _top_areas(db, lang)
+    if rest == 0 and head == "buses":
+        page.body += bus_page.body(bus_page.data(db), lang)
+    elif rest == 0 and head == "trains":
+        page.body += train_page.body(db, lang)
     if not parts or (rest == 0 and head in ("about", "contact")):
         page.body += _independent(lang)
     if rest == 0 and head == "directory":
         page.body += _other_places(db, lang)
-    if rest == 0 and head in GUIDE and locations.here().second_lang == "te":
-        page.body += _lists(head, db, lang) + _guide(head, lang)
+    if rest == 0 and head in GUIDE and locations.here().second_lang == "te" and not (head == "market-prices" and market):
+        page.body += _lists(head, db, lang) + _guide(head if timetable else "buses-no-times", lang, db)
     elif rest == 0 and head == "emergency":  # phone numbers matter in every town, Kannada ones too
         page.body += _lists(head, db, lang)
+    if head == "market-prices" and len(page.crumbs) > 1:
+        page.crumbs[1] = ({"te": "మార్కెట్ ధరలు", "kn": "ಮಾರುಕಟ್ಟೆ ಬೆಲೆಗಳು"}.get(lang, "Market prices"), "/market-prices")
     if page.crumbs and len(page.crumbs) > 1:
         page.jsonld.append({"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
             {"@type": "ListItem", "position": i + 1, "name": n, "item": url_for(p, lang)} for i, (n, p) in enumerate(page.crumbs)]})
@@ -1318,11 +1599,15 @@ AREA_TYPES = {"restaurants": "Restaurant", "bakeries": "Bakery", "cafes-juice": 
               "petrol-bunks": "GasStation", "post-offices": "PostOffice", "police": "PoliceStation", "cinemas": "MovieTheater"}
 
 
+def _bus_times(db: Session) -> bool:
+    return bool(db.scalar(select(func.count()).select_from(BusDeparture).join(BusRoute).where(BusRoute.status == "published")))
+
+
 def _area_lists(page: Page, db: Session, head: str, lang: str) -> None:
     """The town's area lists (Kodigehalli) on its Shops, Education and Doctors pages: the nearest places of each
     group as plain text, the same lists the app shows, plus a schema.org ItemList. Positions and names come from
     OpenStreetMap and Overture Maps (data/places), never from Google."""
-    from .area_places import SEO_AREA, section_groups
+    from .area_places import SEO_AREA, counted, section_groups, short_label
 
     if locations.here().slug not in SEO_AREA:
         _town_lists(page, db, head, lang)
@@ -1336,7 +1621,7 @@ def _area_lists(page: Page, db: Session, head: str, lang: str) -> None:
     kn = lang == "kn"
     total = sum(n for _en, _kn, n, _rows in groups)
     if not kn:
-        names = ", ".join(f"{n} {en.split(' and ')[0].split(',')[0].lower()}" for en, _kn, n, _rows in groups[:3])
+        names = ", ".join(counted(n, short_label(en)) for en, _kn, n, _rows in groups[:3])
         more = " and more" if len(groups) > 3 else ""
         page.description = (f"{total:,} places near {near}, Bengaluru: {names}{more}. Nearest first, with walking "
                             "distance and directions. Free, in Kannada and English.")
@@ -1385,7 +1670,7 @@ KIND_TYPES = {"temple": "HinduTemple", "mosque": "Mosque", "church": "Church", "
 def _town_lists(page: Page, db: Session, head: str, lang: str) -> None:
     """A town's places from its open map list on one of its section pages: the same places the app shows, by kind, the
     nearest to the centre first."""
-    from .area_places import KINDS, category_label, town_groups, town_kinds
+    from .area_places import KINDS, category_label, counted, town_groups, town_kinds
 
     by_kind = KINDS.get(head)
     groups = town_kinds(db, head) if by_kind else town_groups(db, head)
@@ -1395,7 +1680,7 @@ def _town_lists(page: Page, db: Session, head: str, lang: str) -> None:
     name, total = here.name_te if te else here.name_en, sum(n for _c, n, _r in groups)
     kinds = [(by_kind[c][te] if by_kind else category_label(c, lang), n) for c, n, _r in groups]
     kept = page.description if head == "temples" and page.body else ""  # its own temples' darshan hours come first
-    top = "; ".join(f"{label}: {n}" for label, n in kinds[:3]) if te else ", ".join(f"{n} {label.split(',')[0].lower()}" for label, n in kinds[:3])
+    top = "; ".join(f"{label}: {n}" for label, n in kinds[:3]) if te else ", ".join(counted(n, label.split(",")[0]) for label, n in kinds[:3])
     page.description = (f"{name}: మ్యాప్‌లో ఉన్న {total} {TOWN_LISTS[head][1]} ({top}). దూరం, మ్యాప్ లింక్‌తో, ఉచితం." if te else
                         f"{total:,} {TOWN_LISTS[head][0]} on the map in {name}: {top}. "
                         "With distance and a map link, free.")
@@ -1403,6 +1688,8 @@ def _town_lists(page: Page, db: Session, head: str, lang: str) -> None:
         page.title = f"{name}: ఆసుపత్రులు, క్లినిక్‌లు, మందుల షాపులు" if te else f"Hospitals, clinics and pharmacies in {name}"
         page.description += (" డాక్టర్ల పేర్లు, సమయాలు ఇంకా చేర్చలేదు. అత్యవసరమైతే 108." if te else
                              " Doctors' names and timings are not added yet. In an emergency call 108.")
+    elif head == "shops":
+        page.title, page.description = shop_page.words([(c, n) for c, n, _r in groups], total, lang)
     elif head == "temples" and not kept:
         page.title = f"{name}: గుడులు, చర్చిలు, మసీదులు" if te else f"Temples, churches and mosques in {name}"
         page.description += " దర్శనం, ప్రార్థన సమయాలు ఇంకా చేర్చలేదు." if te else " Darshan and prayer times are not added yet."
@@ -1415,11 +1702,13 @@ def _town_lists(page: Page, db: Session, head: str, lang: str) -> None:
                                 f"{total} cinema{'s' * (total != 1)} on the map in {name}, with distance and a map link. "
                                 "Show times are not added yet, and some may have closed.")
     elif head == "buses":
-        if db.scalar(select(func.count()).select_from(BusDeparture).join(BusRoute).where(BusRoute.status == "published")):
+        if _bus_times(db):
             kept = page_text("buses")[3 if te else 2]
         else:
             page.title = f"{name}: బస్టాండ్లు, రైల్వే స్టేషన్లు" if te else f"Bus stands and railway stations in {name}"
             page.description += " బస్సు సమయాలు ఇంకా చేర్చలేదు." if te else " Bus times are not added yet."
+            if own := bus_page.words(bus_page.data(db), lang):
+                page.title, page.description = own
     parts = [f"<p>{e(page.description)}</p>", "<p>" + e(
         f"దూరం {name} మధ్య నుంచి. సమాచారం: OpenStreetMap, Overture Maps. మన ఊరు ఇంకా ఈ స్థలాలను చూడలేదు." if te else
         f"Distances are from the centre of {name}. Place data: OpenStreetMap contributors and Overture Maps. "
@@ -1439,6 +1728,8 @@ def _town_lists(page: Page, db: Session, head: str, lang: str) -> None:
             if r.lat is not None and r.lon is not None and r.pos_source in ("osm", "overture"):
                 thing["geo"] = {"@type": "GeoCoordinates", "latitude": round(r.lat, 5), "longitude": round(r.lon, 5)}
             items.append(thing)
+    if head == "shops":
+        parts.append(shop_page.links(shop_page.towns(db, total), lang) if total <= shop_page.FEW else "")
     page.description = kept or page.description
     page.body += "".join(parts)  # the places with a page of their own come first
     page.jsonld.append({"@context": "https://schema.org", "@type": "ItemList", "name": page.title,
@@ -1446,11 +1737,19 @@ def _town_lists(page: Page, db: Session, head: str, lang: str) -> None:
                         "itemListElement": [{"@type": "ListItem", "position": i + 1, "item": t} for i, t in enumerate(items)]})
 
 
+# The lists whose description starts with how many there are (tried on these two first; the others keep theirs).
+COUNTED_LISTS = ("hospitals", "pharmacies")
+# The groups of hospitals (area_answers.CARE) in English, Kannada and Telugu; the same words as frontend near/AreaList.tsx.
+CARE_TEXT = {"hospital": ("Hospitals", "ಆಸ್ಪತ್ರೆಗಳು", "ఆసుపత్రులు"), "clinic": ("Clinics and others", "ಕ್ಲಿನಿಕ್ ಮತ್ತು ಇತರೆ", "క్లినిక్‌లు, ఇతరాలు"),
+             "dental": ("Dentists", "ದಂತ ಚಿಕಿತ್ಸೆ", "దంత వైద్యం"), "lab": ("Labs and scans", "ಲ್ಯಾಬ್ ಮತ್ತು ಸ್ಕ್ಯಾನ್", "ల్యాబ్, స్కాన్"),
+             "doctor": ("Doctors", "ವೈದ್ಯರು", "డాక్టర్లు"), "animal": ("Animal hospitals", "ಪಶು ಆಸ್ಪತ್ರೆ", "పశువుల ఆసుపత్రులు")}
+
+
 def _near(page: Page, db: Session, rest: list[str], lang: str) -> bool:
     """An area page of the city list (B3): "Pharmacies near Hoodi". The nearest real places as text, with links to
     the area's other categories and to nearby areas; a schema.org ItemList. Only pages area_places.near_pages allows.
     In English, or in the city's own language (Kannada for Bengaluru, Telugu for Hyderabad)."""
-    from .area_places import NEAR_RADIUS_M, category_label, near_detail, near_list, near_neighbours, near_page
+    from .area_places import NEAR_RADIUS_M, category_label, counted, near_category, near_detail, near_neighbours, near_page, short_label
 
     if not rest:
         return _near_index(page, db, lang)
@@ -1465,13 +1764,13 @@ def _near(page: Page, db: Session, rest: list[str], lang: str) -> bool:
     name = area["name_local"] if local else area["name"]
     km = NEAR_RADIUS_M // 1000
     base = f"/near/{area['slug']}"
-    langs = "Kannada and English" if here.second_lang == "kn" else "Telugu and English"
+    langs = locations.pages_in(here)
 
     def label(c: str) -> str:
         return category_label(c, local or "en")
 
     def dist(m: int) -> str:
-        return "≈ " + (f"{m // 50 * 50 or 50} m" if m < 1000 else f"{m / 1000:.1f} km")
+        return "≈ " + area_answers.dist(m, local or "en")
 
     def li(p: dict) -> str:
         return f"<li>{e(p['name'])}" + (f" — {e(p['area'])}" if p["area"] else "") + f" · {dist(p['dist'])}</li>"
@@ -1482,15 +1781,28 @@ def _near(page: Page, db: Session, rest: list[str], lang: str) -> bool:
     if cat is None:
         detail = near_detail(db, area)
         exact = detail["summary"]["counts"]  # the page's figures: exact, not the grid's
-        cats = sorted(area["counts"], key=lambda c: -exact.get(c, 0))
+        cats = [c for c in sorted(area["counts"], key=lambda c: -exact.get(c, 0)) if exact.get(c)]
         if not local:
-            top = ", ".join(f"{exact.get(c, 0)} {label(c).split(' and ')[0].split(',')[0].lower()}" for c in cats[:3])
+            top = ", ".join(counted(exact.get(c, 0), short_label(label(c))) for c in cats[:3])
             page.title = f"Shops, schools and hospitals near {name}, {city}"
             page.description = (f"Within {km} km of {name}, {city}: {top} and more. Nearest first, with distance "
                                 f"and map. Free, in {langs}.")
         else:
             page.title, page.description = near_kn(rest, local) or (page.title, page.description)
-        sections = []
+        page.description = area_answers.sentence(name, detail["answers"], local or "en") or page.description  # names say more than counts
+        # Give each neighbourhood a stable, bilingual identity in the initial HTML.
+        district = f"{name} ({area['name']})" if local and name != area["name"] else name
+        page.jsonld.append({
+            "@context": "https://schema.org", "@type": "Place", "@id": url_for(base, "en") + "#area",
+            "name": name, "alternateName": area["name"] if local else area.get("name_local") or name,
+            "geo": {"@type": "GeoCoordinates", "latitude": area["lat"], "longitude": area["lon"]},
+            "containedInPlace": {"@type": "City", "name": city},
+        })
+        overview = " · ".join(f"{label(c)} ({exact[c]})" for c in cats[:4])
+        sections = [f"<p><strong>{e(district)} · {e(town_name(lang))}</strong> — {e(overview)}</p>",
+                    area_answers.block(name, detail["answers"], area_answers.travel(area["lat"], area["lon"]), local or "en",
+                                       lambda c, words: _link(base + "/" + c, words, lang),
+                                       lambda s, words: _link("/metro/" + s, words, lang))]
         for c in cats:
             places = detail["first"][c]
             more = t["see_all"].format(n=exact.get(c, 0)) if local else f"See all {exact.get(c, 0)}"
@@ -1498,32 +1810,38 @@ def _near(page: Page, db: Session, rest: list[str], lang: str) -> bool:
                             f"<p>{_link(base + '/' + c, more, lang)}</p></section>")
         body = "".join(sections)
     else:
-        places = near_list(db, area, cat)
-        if len(places) < 3:
-            return False
+        found = near_category(db, area, cat)
+        places = found["list"]
         if not local:
             page.title = f"{label(cat)} near {name}, {city}"
-            page.description = f"{label(cat)} within {km} km of {name}, {city}, nearest first"
-            for n, p in enumerate(places[:3]):  # as many names as search results have room for
-                longer = page.description + (": " if n == 0 else ", ") + p["name"]
-                if len(longer) > 145:
-                    break
-                page.description = longer
-            page.description += " and more."
+            page.description = area_answers.listing(f"{label(cat)} near {name}, nearest first", places, " and more.")[0]
         else:
             page.title, page.description = near_kn(rest, local) or (page.title, page.description)
+            named, n = area_answers.listing(t["cat_names"].format(area=name, what=label(cat)), places, t["more"], local, room=135)
+            page.description = named if n else page.description
+        if cat in COUNTED_LISTS and (says := area_answers.counted(label(cat), name, km, found["total"], found["sure"], local or "en")):
+            page.description = says
+        if not places:  # a page search engines have stays when its last place goes, and says so
+            page.description = (t["cat_none"].format(area=name, km=km, what=label(cat)) if local else
+                                f"Our list has no {label(cat).lower()} within {km} km of {name}, {city} now. See the nearby areas.")
         page.crumbs.append((label(cat), base + "/" + cat))
         others = [c for c in area["counts"] if c != cat]
-        body = (f"<ul>{''.join(li(p) for p in places)}</ul>"
-                + f"<h2>{e(t['also'].format(area=name) if local else 'Also near ' + name)}</h2><ul>"
+        if found["grouped"]:  # hospitals, then clinics, dentists …, each nearest first
+            body = "".join(f"<h2>{e(CARE_TEXT[k['kind']][area_answers._n(local or 'en')])} ({k['count']})</h2><ul>"
+                           + "".join(li(p) for p in places + [r for r in found["rows"] if r not in places] if p["kind"] == k["kind"]) + "</ul>"
+                           for k in found["kinds"])
+        else:
+            body = f"<ul>{''.join(li(p) for p in places)}</ul>"
+        body = (body + f"<h2>{e(t['also'].format(area=name) if local else 'Also near ' + name)}</h2><ul>"
                 + "".join(f"<li>{_link(base + '/' + c, label(c), lang)}</li>" for c in others) + "</ul>")
         items = [{"@type": AREA_TYPES.get(cat, "LocalBusiness"), "name": p["name"],
                   "address": {"@type": "PostalAddress", "addressLocality": p["area"] or area["name"], "addressRegion": here.state,
                               "addressCountry": "IN"},
                   **({"geo": {"@type": "GeoCoordinates", "latitude": round(p["lat"], 5), "longitude": round(p["lon"], 5)}}
                      if p["pos"] in ("osm", "overture", "pilot") else {})} for p in places[:10]]
-        page.jsonld.append({"@context": "https://schema.org", "@type": "ItemList", "name": page.title, "numberOfItems": len(items),
-                            "itemListElement": [{"@type": "ListItem", "position": i + 1, "item": t} for i, t in enumerate(items)]})
+        if items:
+            page.jsonld.append({"@context": "https://schema.org", "@type": "ItemList", "name": page.title, "numberOfItems": len(items),
+                                "itemListElement": [{"@type": "ListItem", "position": i + 1, "item": t} for i, t in enumerate(items)]})
     near = near_neighbours(db, area, 8, cat)
     if near:
         body += (f"<h2>{e(t['nearby'] if local else 'Nearby areas')}</h2><ul>"
@@ -1539,7 +1857,8 @@ def _near(page: Page, db: Session, rest: list[str], lang: str) -> bool:
 KNOWN_AREAS = {"bengaluru": ("Whitefield", "Koramangala", "Hoodi", "Jayanagar", "Indiranagar", "Hebbal"),
                "hyderabad": ("Madhapur", "Gachibowli", "Kukatpally", "Banjara Hills", "Ameerpet", "Secunderabad"),
                "vijayawada": ("Patamata", "Krishna Lanka", "Kanuru", "Gollapudi", "Labbipet", "Gunadala"),
-               "visakhapatnam": ("MVP Colony", "Gajuwaka", "Maddilapalem", "Rushikonda", "Pendurthi", "Marripalem")}
+               "visakhapatnam": ("MVP Colony", "Gajuwaka", "Maddilapalem", "Rushikonda", "Pendurthi", "Marripalem"),
+               "gurugram": ("Cyber City", "DLF Phase 1", "Sector 14", "Sector 56", "Palam Vihar", "Manesar")}
 
 
 def _near_index(page: Page, db: Session, lang: str) -> bool:
@@ -1558,7 +1877,7 @@ def _near_index(page: Page, db: Session, lang: str) -> bool:
         page.title = f"All areas of {here.name_en}: shops, schools and hospitals near you"
         have = {a["name"] for _, g in groups for a in g}
         known = [n for n in KNOWN_AREAS.get(here.slug, ()) if n in have][:4]
-        langs = "Kannada and English" if here.second_lang == "kn" else "Telugu and English"
+        langs = locations.pages_in(here)
         page.description = (f"{count} {here.name_en} neighbourhoods from A to Z" + (f", including {', '.join(known)}" if known else "")
                             + ": pharmacies, hospitals, schools and groceries near each, nearest first. "
                             f"Free, in {langs}.")
@@ -1612,7 +1931,7 @@ INDEPENDENT = {
           '(such as manaooru.co.in), and it is not a government site.',
     "te": 'mana-ooru.com ఒక స్వతంత్ర సైట్. "మన ఊరు" పేరుతో ఉన్న ఇతర యాప్‌లు లేదా సైట్‌లతో (ఉదా. manaooru.co.in) '
           'దీనికి సంబంధం లేదు, ఇది ప్రభుత్వ సైట్ కాదు.',
-    "kn": 'mana-ooru.com ಒಂದು ಸ್ವತಂತ್ರ ಸೈಟ್. "ಮನ ಊರು" ಹೆಸರಿನ ಬೇರೆ ಯಾವುದೇ ಆ್ಯಪ್ ಅಥವಾ ಸೈಟ್‌ಗೆ (ಉದಾ. manaooru.co.in) '
+    "kn": 'mana-ooru.com ಒಂದು ಸ್ವತಂತ್ರ ಸೈಟ್. "ನಮ್ಮ ಊರು" ಹೆಸರಿನ ಬೇರೆ ಯಾವುದೇ ಆ್ಯಪ್ ಅಥವಾ ಸೈಟ್‌ಗೆ (ಉದಾ. manaooru.co.in) '
           'ಇದಕ್ಕೆ ಸಂಬಂಧವಿಲ್ಲ, ಮತ್ತು ಇದು ಸರ್ಕಾರಿ ಸೈಟ್ ಅಲ್ಲ.',
 }
 
@@ -1622,11 +1941,6 @@ def _independent(lang: str) -> str:
     return f"<div data-nosnippet><p>{e(INDEPENDENT.get(lang, INDEPENDENT['en']))}</p></div>"
 
 
-NEWS_NAMES = {
-    "cricket": ("Cricket news", "క్రికెట్ వార్తలు"), "cinema": ("Telugu cinema news", "తెలుగు సినిమా వార్తలు"),
-    "trending": ("Trending", "ట్రెండింగ్"), "tech": ("AI and tech news", "ఏఐ, టెక్ వార్తలు"),
-    "jobs": ("Job notifications", "ఉద్యోగ నోటిఫికేషన్లు"), "agri": ("Farming news", "వ్యవసాయ వార్తలు"), "health": ("Health alerts", "ఆరోగ్య హెచ్చరికలు"),
-}
 SECTIONS_KEEP_S = 600  # which sections have something in them changes rarely, and every home page view needs it
 _sections_kept: dict[str, tuple[float, list[str]]] = {}
 
@@ -1653,7 +1967,7 @@ def _all_sections(db: Session, lang: str) -> str:
 
 def _section_name(path: str, lang: str) -> str:
     if path.startswith("news/"):
-        return _pick(lang, *NEWS_NAMES[path.removeprefix("news/")])
+        return news_page.name(path.removeprefix("news/"), lang)
     kn = kn_text(path) if lang == "kn" else None
     title = kn[0] if kn else page_text(path)[1 if lang == "te" else 0]
     return title.split(" · ")[0].split(":")[0]
@@ -1673,20 +1987,63 @@ def _top_areas(db: Session, lang: str) -> str:
     return f"<h2>{e(title)}</h2><ul>{items}<li>{_link('/near', NEAR_TEXT[local]['all_areas'] if local else 'All areas, A to Z', lang)}</li></ul>"
 
 
+BY_AREA = {"doctors": "hospitals", "education": "schools", "banks": "banks-atms"}  # a list page -> its kind on the area pages
+BY_AREA_TITLE = {"hospitals": ("Hospitals by area", "ప్రాంతాల వారీగా ఆసుపత్రులు", "ಪ್ರದೇಶವಾರು ಆಸ್ಪತ್ರೆಗಳು"),
+                 "schools": ("Schools by area", "ప్రాంతాల వారీగా బడులు", "ಪ್ರದೇಶವಾರು ಶಾಲೆಗಳು"),
+                 "banks-atms": ("Banks and ATMs by area", "ప్రాంతాల వారీగా బ్యాంకులు, ఏటీఎంలు", "ಪ್ರದೇಶವಾರು ಬ್ಯಾಂಕ್ ಮತ್ತು ಎಟಿಎಂಗಳು")}
+
+
+def _by_area(db: Session, category: str, lang: str) -> str:
+    """The same kind of place in the city's best-known areas ("Hospitals by area")."""
+    from .area_places import near_top
+
+    areas = near_top(db, 24, category)
+    if not areas:
+        return ""
+    local = near_lang(lang)
+    title = BY_AREA_TITLE[category][{"te": 1, "kn": 2}.get(local or "", 0)]
+    items = "".join(f"<li>{_link('/near/' + a['slug'] + '/' + category, (a['name_local'] or a['name']) if local else a['name'], lang)}</li>" for a in areas)
+    return f"<h2>{e(title)}</h2><ul>{items}<li>{_link('/near', NEAR_TEXT[local]['all_areas'] if local else 'All areas, A to Z', lang)}</li></ul>"
+
+
+def _around(db: Session, place: Place, lang: str) -> str:
+    """The area pages closest to a place."""
+    from .area_places import near_point
+
+    if place.is_fictional or place.latitude is None or place.longitude is None:
+        return ""
+    areas = near_point(db, place.latitude, place.longitude)
+    if not areas:
+        return ""
+    local = near_lang(lang)
+    temple = place.category.slug == "temples"
+    title = {"te": "ఈ ఆలయం చుట్టుపక్కల" if temple else "ఈ చోటు చుట్టుపక్కల", "kn": "ಈ ದೇವಸ್ಥಾನದ ಸುತ್ತಮುತ್ತ" if temple else "ಈ ಸ್ಥಳದ ಸುತ್ತಮುತ್ತ"}.get(
+        local or "", "Around this temple" if temple else "Around this place")
+    items = "".join(f"<li>{_link('/near/' + a['slug'], (a['name_local'] or a['name']) if local else a['name'], lang)} · ≈ {area_answers.dist(a['dist'], local or 'en')}</li>"
+                    for a in areas)
+    return f"<h2>{e(title)}</h2><ul>{items}</ul>"
+
+
+def _glance(db: Session, lang: str, *, full: bool = False) -> str:
+    from .routers.directory import facts
+
+    return town_facts.body(facts(db), town_facts.lists(db), lang, full=full) if town_facts.here() else ""
+
+
 def _home(page: Page, db: Session, lang: str) -> None:
     h = locations.here()
     # The site's name for search results. "Mana Ooru" ("our town") is a common phrase that another app
     # (manaooru.co.in) uses as its whole name, so this site never claims plain "Mana Ooru". Search engines
     # show one name for the whole domain (taken from the home page), and the domain serves every town, so
     # that name is the web address itself; each town's own name is given as another name.
-    local = "ನಮ್ಮ ಊರು" if h.second_lang == "kn" else "మన ఊరు"
+    local = {"kn": "ನಮ್ಮ ಊರು", "te": "మన ఊరు"}.get(h.second_lang, "Mana Ooru")
     root = h.slug == locations.DEFAULT_SLUG
     page.jsonld.append({
         "@context": "https://schema.org", "@type": "WebSite",
         "name": "mana-ooru.com" if root else f"Mana Ooru {h.name_en}",
         "alternateName": [f"Mana Ooru {h.name_en}", f"{local} {h.name_te}", "Mana-Ooru.com", h.name_en, h.name_te]
         if root else [f"{local} {h.name_te}", h.name_en, h.name_te],
-        "url": url_for("/", "en"), "inLanguage": ["en", h.second_lang],
+        "url": url_for("/", "en"), "inLanguage": ["en", h.second_lang] if h.second_lang in locations.PAGES_IN else ["en"],
         "description": INDEPENDENT["en"],
         "disambiguatingDescription": f"An independent town guide for {h.name_en}, {h.state}, at mana-ooru.com; "
                                      "not the app or site of any other \"Mana Ooru\".",
@@ -1697,7 +2054,7 @@ def _home(page: Page, db: Session, lang: str) -> None:
         "@context": "https://schema.org", "@type": "City", "name": h.name_en, "alternateName": h.name_te,
         "geo": {"@type": "GeoCoordinates", "latitude": h.latitude, "longitude": h.longitude},
         "containedInPlace": {"@type": "AdministrativeArea", "name": f"{h.district} district, {h.state}, India"},
-        "url": url_for("/about", "en"),
+        "url": url_for("/about", "en"), **({"sameAs": t["same_as"]} if (t := town_facts.here()) else {}),
     })
     bits = []
     p = latest_price(db)
@@ -1710,9 +2067,12 @@ def _home(page: Page, db: Session, lang: str) -> None:
              "బస్సులు, వైద్యులు, ప్రకటనలు, మన ప్రాంత కథలు — తెలుగు, ఇంగ్లీషులో ఒకే చోట.")
     if h.slug != locations.DEFAULT_SLUG:
         intro = (f"{h.name_en}, {h.district} district, {h.state}: shops, temples, market prices, buses, doctors and notices, "
-                 f"in English and {'Kannada' if h.second_lang == 'kn' else 'Telugu'}.") if lang != "te" else (
+                 f"in {' and '.join(reversed(locations.pages_in(h).split(' and ')))}.") if lang != "te" else (
                  f"{h.name_te}: దుకాణాలు, దేవాలయాలు, మార్కెట్ ధరలు, బస్సులు, వైద్యులు, ప్రకటనలు — తెలుగు, ఇంగ్లీషులో ఒకే చోట.")
-    bits.append(f"<p>{e(intro)}</p>")
+    if glance := _glance(db, lang):
+        bits.append(glance + f"<p>{_link('/about', _section_name("about", lang), lang)}</p>")
+    else:
+        bits.append(f"<p>{e(intro)}</p>")
     visit = _places(db, group="visit", limit=20)
     if visit:
         bits.append(f"<h2>{e(f'Places to visit near {h.name_en}' if lang != 'te' else f'{h.name_te} దగ్గర దర్శనీయ స్థలాలు')}</h2>"
@@ -1750,27 +2110,91 @@ def _place(page: Page, db: Session, slug: str, lang: str) -> bool:
         page.noindex = True
     page.description = " · ".join(bits)
     page.image = place_image(place)
+    station = police.is_station(place) and not place.is_fictional
+    found = police.number(db, place) if station and not place.phone else None
+    phone = found.number if found else place.phone
+    if station:
+        page.title = police.title(place, phone, lang)
+        page.description = police.description(place, phone, bool(found and found.checked_on), lang)
+    visit = place.category.group_key == "visit" and not place.is_fictional
+    if visit:
+        page.title = visit_page.title(place, lang) or page.title
+        page.description = visit_page.description(place, lang) or page.description
     ld = place_jsonld(place, url_for(path, lang), svc_abs(page.image) if page.image else None, lang)
+    if ld and station:
+        ld["@type"] = "PoliceStation"
+        if phone:
+            ld["telephone"] = phone
     if ld:
         page.jsonld.insert(0, ld)
     section = path.split("/")[1]
-    page.crumbs = [(town_name(lang), "/"),
-                   ((page_text(section)[1 if lang == "te" else 0].split(":")[0] if section in PAGES else "") or section, "/" + section),
-                   (name, path)]
+    if section == "places":  # offices and services have no list of their own: the town's directory lists them
+        parent = ("పోలీస్ స్టేషన్లు" if lang == "te" else "Police stations") if station else ("డైరెక్టరీ" if lang == "te" else "Directory")
+        page.crumbs = [(town_name(lang), "/"), (parent, "/directory"), (name, path)]
+    else:
+        page.crumbs = [(town_name(lang), "/"),
+                       ((page_text(section)[1 if lang == "te" else 0].split(":")[0] if section in PAGES else "") or section, "/" + section),
+                       (name, path)]
     body = [f"<p>{e(page.description)}</p>"]
     body.append(_paras(place.description))
+    if station:
+        page.body = "".join(body) + police.body(db, place, phone, lang) + _around(db, place, lang)
+        return True
     facts = []
     if place.address or place.landmark:
         facts.append(("Address" if lang != "te" else "చిరునామా", place.address or place.landmark))
     if place.phone:
         facts.append(("Phone" if lang != "te" else "ఫోన్", place.phone))
-    for row in place.opening_hours or []:
-        days = ", ".join(["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"][d] for d in row.get("days", []))
-        facts.append(("Open" if lang != "te" else "సమయం", f"{days} {row.get('opens')}–{row.get('closes')}"))
+    if at := visit_page.hours_text(place.opening_hours, lang):
+        facts.append(("Open" if lang != "te" else "సమయం", at[0].upper() + at[1:]))
     if facts:
         body.append("<dl>" + "".join(f"<dt>{e(k)}</dt><dd>{e(str(v))}</dd>" for k, v in facts) + "</dl>")
+    body.append(distances.links(distances.touching([place.slug], locations.here().slug), lang))
+    if visit:
+        body.append(visit_page.more(db, place, lang))
+    body.append(_around(db, place, lang))
     page.body = "".join(body)
     return True
+
+
+def _station(page: Page, db: Session, slug: str, lang: str) -> bool:
+    """A metro station's page: what is within a short walk, and the stations before and after (metro_stations.py)."""
+    s = metro_stations.get(slug)
+    if s is None:
+        return False
+    lang = "kn" if lang == "kn" else "en"
+    n, h = "name_local" if lang == "kn" else "name", locations.here()
+    page.title, page.description = metro_stations.text(slug, lang)
+    text, named = metro_stations.body(db, s, lang, lambda p, words: _link(p, words, lang))
+    page.description = named or page.description
+    page.noindex = page.noindex or bool(s.get("few"))
+    page.body = f"<p>{e(page.description)}</p>{text}"
+    page.crumbs = [(town_name(lang), "/"), (metro_stations.TEXT[lang]["all"], "/metro"), (s[n], f"/metro/{slug}")]
+    page.jsonld.append({"@context": "https://schema.org", "@type": "SubwayStation", "name": metro_stations.TEXT[lang]["station"].format(name=s[n]),
+                        "url": url_for(f"/metro/{slug}", lang), "geo": {"@type": "GeoCoordinates", "latitude": s["lat"], "longitude": s["lon"]},
+                        "address": {"@type": "PostalAddress", "addressLocality": h.name_en, "addressRegion": h.state, "addressCountry": "IN"}})
+    return True
+
+
+def _distance(page: Page, db: Session, name: str, lang: str) -> bool:
+    """A town's road distances, or one of them ("Gooty to Kasapuram distance: about 34 km by road")."""
+    if not name:
+        found = distances.of_town(locations.here().slug)
+        page.noindex = page.noindex or not found  # a town with none of its own still opens the page, with all of them
+        page.description = distances.summary(lang) or page.description
+        page.body = f"<p>{html.escape(page.description)}</p>" + distances.links(found or distances.pairs(), lang, 40)
+        return True
+    pair = distances.get(name)
+    if pair is None:
+        return False
+    page.title, page.description = distances.title(pair, lang), distances.description(pair, lang)
+    page.crumbs.append((page.title.split(":")[0], f"/distance/{name}"))
+    page.body = distances.body(pair, lang, {p.slug for p in _places(db, group="visit")})
+    return True
+
+
+def _own_words(lang: str, en: str | None, te: str | None) -> str | None:
+    return te if lang == "te" else en
 
 
 def _trip(page: Page, db: Session, slug: str, lang: str) -> bool:
@@ -1781,18 +2205,27 @@ def _trip(page: Page, db: Session, slug: str, lang: str) -> bool:
         return False
     page.title = tp.title_en + (f" · {tp.title_te}" if tp.title_te else "") if lang != "te" else (tp.title_te or tp.title_en)
     page.description = _pick(lang, tp.summary_en, getattr(tp, "summary_te", None))
-    page.crumbs.append((page.title, f"/visit/trips/{slug}"))
+    page.crumbs.append((page.title, f"/visit/trips/{slug}"))  # its short name; the title below also says from where and how far
     # The stops in order, as text and as schema.org TouristTrip, so search engines can show the itinerary.
     from . import services as svc
 
     trip = svc.trip_out(db, tp)
     if not trip.stops:
         return True
+    page.title = _own_words(lang, trip.page_title_en, trip.page_title_te) or page.title
+    if road := _own_words(lang, trip.road_en, trip.road_te):
+        page.description = f"{road} {page.description or ''}".strip()
     e = html.escape
     base = get_settings().site_url.rstrip("/")
     names = [(_pick(lang, leg.place.name_en, leg.place.name_te), leg.place.slug) for leg in trip.stops]
     days = f"{tp.days} day" + ("s" if tp.days > 1 else "") if lang != "te" else f"{tp.days} రోజు" + ("లు" if tp.days > 1 else "")
-    page.body = f"<p>{e(page.description or '')}</p><p>{e(days)}</p>" + page_facts.trip(tp, trip, lang)
+    page.body = f"<p>{e(page.description or '')}</p><p>{e(days)}</p>" + (city_days.body(trip) or page_facts.trip(tp, trip, lang))
+    page.body += page_facts.trip_elsewhere(trip_roads.elsewhere(db, slug), lang)
+    if near := distances.touching([leg.place.slug for leg in trip.stops], locations.here().slug):
+        page.body += distances.links(near, lang)
+        ld_text = page.description
+        if not (road and trip_roads.route_first(slug)):
+            page.description = " ".join([ld_text, *(distances.title(p, lang) + ("" if lang == "te" else ".") for p in near[:2])])
     page.jsonld.insert(0, {
         "@context": "https://schema.org", "@type": "TouristTrip", "name": _pick(lang, tp.title_en, tp.title_te), "description": page.description,
        

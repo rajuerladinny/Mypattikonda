@@ -50,7 +50,13 @@
   "ovt-5b9411e8-2ed6-4f5d-ad4a-": "Sri Telaprolu Raja High School 04-05 batch: a class or student page, not a place",
   "ovt-d6750614-fb9c-4a88-80a5-": "VRSEC CIVIL Engineers: a class or student page, not a place",
   "ovt-e6668d5e-9a3c-4268-8873-": "VRSEC CIVIL Engineers: a class or student page, not a place",
-  "osm-node-12991246582": "3-264, Bandar Road, Poranki: an address, not a name"
+  "osm-node-12991246582": "3-264, Bandar Road, Poranki: an address, not a name",
+  "ovt-8ccdd147-2f57-4927-aa5c-": "BigC Mobiles Rajahmundry 2: its name says another town",
+  "ovt-0f871d48-956f-4170-8bab-": "Mahindra Automotive Showroom - Kaikaluru: its name says another town",
+  "ovt-379a0ef9-b044-4304-8cdb-": "Dr. Seshaiah's Multispeciality Hospital Guntur: its name says another town",
+  "ovt-a681db52-144c-4eb7-865e-": "K M REDDY Dental care and Implant center, Nandyal, A. P.: its name says another town",
+  "ovt-8fb6814d-6f7a-4259-b760-": "NRI Medical College, Guntur: its name says another town",
+  "ovt-7ebf467e-685f-43eb-a2fe-": "HDFC ERGO Insurance Agent: Rajesh Munipalli: not restaurants"
  },
  "visakhapatnam": {
   "ovt-f436f6f6-c7b4-412c-bb4e-": "Apollo Pharmacy: address in Kakinada",
@@ -133,6 +139,40 @@
   "osm-node-6996936977": "DMt: not a clear name",
   "osm-way-747860999": "A-B: not a clear name",
   "osm-node-10277927479": "ani: not a clear name",
-  "osm-node-10959111316": "GG: not a clear name"
+  "osm-node-10959111316": "GG: not a clear name",
+  "ovt-0e4b369c-1939-44d2-b4b0-": "Apollo Pharmacy Hindupur: its name says another town",
+  "ovt-6325df32-4c7e-4206-9621-": "Apollo Pharmacy Mgroad Mangalore: its name says another town",
+  "ovt-cd68affd-e5bc-4292-a544-": "Apollo Pharmacy Bhavaninagar Hubli: its name says another town",
+  "ovt-e7835e3c-b818-4586-b328-": "Apollo Pharmacy Ravi Nagar Hubli: its name says another town",
+  "ovt-1b60d84c-2a18-45b5-9a44-": "ShapeUp Women's Fitness Centre Ongole: its name says another town",
+  "ovt-baa4013f-f375-4292-a89d-": "Geniecampus : School Management System | Hospital Management System: not hospitals"
+ },
+ "kurnool": {
+  "ovt-2fda2782-ce54-4d4e-971f-": "Apollo Pharmacy Balaji Nagar - Kadapa: its name says another town",
+  "ovt-25ddbf3d-331b-4b37-b6c5-": "Apollo Pharmacy Kalluru - Khammam: its name says another town"
+ },
+ "anantapur": {
+  "ovt-6b45e796-2a9d-44b1-a159-": "Apollo Pharmacy Tadipatri -Ysr Circle: its name says another town",
+  "ovt-bb8a81ea-d913-4b93-80bb-": "Nalanda Vidyaniketan, Vijayawada: its name says another town"
+ },
+ "bengaluru": {
+  "ovt-80a48457-ad4b-4fcb-a3d5-": "Jabade Dental - Dr.Onkar Jabade, Law Collage Rd |Dental Implants Pune | All on 4 dental implants | Full Mouth Dental Implants: its name says another town",
+  "ovt-77306227-a1e9-43fa-8488-": "Apollo Pharmacy Car Street Mangalore: its name says another town",
+  "ovt-40b8e768-9a80-4875-b3c0-": "South City Mall, Kolkata: its name says another town",
+  "ovt-4ccf5ae8-0a12-4ec0-a311-": "Apollo Pharmacy Ammavarpete Kolar: its name says another town",
+  "ovt-3cd45366-7f7d-4551-b0a9-": "Jss Medical College Mysore: its name says another town",
+  "ovt-9b2aac29-9c9e-49ef-b8db-": "Columbia Asia India - Kolkata: its name says another town",
+  "ovt-398dc212-1609-426a-9116-": "JSS Polytechnic, Mysore: its name says another town",
+  "ovt-e3d66b79-bca0-4bf5-bf20-": "Kvvsp(Kendriya Vidyalaya Visakhapatnam Steel Plant): its name says another town",
+  "ovt-d85aab56-3a93-41db-838c-": "Sri Siddhartha Medical College,Tumkur: its name says another town",
+  "ovt-c698f785-281c-4f6f-ad25-": "Dr. Krishnamurthy H N- General Physician In Tumkur: its name says another town",
+  "ovt-6d121ea7-e424-4f13-8ba3-": "Mount Litera Zee School (MLZS) - Delhi Masani Link Road: its name says another town",
+  "ovt-af359e28-7c37-43de-81af-": "Infosys Mysore Campus: its name says another town",
+  "ovt-fb3683e8-2441-483d-ac80-": "Siddaganga polytechnic, Tumkur: its name says another town",
+  "ovt-9c8e8a8a-e46f-484e-9c9f-": "Tata Memorial Hospital Mumbai: its name says another town",
+  "ovt-f749da4d-d6e8-44d9-a48e-": "Apollo 247 Diagnostics in Anantapuram: its name says another town",
+  "ovt-5351e656-75ec-4b7b-9a5c-": "Banaswari Textile: not hospitals",
+  "ovt-4a09747c-bf64-4f6a-93cb-": "Sapthagiri Textiles: not pharmacies",
+  "ovt-d83c8942-c844-48f4-a8fc-": "Jewel Mart: not kirana"
  }
 }

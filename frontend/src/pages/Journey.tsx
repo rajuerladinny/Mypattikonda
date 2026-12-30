@@ -100,13 +100,17 @@ function TripCard({ trip, first }: { trip: Trip; first: boolean }) {
   );
 }
 
-const Hyderabad = lazy(() => import("./Hyderabad"));
+const TRIPS = {
+  hyderabad: lazy(() => import("./trip/hyderabad")), visakhapatnam: lazy(() => import("./trip/visakhapatnam")),
+  bengaluru: lazy(() => import("./trip/bengaluru")), vijayawada: lazy(() => import("./trip/vijayawada")),
+};
 
 export function Journey() {
   const [sp] = useSearchParams();
-  const planner = useMatch("/journey/hyderabad");
-  return planner || sp.get("trip") === "hyderabad"
-    ? <Suspense fallback={<div className="wrap skeleton" aria-busy="true" style={{height:300}} />}><Hyderabad /></Suspense>
+  const city = useMatch("/journey/:trip")?.params.trip ?? sp.get("trip") ?? "";
+  const Trip = Object.hasOwn(TRIPS, city) ? TRIPS[city as keyof typeof TRIPS] : undefined;
+  return Trip
+    ? <Suspense fallback={<div className="wrap skeleton" aria-busy="true" style={{height:300}} />}><Trip key={city} /></Suspense>
     : <TransitJourney />;
 }
 
@@ -132,8 +136,8 @@ function TransitJourney() {
       <p className="muted">{T(["Buses and trains from every town on the site, with where to change. It works on your phone, even with no signal once loaded.",
         "సైట్‌లోని అన్ని ఊళ్ల బస్సులు, రైళ్లు, ఎక్కడ మారాలో సహా. ఒకసారి తెరిచాక సిగ్నల్ లేకపోయినా మీ ఫోన్‌లోనే పనిచేస్తుంది.",
         "ಸೈಟ್‌ನ ಎಲ್ಲಾ ಊರುಗಳ ಬಸ್, ರೈಲುಗಳು, ಎಲ್ಲಿ ಬದಲಿಸಬೇಕು ಎಂಬುದರೊಂದಿಗೆ. ಒಮ್ಮೆ ತೆರೆದ ನಂತರ ಸಿಗ್ನಲ್ ಇಲ್ಲದಿದ್ದರೂ ನಿಮ್ಮ ಫೋನ್‌ನಲ್ಲೇ ಕೆಲಸ ಮಾಡುತ್ತದೆ."])}</p>
-      <Link to="/journey/hyderabad" className="btn btn-secondary mb-4">
-        {T(["Hyderabad · 4-day trip planner", "హైదరాబాద్ · 4 రోజుల ప్రణాళిక", "ಹೈದರಾಬಾದ್ · 4 ದಿನಗಳ ಯೋಜನೆ"])} →
+      <Link to="/trips" className="btn btn-secondary mb-4">
+        🧳 {T(["Family trips · ready day plans", "కుటుంబ యాత్రలు · రోజువారీ ప్లాన్లు", "ಕುಟುಂಬ ಪ್ರವಾಸಗಳು · ದಿನದ ಯೋಜನೆಗಳು"])} →
       </Link>
       {q.isLoading && <div className="skeleton" style={{ height: 220 }} aria-hidden="true" />}
       {q.isError && <p className="notice" role="alert">{T(["The planner couldn't load. Check your connection and try again.", "ప్లానర్ లోడ్ కాలేదు. కనెక్షన్ చూసి మళ్లీ ప్రయత్నించండి.", "ಯೋಜಕ ಲೋಡ್ ಆಗಲಿಲ್ಲ. ಸಂಪರ್ಕ ಪರಿಶೀಲಿಸಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ."])}</p>}

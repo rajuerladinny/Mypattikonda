@@ -7,11 +7,12 @@ from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from .. import area_updates, locations, push
+from .. import area_updates, exam_timetables, locations, push
 from .. import services as svc
 from ..auth import require_editor
 from ..db import get_db
 from .. import mandi, price_alerts
+from ..contest_alerts import CHECKERS
 from ..models import PUSH_TOPICS, CivicAlert, PriceAlert, PushSubscription, StockAlert, Town
 from ..ratelimit import limit
 
@@ -23,7 +24,7 @@ class Keys(BaseModel):
     auth: str = Field(min_length=8, max_length=100)
 
 
-OPT_IN = ("week", "event_eve")  # only for phones that chose them by name
+OPT_IN = ("week", "event_eve", "rentals")  # only for phones that chose them by name
 
 
 class SubscribeIn(BaseModel):
@@ -60,10 +61,12 @@ def push_config(db: Session = Depends(get_db)):
     from .quiz import state as quiz_state
 
     games_on = games_state(db)["on"] or quiz_state(db)["on"]
-    shown = [t for t in PUSH_TOPICS if (t != "tithi" or state(db)["on"]) and (t != "games" or games_on)]
+    shown = [t for t in PUSH_TOPICS if (t != "rentals" or locations.here().kind == "city")
+             and (t != "tithi" or state(db)["on"]) and (t != "games" or games_on)]
     return {
         "public_key": push.public_key(db),
-        "topics": [{"slug": t, "name_en": push.TOPIC_LABELS[t][0], "name_te": push.TOPIC_LABELS[t][1]} for t in shown],
+        "topics": [{"slug": t, "name_en": push.TOPIC_LABELS[t][0], "name_te": push.TOPIC_LABELS[t][1]} for t in shown]
+        + [dict(zip(("slug", "name_en", "name_te"), (b["id"], *exam_timetables.label(b)))) for b in exam_timetables.reminders(svc.local_today())],
     }
 
 
@@ -71,19 +74,26 @@ def push_config(db: Session = Depends(get_db)):
 def subscribe(data: SubscribeIn, db: Session = Depends(get_db)):
     if not push.allowed_endpoint(data.endpoint):
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "This browser's push service isn't supported.")
-    topics = sorted({t for t in data.topics if t in PUSH_TOPICS})
+    topics = sorted({t for t in data.topics if t in PUSH_TOPICS or t in exam_timetables.topics()})
     lang = data.lang if data.lang in ("en", "te", "kn") else "en"  # kn: Kannada (Bengaluru)
     sub = db.scalar(select(PushSubscription).where(PushSubscription.endpoint == data.endpoint))
+    area_id = _area_id(db, data.area)
+    if "rentals" in topics and (area_id is None or db.get(Town, area_id).status != "published"):
+        raise HTTPException(422, "Choose an area for rental alerts.")
+    kept = [CHECKERS] if sub and CHECKERS in sub.topics else []  # an admin's photo reminder isn't one of these choices
     if not topics:
         if sub:
-            db.delete(sub)
+            if kept:
+                sub.topics = kept
+            else:
+                db.delete(sub)
             db.commit()
         return
     if not sub:
         sub = PushSubscription(endpoint=data.endpoint)
         db.add(sub)
-    sub.p256dh, sub.auth, sub.topics, sub.lang = data.keys.p256dh, data.keys.auth, topics, lang
-    sub.area_id = _area_id(db, data.area)
+    sub.p256dh, sub.auth, sub.topics, sub.lang = data.keys.p256dh, data.keys.auth, topics + kept, lang
+    sub.area_id = area_id
     db.commit()
 
 
@@ -98,7 +108,8 @@ def _area_id(db: Session, slug: str | None) -> int | None:
 def subscription_status(data: EndpointIn, db: Session = Depends(get_db)):
     sub = db.scalar(select(PushSubscription).where(PushSubscription.endpoint == data.endpoint))
     area = db.get(Town, sub.area_id) if sub and sub.area_id else None
-    return {"subscribed": bool(sub), "topics": sub.topics if sub else [], "lang": sub.lang if sub else None,
+    topics = [t for t in sub.topics if t in PUSH_TOPICS or t in exam_timetables.topics()] if sub else []
+    return {"subscribed": bool(topics), "topics": topics, "lang": sub.lang if sub else None,
             "area": area.slug if area else None}
 
 
@@ -138,7 +149,7 @@ def renew(data: RenewIn, db: Session = Depends(get_db)):
 def push_stats(db: Session = Depends(get_db)):
     total = db.scalar(select(func.count()).select_from(PushSubscription)) or 0
     by_topic = {t: db.scalar(select(func.count()).select_from(PushSubscription).where(PushSubscription.topics.contains([t]))) or 0
-                for t in PUSH_TOPICS}
+                for t in (*PUSH_TOPICS, *(b["id"] for b in exam_timetables.reminders(svc.local_today())))}
     by_area = dict(db.execute(select(Town.slug, func.count()).join(PushSubscription, PushSubscription.area_id == Town.id)
                               .group_by(Town.slug)).all())
     return {"subscribers": total, "by_topic": by_topic, "by_area": by_area}
@@ -177,7 +188,8 @@ class PriceAlertIn(BaseModel):
     commodity: str = Field(max_length=40)
     market: str | None = Field(default=None, max_length=80)  # empty = the town's own market
     direction: str
-    amount: float = Field(gt=0, le=100_000)  # rupees, in the crop's own unit (per kg or per quintal)
+    once_available: bool = False
+    amount: float | None = Field(default=None, gt=0, le=100_000)  # rupees, in the crop's own unit (per kg or per quintal)
 
 
 def _sub_for(db: Session, endpoint: str) -> PushSubscription:
@@ -192,7 +204,7 @@ def _alert_out(a: PriceAlert) -> dict:
     crop = mandi.COMMODITIES.get(a.commodity, (a.commodity, None, "kg", ()))
     return {"id": a.id, "commodity": a.commodity, "crop_en": crop[0], "crop_te": crop[1], "unit": crop[2],
             "market": a.market, "market_te": mandi.MARKETS.get(a.market, (a.market, a.market))[1],
-            "direction": a.direction, "threshold_en": en, "threshold_te": te}
+            "once_available": a.once_available, "direction": a.direction, "threshold_en": en, "threshold_te": te}
 
 
 @router.post("/push/price-alerts/list", dependencies=[mine])
@@ -215,9 +227,18 @@ def add_price_alert(data: PriceAlertIn, db: Session = Depends(get_db)):
     if price_alerts.count_for(db, sub.id) >= price_alerts.MAX_PER_PHONE:
         raise HTTPException(status.HTTP_409_CONFLICT, f"You can have up to {price_alerts.MAX_PER_PHONE} price alerts. Remove one first.")
     unit = mandi.COMMODITIES[data.commodity][2]
-    paise = round(data.amount) if unit == "quintal" else round(data.amount * 100)  # Rs/quintal == paise/kg
+    if data.once_available:
+        existing = db.scalar(select(PriceAlert).where(PriceAlert.subscription_id == sub.id,
+            PriceAlert.commodity == data.commodity, PriceAlert.market == data.market, PriceAlert.once_available))
+        if existing:
+            return _alert_out(existing)
+        paise = 0
+    elif data.amount is None:
+        raise HTTPException(422, "Enter the threshold.")
+    else:
+        paise = round(data.amount) if unit == "quintal" else round(data.amount * 100)
     a = PriceAlert(subscription_id=sub.id, commodity=data.commodity, market=data.market, direction=data.direction,
-                   threshold_paise=paise)
+                   threshold_paise=paise, once_available=data.once_available)
     db.add(a)
     db.commit()
     return _alert_out(a)

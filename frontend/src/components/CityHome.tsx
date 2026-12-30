@@ -8,7 +8,7 @@ import { useCityStart } from "./cityStart";
 import { makeTr } from "./cityText";
 import { labels } from "./NearbyRetail";
 import { ShopIcon } from "./ShopIcon";
-import { categoryIcon } from "./PilotStart";
+import { categoryIcon } from "./categoryIcon";
 import "./near-area.css";
 
 /* The home-page block of a city with a whole-city list other than Bengaluru (Hyderabad first): choose your area (or
@@ -24,13 +24,14 @@ const CATS = forApp<[string, string, string, string]>([
   ["places-of-worship", "Temples, mosques, churches", "ದೇವಾಲಯಗಳು", "గుడులు, మసీదులు, చర్చిలు"], ["transport-stops", "Metro and rail stations", "ನಿಲ್ದಾಣಗಳು", "మెట్రో, రైలు స్టేషన్లు"],
 ]);
 
-export function CityHome() {
+/** `fromCentre`: start at the middle of the town, also in one that otherwise asks for the area first. */
+export function CityHome({ fromCentre = false }: { fromCentre?: boolean }) {
   const { lang } = useLang();
   const town = useOoru().town;
   const t = makeTr(lang);
   const te = lang === "te";
   // A small town starts at its centre, so its list shows at once; a city asks for the area first.
-  const small = town.kind !== "city";
+  const small = fromCentre || town.kind !== "city";
   const { chosen, picking, picker, line, cancel, none } = useCityStart(small);
   const [cat, setCat] = useState(CATS[0][0]);
   const [km, setRadius] = useState(0);
@@ -50,7 +51,7 @@ export function CityHome() {
       </> : <>
         {line}
         <div className="city-cats one-row" role="group" aria-label={t("What do you need?", "", "మీకు ఏం కావాలి?")} data-testid="city-cats">
-          {CATS.map(([c, en, kn, tel]) => c === "transport-stops" && town.slug !== "hyderabad" ? [c, "Bus and rail stations", kn, "బస్, రైలు స్టేషన్లు"] : [c, en, kn, tel]).map(([c, en, kn, tel]) => <button type="button" key={c} aria-pressed={cat === c} onClick={() => setCat(c)}>
+          {CATS.map(([c, en, kn, tel]) => c === "transport-stops" && !town.metro ? [c, "Bus and rail stations", kn, "బస్, రైలు స్టేషన్లు"] : [c, en, kn, tel]).map(([c, en, kn, tel]) => <button type="button" key={c} aria-pressed={cat === c} onClick={() => setCat(c)}>
             <ShopIcon kind={categoryIcon(c)} />{t(en, kn, tel)}</button>)}
         </div>
         <div className="city-km" role="group" aria-label={t("How far", "", "ఎంత దూరం")}>

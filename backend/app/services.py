@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from . import schemas as s
 from . import hours as hrs
-from . import locations, place_aliases
+from . import locations, place_aliases, visit_page
 from .listing_evidence import public_checks
 from .config import get_settings
 from .models import (
@@ -162,13 +162,15 @@ def place_card(place: Place, *, include_drafts: bool = False) -> s.PlaceCard:
         landmark=place.landmark,
         locality=place.locality,
         summary=place.summary,
+        summary_te=visit_page.summary_te(place),
         cover=photo_out(cover) if cover else None,
         is_fictional=place.is_fictional,
         verified=is_verified(place),
-        open_status=hrs.open_status(place.opening_hours or [], local_now()) if hours_ok else None,
+        open_status=hrs.open_status(place.opening_hours or [], local_now()) if hours_ok and (place.category.group_key != "visit" or visit_page.sure(place)) else None,
         latitude=place.latitude,
         longitude=place.longitude,
         town_km=town_km(place),
+        road_km=visit_page.road_km(place) if place.category.group_key == "visit" else None,
         featured=bool(place.featured_until and place.featured_until >= local_today()),
         id=place.id,
         area={"slug": place.town.slug, "name_en": place.town.name_en, "name_te": place.town.name_te}
@@ -508,6 +510,8 @@ def buses_to(place, ends: list[tuple]) -> list[s.TripBus]:
 
 
 def trip_out(db, trip) -> s.TripOut:
+    from . import city_days, trip_roads
+
     places = {p.slug: p for p in db.scalars(public_places_query().where(Place.slug.in_(trip.stops))).all()}
     centre = locations.here()
     legs, points = [], []
@@ -527,9 +531,14 @@ def trip_out(db, trip) -> s.TripOut:
         else:
             total += km
         prev = here
-        legs.append(s.TripLeg(place=place_card(p), km_from_previous=km, buses=buses_to(p, ends)))
+        road = trip_roads.leg(legs[-1].place.slug if legs else centre.slug, p.slug)
+        legs.append(s.TripLeg(place=place_card(p), km_from_previous=km, road_km=road, buses=buses_to(p, ends)))
     if prev and complete:
         total += haversine_km(prev[0], prev[1], centre.latitude, centre.longitude)
-    return s.TripOut(slug=trip.slug, title_en=trip.title_en, title_te=trip.title_te, summary_en=trip.summary_en,
-                     summary_te=trip.summary_te, days=trip.days, notes_en=trip.notes_en, notes_te=trip.notes_te,
-                     stops=legs, total_km=round(total) if legs and complete else None, maps_url=google_maps_route(points))
+    out = s.TripOut(slug=trip.slug, title_en=trip_roads.name(trip.title_en, trip.days, "en"),
+                    title_te=trip.title_te and trip_roads.name(trip.title_te, trip.days, "te"), summary_en=trip.summary_en,
+                    summary_te=trip.summary_te, days=trip.days, notes_en=trip.notes_en, notes_te=trip.notes_te,
+                    stops=legs, total_km=round(total) if legs and complete else None, maps_url=google_maps_route(points))
+    trip_roads.add(out)
+    city_days.add(out)
+    return out

@@ -19,8 +19,8 @@ from .models import AreaName, AreaPlace
 MAX_AGE_DAYS = 120  # the monthly refresh (scripts/city_refresh.py) should have run by then
 MIN_PAGES = 10
 MIN_PER_CATEGORY = 10
-SCRIPT = {"te": re.compile(r"[\u0C00-\u0C7F]"), "kn": re.compile(r"[\u0C80-\u0CFF]")}
-LANGUAGE = {"te": "Telugu", "kn": "Kannada"}
+SCRIPT = {"te": re.compile(r"[\u0C00-\u0C7F]"), "kn": re.compile(r"[\u0C80-\u0CFF]"), "hi": re.compile(r"[\u0900-\u097F]")}
+LANGUAGE = {"te": "Telugu", "kn": "Kannada", "hi": "Hindi"}
 
 
 def clean_name(text: str, lang: str) -> str:
@@ -38,7 +38,7 @@ def names(db: Session) -> dict:
     if city is None:
         return {"items": [], "pages": 0, "pages_checked": 0, "lang": locations.here().second_lang}
     checked = {r.name: r for r in db.scalars(select(AreaName))}
-    pages = {p["name"]: p for p in area_places.near_pages(db)}
+    pages = {p["map_name"]: p for p in area_places.near_pages(db)}
     items, seen = [], set()
     for loc in city["localities"]:
         n = loc["name"]
@@ -105,3 +105,28 @@ def _age(release: str | None) -> int | None:
         return (svc.local_today() - date.fromisoformat((release or "")[:10])).days
     except ValueError:
         return None
+
+
+def review_queue(db: Session) -> list[dict]:
+    """Candidates for editors, never automatic removals. Compare names only within a small map cell."""
+    query = select(AreaPlace.ref_id, AreaPlace.name, AreaPlace.category, AreaPlace.locality,
+                   AreaPlace.lat, AreaPlace.lon).where(
+        AreaPlace.active.is_(True), AreaPlace.gone_on.is_(None), AreaPlace.decided.is_(None),
+        AreaPlace.check.is_(False)
+    ).order_by(AreaPlace.id).execution_options(yield_per=500)
+    seen = {}
+    issues = []
+    for ref, name, category, locality, lat, lon in db.execute(query):
+        words = re.findall(r"[^\W_]+", name.casefold())
+        if (category == "tuition-preschools" and set(words).intersection({"media", "realty", "logistics", "motors"})
+                and not set(words).intersection({"school", "academy", "tuition"})):
+            issues.append({"reason": "Check category", "name": name, "area": locality, "category": category})
+        elif words and len(words[0]) >= 4 and lat is not None and lon is not None:
+            key = (category, round(lat, 3), round(lon, 3), words[0])
+            other = seen.setdefault(key, (ref, name))
+            if other[0] != ref:
+                issues.append({"reason": "Possible duplicate", "name": f"{other[1]} / {name}",
+                               "area": locality, "category": category})
+        if len(issues) >= 30:
+            break
+    return issues

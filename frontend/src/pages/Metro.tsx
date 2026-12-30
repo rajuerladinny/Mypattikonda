@@ -1,12 +1,14 @@
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useId, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useId, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { request } from "../api";
 import { pickT, type T3 } from "../components/Deadline";
 import { useAreas } from "../components/AreaBar";
 import { loadPlanner, type Journey, type Match, type Near, type Planner } from "../components/metro";
+import { hasMetroMap, loadMetroMap } from "../components/metroMaps";
 import { ShareButton } from "../components/Share";
 import { useLang } from "../i18n";
+import { useOoru } from "../ooru";
 import { useTitle } from "../util";
 
 /* Namma Metro journey planner (Bengaluru). Type two stations, spelling mistakes and other names welcome
@@ -119,12 +121,28 @@ export function JourneyView({ j, T }: { j: Extract<Journey, { found: true }>; T:
   );
 }
 
+const MetroMap = lazy(() => import("../components/MetroMap"));
+const StationList = lazy(() => import("./metroStation/StationList"));
+const waiting = <div className="min-h-[80svh]" aria-busy="true" />;
+
+/** What is around each station, in the cities that have such a map (Gurugram); the journey planner in Bengaluru. */
 export function Metro() {
+  const { town } = useOoru();
+  return hasMetroMap(town.slug) ? <StationMap town={town.slug} /> : <MetroPlanner />;
+}
+
+function StationMap({ town }: { town: string }) {
+  const q = useQuery({ queryKey: ["metro-map", town], queryFn: () => loadMetroMap(town), staleTime: Infinity });
+  if (q.isError) return <div className="wrap py-6"><p>The metro map could not load. <button type="button" className="btn btn-secondary" onClick={() => void q.refetch()}>Try again</button></p></div>;
+  return q.data ? <Suspense fallback={waiting}><MetroMap key={town} data={q.data} /></Suspense> : waiting;
+}
+
+function MetroPlanner() {
   const { lang, pick } = useLang();
   const T = (x: T3) => pickT(lang, x);
-  const title = T(["Namma Metro route planner", "నమ్మ మెట్రో మార్గం", "ನಮ್ಮ ಮೆಟ್ರೋ ಮಾರ್ಗ"]);
-  useTitle(title);
   const st = useMetroState();
+  const title = T(st.data?.available && !st.data.enabled ? ["Namma Metro stations", "నమ్మ మెట్రో స్టేషన్లు", "ನಮ್ಮ ಮೆಟ್ರೋ ನಿಲ್ದಾಣಗಳು"] : ["Namma Metro route planner", "నమ్మ మెట్రో మార్గం", "ನಮ್ಮ ಮೆಟ್ರೋ ಮಾರ್ಗ"]);
+  useTitle(title);
   const planner = usePlanner(!!st.data?.enabled);
   const [sp, setSp] = useSearchParams();
   const saved = (() => { try { return JSON.parse(localStorage.getItem(LAST) ?? "null") as [string, string] | null; } catch { return null; } })();
@@ -161,9 +179,10 @@ export function Metro() {
     return (
       <div className="wrap" style={{ maxWidth: 760 }}>{head}
         <p>{st.data?.available
-          ? T(["We are checking the station list against BMRCL's map. The planner will open here soon.", "స్టేషన్ల జాబితాను బీఎంఆర్‌సీఎల్ మ్యాప్‌తో సరిచూస్తున్నాం. త్వరలో ఇక్కడ అందుబాటులోకి వస్తుంది.", "ನಿಲ್ದಾಣಗಳ ಪಟ್ಟಿಯನ್ನು ಬಿಎಂಆರ್‌ಸಿಎಲ್ ನಕ್ಷೆಯೊಂದಿಗೆ ಪರಿಶೀಲಿಸುತ್ತಿದ್ದೇವೆ. ಶೀಘ್ರದಲ್ಲೇ ಇಲ್ಲಿ ಲಭ್ಯ."])
+          ? T(["Tap a station to see food, ATMs, hotels and shops within 1 km. A route planner will open here once we have checked it against BMRCL's map.", "స్టేషన్‌ను నొక్కితే 1 కి.మీ. లోపు హోటళ్లు, ఏటీఎంలు, షాపులు కనిపిస్తాయి. బీఎంఆర్‌సీఎల్ మ్యాప్‌తో సరిచూసిన తర్వాత మార్గదర్శి ఇక్కడ వస్తుంది.", "ನಿಲ್ದಾಣವನ್ನು ಒತ್ತಿ, 1 ಕಿಮೀ ಒಳಗಿನ ಹೋಟೆಲ್, ಎಟಿಎಂ, ಅಂಗಡಿಗಳನ್ನು ನೋಡಿ. ಬಿಎಂಆರ್‌ಸಿಎಲ್ ನಕ್ಷೆಯೊಂದಿಗೆ ಪರಿಶೀಲಿಸಿದ ನಂತರ ಮಾರ್ಗದರ್ಶಿ ಇಲ್ಲಿ ಬರುತ್ತದೆ."])
           : T(["The metro planner is for Bengaluru.", "మెట్రో మార్గదర్శి బెంగళూరు కోసం.", "ಮೆಟ್ರೋ ಮಾರ್ಗದರ್ಶಿ ಬೆಂಗಳೂರಿಗಾಗಿ."])}</p>
         <a className="btn btn-secondary" href="https://english.bmrc.co.in/" target="_blank" rel="noopener noreferrer">BMRCL ↗</a>
+        {st.data?.available && <Suspense fallback={waiting}><StationList /></Suspense>}
       </div>);
   }
 
@@ -225,6 +244,7 @@ export function Metro() {
               <ol className="small" style={{ margin: "8px 0 0", paddingLeft: 22, columns: "14rem" }}>{l.stations.map((s) => <li key={s}>{s}</li>)}</ol>
             </details>))}
         </section>)}
+      <Suspense fallback={null}><StationList /></Suspense>
     </div>
   );
 }

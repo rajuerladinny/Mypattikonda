@@ -8,6 +8,7 @@ const PAGES: { name: string; path: string; js: number; total: number }[] = [
   { name: "town home", path: "/?lang=en", js: 200, total: 430 },
   { name: "Bengaluru home", path: "/bengaluru/?lang=en", js: 300, total: 540 },
   { name: "Hyderabad home", path: "/hyderabad/?lang=en", js: 255, total: 430 },
+  { name: "Gurugram home", path: "/gurugram/", js: 240, total: 430 },
   { name: "Kodigehalli page", path: "/bengaluru/neighbourhood?lang=en", js: 450, total: 760 },
   { name: "map", path: "/bengaluru/map?lang=en", js: 390, total: 580 },
   { name: "search", path: "/search?lang=en", js: 205, total: 340 },

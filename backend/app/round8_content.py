@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from sqlalchemy import select
+from sqlalchemy import null, select
 from sqlalchemy.orm import Session
 
 from .models import Scheme, Town
@@ -55,14 +55,14 @@ SCHEMES: list[dict] = [
          official_url="https://pmfby.gov.in/"),
     dict(slug="ntr-bharosa-pensions", level="state", topic="pensions", sort_order=4,
          name_en="NTR Bharosa pensions", name_te="ఎన్టీఆర్ భరోసా పింఛన్లు",
-         benefit_en="A monthly pension delivered at home by secretariat staff: ₹4,000 for the elderly, widows, single women, weavers, fishermen, toddy tappers and transgender persons; ₹6,000 for people with disabilities; ₹10,000 for some serious illnesses; ₹15,000 for people who are fully disabled or bedridden.",
-         benefit_te="సచివాలయ సిబ్బంది ఇంటికి వచ్చి ఇచ్చే నెలవారీ పింఛను: వృద్ధులు, వితంతువులు, ఒంటరి మహిళలు, చేనేత, మత్స్యకారులు, గీత కార్మికులు, ట్రాన్స్‌జెండర్లకు ₹4,000; దివ్యాంగులకు ₹6,000; కొన్ని తీవ్ర వ్యాధులకు ₹10,000; పూర్తిగా మంచానికే పరిమితమైనవారికి ₹15,000.",
+         benefit_en="Monthly pension for eligible residents. The amount varies by category. Confirm the current rate with your village or ward secretariat.",
+         benefit_te="అర్హులైన వారికి నెలవారీ పింఛను. విభాగాన్ని బట్టి మొత్తం మారుతుంది. ప్రస్తుత మొత్తాన్ని మీ గ్రామ లేదా వార్డు సచివాలయంలో నిర్ధారించుకోండి.",
          who_en="Residents of Andhra Pradesh in one of the pension categories, from poor households (as per the secretariat's eligibility rules). Old-age pension usually starts at 60.",
          who_te="పింఛను విభాగాల్లో ఒకదానికి చెందిన పేద కుటుంబాల ఆంధ్రప్రదేశ్ నివాసులు (సచివాలయ అర్హత నియమాల ప్రకారం). వృద్ధాప్య పింఛను సాధారణంగా 60 ఏళ్ల నుంచి.",
-         how_en="Apply at the village or ward secretariat when new applications are open. Check status on sspensions.ap.gov.in.",
-         how_te="కొత్త దరఖాస్తులు తెరిచినప్పుడు గ్రామ/వార్డు సచివాలయంలో దరఖాస్తు చేయండి. స్థితి sspensions.ap.gov.in లో చూడండి.",
+         how_en=SECRETARIAT_EN,
+         how_te=SECRETARIAT_TE,
          documents=["Aadhaar", "Rice card", "Age proof", "Disability (SADAREM) certificate, if applying as disabled", "Death certificate of spouse, for widows"],
-         official_url="https://sspensions.ap.gov.in/"),
+         official_url="https://eluru.ap.gov.in/scheme/ntr-bharosa-pension-scheme/"),
     dict(slug="talliki-vandanam", level="state", topic="students", sort_order=5,
          name_en="Talliki Vandanam (school fee support)", name_te="తల్లికి వందనం",
          benefit_en="₹15,000 a year for every school-going child from Class 1 to 12. ₹13,000 goes to the mother's bank account; ₹2,000 goes to school maintenance. There is no limit on the number of children.",
@@ -102,7 +102,7 @@ SCHEMES: list[dict] = [
          how_en="Apply at any LPG distributor (HP, Bharat, Indane) or on pmuy.gov.in.",
          how_te="ఏదైనా గ్యాస్ డీలర్ (హెచ్‌పీ, భారత్, ఇండేన్) వద్ద లేదా pmuy.gov.in లో దరఖాస్తు చేయండి.",
          documents=["Aadhaar", "Rice card", "Bank account details", "Passport photo"],
-         official_url="https://pmuy.gov.in/"),
+         official_url="https://www.pmuy.gov.in/"),
     dict(slug="pmay-housing", level="central", topic="housing", sort_order=9,
          name_en="PM Awas Yojana (housing)", name_te="పీఎం ఆవాస్ యోజన (గృహ నిర్మాణం)",
          benefit_en="Money to build a pucca house: PMAY-Gramin in villages, PMAY-Urban in towns. Paid in stages as the house is built.",
@@ -122,7 +122,7 @@ SCHEMES: list[dict] = [
          how_en="Get a job card from the gram panchayat, then ask for work in writing. Work should be given within 15 days.",
          how_te="గ్రామ పంచాయతీ నుంచి జాబ్ కార్డు పొందండి, తర్వాత లిఖితపూర్వకంగా పని అడగండి. 15 రోజుల్లో పని ఇవ్వాలి.",
          documents=["Aadhaar", "Passport photo", "Bank account"],
-         official_url="https://nrega.nic.in/"),
+         official_url="https://nrega.dord.gov.in/"),
     dict(slug="pm-vishwakarma", level="central", topic="jobs", sort_order=11,
          name_en="PM Vishwakarma (artisans and craftspeople)", name_te="పీఎం విశ్వకర్మ (చేతివృత్తుల వారికి)",
          benefit_en="For carpenters, smiths, potters, tailors, barbers, washermen and other traditional trades: free training with a stipend, a ₹15,000 toolkit voucher, and collateral-free loans of up to ₹3 lakh at low interest.",
@@ -139,10 +139,10 @@ SCHEMES: list[dict] = [
          benefit_te="పాఠశాల, కళాశాల, వృత్తి విద్యా కోర్సులకు కేంద్ర ప్రభుత్వ స్కాలర్‌షిప్‌లన్నింటికీ ఒకే చోట దరఖాస్తు (ప్రీ-మెట్రిక్, పోస్ట్-మెట్రిక్, మెరిట్-కమ్-మీన్స్ మొదలైనవి).",
          who_en="Students who meet each scholarship's rules (category, marks and family income).",
          who_te="ప్రతి స్కాలర్‌షిప్ నియమాలకు (వర్గం, మార్కులు, కుటుంబ ఆదాయం) సరిపోయే విద్యార్థులు.",
-         how_en="Register on scholarships.gov.in with Aadhaar before the deadline (usually between July and October). Your school or college verifies the application.",
-         how_te="గడువులోపు (సాధారణంగా జూలై–అక్టోబర్) ఆధార్‌తో scholarships.gov.in లో నమోదు చేసుకోండి. మీ పాఠశాల/కళాశాల దరఖాస్తును ధృవీకరిస్తుంది.",
+         how_en="Open the student section of the National Scholarship Portal. Check the deadline and instructions for your scholarship before registering.",
+         how_te="జాతీయ స్కాలర్‌షిప్ పోర్టల్‌లో విద్యార్థుల విభాగాన్ని తెరవండి. నమోదు చేసుకునే ముందు మీ ఉపకార వేతనానికి వర్తించే గడువు, సూచనలు చూడండి.",
          documents=["Aadhaar", "Income certificate", "Caste certificate (if applicable)", "Previous marks memo", "Bank account"],
-         official_url="https://scholarships.gov.in/"),
+         official_url="https://scholarships.gov.in/Students"),
 ]
 
 TOWNS: list[dict] = [
@@ -161,12 +161,44 @@ TOWNS: list[dict] = [
 ]
 
 
+# Replace only exact starter values on existing installs. Keep editorial changes and checked_on.
+_LEGACY_SOURCES = {
+    "mgnregs": {"official_url": "https://nrega.nic.in/"},
+    "pm-ujjwala": {"official_url": "https://pmuy.gov.in/"},
+    "ntr-bharosa-pensions": {
+        "benefit_en": "A monthly pension delivered at home by secretariat staff: ₹4,000 for the elderly, widows, single women, weavers, fishermen, toddy tappers and transgender persons; ₹6,000 for people with disabilities; ₹10,000 for some serious illnesses; ₹15,000 for people who are fully disabled or bedridden.",
+        "benefit_te": "సచివాలయ సిబ్బంది ఇంటికి వచ్చి ఇచ్చే నెలవారీ పింఛను: వృద్ధులు, వితంతువులు, ఒంటరి మహిళలు, చేనేత, మత్స్యకారులు, గీత కార్మికులు, ట్రాన్స్‌జెండర్లకు ₹4,000; దివ్యాంగులకు ₹6,000; కొన్ని తీవ్ర వ్యాధులకు ₹10,000; పూర్తిగా మంచానికే పరిమితమైనవారికి ₹15,000.",
+        "how_en": "Apply at the village or ward secretariat when new applications are open. Check status on sspensions.ap.gov.in.",
+        "how_te": "కొత్త దరఖాస్తులు తెరిచినప్పుడు గ్రామ/వార్డు సచివాలయంలో దరఖాస్తు చేయండి. స్థితి sspensions.ap.gov.in లో చూడండి.",
+        "official_url": "https://sspensions.ap.gov.in/",
+    },
+    "national-scholarships": {
+        "how_en": "Register on scholarships.gov.in with Aadhaar before the deadline (usually between July and October). Your school or college verifies the application.",
+        "how_te": "గడువులోపు (సాధారణంగా జూలై–అక్టోబర్) ఆధార్‌తో scholarships.gov.in లో నమోదు చేసుకోండి. మీ పాఠశాల/కళాశాల దరఖాస్తును ధృవీకరిస్తుంది.",
+        "official_url": "https://scholarships.gov.in/",
+    },
+}
+
+
 def seed_round8(db: Session) -> None:
     for d in SCHEMES:
-        if not db.scalar(select(Scheme).where(Scheme.slug == d["slug"]).execution_options(all_locations=True)):
-            # Central schemes apply everywhere; state schemes are Andhra Pradesh's.
-            db.add(Scheme(**d, checked_on=CHECKED, status="published",
-                          state=None if d.get("level") == "central" else "Andhra Pradesh"))
+        existing = db.scalar(select(Scheme).where(Scheme.slug == d["slug"]).execution_options(all_locations=True))
+        if existing:
+            for field, original in _LEGACY_SOURCES.get(d["slug"], {}).items():
+                if getattr(existing, field) == original:
+                    setattr(existing, field, d[field])
+            # Only the unmodified national student guide was checked for use outside AP.
+            # Other starter guides can include local offices, even for central programmes.
+            if (d["slug"] == "national-scholarships" and existing.state == "Andhra Pradesh"
+                    and all(getattr(existing, k) == v for k, v in d.items() if k != "sort_order")):
+                existing.state = None
+        else:
+            row = Scheme(**d, checked_on=CHECKED, status="published",
+                         state=None if d["level"] == "central" else "Andhra Pradesh")
+            if d["slug"] == "national-scholarships":
+                # Python None on INSERT invokes StateScoped's town default. Force SQL NULL.
+                row.state = null()
+            db.add(row)
     for d in TOWNS:
         if not db.scalar(select(Town).where(Town.slug == d["slug"])):
             db.add(Town(**d, source="Mandal names: Government of Andhra Pradesh, Kurnool district. Check details locally.",

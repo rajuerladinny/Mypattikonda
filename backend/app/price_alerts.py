@@ -75,7 +75,7 @@ def _check_rows(db: Session, rows: list[MarketPrice]) -> int:
             market_en, market_te = mandi.MARKETS.get(newest.market, (newest.market, newest.market))
             now_en, now_te = display(value, newest.commodity)
             for a in alerts:
-                if not matches(a, value):
+                if not a.once_available and not matches(a, value):
                     continue
                 th_en, th_te = display(a.threshold_paise, newest.commodity)
                 if a.subscription.lang == "te":
@@ -86,11 +86,22 @@ def _check_rows(db: Session, rows: list[MarketPrice]) -> int:
                     word = "above" if a.direction == "above" else "below"
                     title = f"{crop_en} is {word} {th_en}: now {now_en}"
                     body = f"{market_en} market, {newest.price_date.strftime('%-d %b')}"
+                if a.once_available:
+                    if a.subscription.lang == "te":
+                        title = f"{crop_te} ధర అందింది · {now_te}"
+                    elif a.subscription.lang == "kn":
+                        from .market_page import LOOK
+                        title = f"{LOOK[newest.commodity][1]} ಬೆಲೆ ಲಭ್ಯ · {now_en}"
+                    else:
+                        title = f"{crop_en} price available · {now_en}"
                 a.last_sent_on = newest.price_date
                 db.commit()
                 result = push.send_one(db, a.subscription, title, body,
                                        f"/market-prices?crop={newest.commodity}&market={newest.market}", f"price-{a.id}")
                 sent += result == "sent"
+                if result == "sent" and a.once_available:
+                    db.delete(a)
+                    db.commit()
     except Exception:  # noqa: BLE001 - alerts must never break saving prices
         log.exception("price alerts failed")
         db.rollback()

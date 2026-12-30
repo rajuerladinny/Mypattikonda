@@ -22,7 +22,7 @@ test("the home page keeps the title the server gave it", async ({ page, request 
     await expect(page.locator("main h1").first()).toBeVisible();
     await page.waitForLoadState("networkidle");
     await expect(page).toHaveTitle(sent);
-    await expect(page.locator("[data-nosnippet]").first()).toContainText("independent site");
+    await expect(page.locator("[data-nosnippet]").filter({ hasText: "independent site" })).not.toHaveCount(0);
   }
   expect(await (await request.get("/")).text()).toContain('rel="icon" href="/site-icon-192.png"');
   for (const icon of ["/site-icon-192.png", "/favicon.ico", "/favicon.svg"]) expect((await request.get(icon)).status(), icon).toBe(200);

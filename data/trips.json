@@ -1,0 +1,1783 @@
+{
+ "hyderabad": {
+  "sources": [
+   "Opening hours are from the Hyderabad district website and ticket prices from each place's own site, read on 26 December 2026. Check before you go.",
+   "తెరిచే వేళలు హైదరాబాద్ జిల్లా వెబ్‌సైట్ నుంచి, టికెట్ ధరలు ఆయా ప్రదేశాల సొంత సైట్ల నుంచి, 26 డిసెంబర్ 2026న చూశాం. వెళ్లే ముందు నిర్ధారించుకోండి.",
+   "ತೆರೆದಿರುವ ಸಮಯ ಹೈದರಾಬಾದ್ ಜಿಲ್ಲಾ ವೆಬ್‌ಸೈಟ್‌ನಿಂದ, ಟಿಕೆಟ್ ದರ ಆಯಾ ಸ್ಥಳದ ಸ್ವಂತ ಸೈಟ್‌ನಿಂದ, 26 ಡಿಸೆಂಬರ್ 2026ರಂದು ನೋಡಿದ್ದು. ಹೋಗುವ ಮೊದಲು ಖಚಿತಪಡಿಸಿಕೊಳ್ಳಿ."
+  ],
+  "days": [
+   {
+    "title": [
+     "Fort to lakefront",
+     "కోట నుంచి సరస్సు వరకు",
+     "ಕೋಟೆಯಿಂದ ಸರೋವರದವರೆಗೆ"
+    ],
+    "tip": [
+     "Start early at the fort. Choose one park for sunset and keep the rest flexible.",
+     "కోటకు ఉదయాన్నే వెళ్లండి. సాయంత్రం ఒక పార్క్ ఎంచుకోండి.",
+     "ಬೆಳಿಗ್ಗೆ ಬೇಗ ಕೋಟೆಗೆ ಹೋಗಿ. ಸಂಜೆ ಒಂದು ಉದ್ಯಾನ ಆರಿಸಿ."
+    ],
+    "stops": [
+     {
+      "name": [
+       "Golconda Fort",
+       "గోల్కొండ కోట",
+       "ಗೋಲ್ಕೊಂಡ ಕೋಟೆ"
+      ],
+      "point": [
+       17.38233,
+       78.4016
+      ],
+      "stay": 150,
+      "hours": [
+       [
+        540,
+        1020
+       ]
+      ],
+      "hoursFrom": "https://hyderabad.telangana.gov.in/tourist-place/golconda-fort/",
+      "note": [
+       "Clap at Fateh Darwaza: it is heard at the hilltop pavilion, almost 1 km away.",
+       "ఫతే దర్వాజా దగ్గర చప్పట్లు కొట్టండి: దాదాపు 1 కి.మీ. దూరంలోని కొండపై వినిపిస్తుంది.",
+       "ಫತೇ ದರ್ವಾಜಾ ಬಳಿ ಚಪ್ಪಾಳೆ ತಟ್ಟಿ: ಸುಮಾರು 1 ಕಿಮೀ ದೂರದ ಬೆಟ್ಟದ ಮೇಲೆ ಕೇಳಿಸುತ್ತದೆ."
+      ]
+     },
+     {
+      "name": [
+       "Durgam Cheruvu",
+       "దుర్గం చెరువు",
+       "ದುರ್ಗಂ ಚೆರುವು"
+      ],
+      "point": [
+       17.42886,
+       78.3878
+      ],
+      "stay": 60,
+      "optional": true
+     },
+     {
+      "name": [
+       "Jagannath Temple",
+       "జగన్నాథ ఆలయం",
+       "ಜಗನ್ನಾಥ ದೇವಸ್ಥಾನ"
+      ],
+      "point": [
+       17.41515,
+       78.42623
+      ],
+      "stay": 45,
+      "optional": true
+     },
+     {
+      "name": [
+       "Birla Mandir",
+       "బిర్లా మందిర్",
+       "ಬಿರ್ಲಾ ಮಂದಿರ"
+      ],
+      "point": [
+       17.40619,
+       78.46906
+      ],
+      "stay": 60,
+      "hours": [
+       [
+        420,
+        720
+       ],
+       [
+        900,
+        1260
+       ]
+      ],
+      "hoursFrom": "https://hyderabad.telangana.gov.in/tourist-place/birla-mandir/",
+      "note": [
+       "A hilltop temple to Venkateswara, on Kala Pahad.",
+       "కాలా పహాడ్ కొండపై వేంకటేశ్వర ఆలయం.",
+       "ಕಾಲಾ ಪಹಾಡ್ ಬೆಟ್ಟದ ಮೇಲಿನ ವೆಂಕಟೇಶ್ವರ ದೇವಸ್ಥಾನ."
+      ]
+     },
+     {
+      "name": [
+       "NTR Gardens",
+       "ఎన్టీఆర్ గార్డెన్స్",
+       "ಎನ್‌ಟಿಆರ್ ಗಾರ್ಡನ್ಸ್"
+      ],
+      "point": [
+       17.4116,
+       78.4678
+      ],
+      "stay": 75,
+      "hours": [
+       [
+        870,
+        1320
+       ]
+      ],
+      "hoursFrom": "https://hyderabad.telangana.gov.in/tourist-place/ntr-gardens/",
+      "note": [
+       "Flower beds and a play area for children.",
+       "పూల తోటలు, పిల్లల ఆట స్థలం.",
+       "ಹೂದೋಟ ಮತ್ತು ಮಕ್ಕಳ ಆಟದ ಜಾಗ."
+      ],
+      "optional": true
+     },
+     {
+      "name": [
+       "Lake Front Park",
+       "లేక్ ఫ్రంట్ పార్క్",
+       "ಲೇಕ್ ಫ್ರಂಟ್ ಪಾರ್ಕ್"
+      ],
+      "point": [
+       17.427,
+       78.462
+      ],
+      "stay": 60
+     },
+     {
+      "name": [
+       "Lumbini Park · Boating",
+       "లుంబినీ పార్క్ · బోటింగ్",
+       "ಲುಂಬಿನಿ ಪಾರ್ಕ್ · ಬೋಟಿಂಗ್"
+      ],
+      "point": [
+       17.409,
+       78.473
+      ],
+      "stay": 75,
+      "optional": true
+     },
+     {
+      "name": [
+       "Ambedkar Statue",
+       "అంబేడ్కర్ విగ్రహం",
+       "ಅಂಬೇಡ್ಕರ್ ಪ್ರತಿಮೆ"
+      ],
+      "point": [
+       17.41331,
+       78.46833
+      ],
+      "stay": 45,
+      "optional": true
+     },
+     {
+      "name": [
+       "Telangana Secretariat",
+       "తెలంగాణ సచివాలయం",
+       "ತೆಲಂಗಾಣ ಸಚಿವಾಲಯ"
+      ],
+      "point": [
+       17.41002,
+       78.46998
+      ],
+      "stay": 15,
+      "optional": true
+     },
+     {
+      "name": [
+       "Martyrs Memorial",
+       "అమరవీరుల స్మారకం",
+       "ಹುತಾತ್ಮರ ಸ್ಮಾರಕ"
+      ],
+      "point": [
+       17.4122,
+       78.47
+      ],
+      "stay": 45,
+      "optional": true
+     },
+     {
+      "name": [
+       "Hussain Sagar · Tank Bund",
+       "హుస్సేన్ సాగర్ · ట్యాంక్ బండ్",
+       "ಹುಸೇನ್ ಸಾಗರ್ · ಟ್ಯಾಂಕ್ ಬಂಡ್"
+      ],
+      "point": [
+       17.418,
+       78.48
+      ],
+      "stay": 60,
+      "hours": [
+       [
+        480,
+        1320
+       ]
+      ],
+      "hoursFrom": "https://hyderabad.telangana.gov.in/tourist-place/hussain-sagar-lake/",
+      "note": [
+       "Look for the Buddha statue standing in the lake.",
+       "సరస్సు మధ్యలో నిలిచిన బుద్ధ విగ్రహాన్ని చూడండి.",
+       "ಸರೋವರದ ನಡುವೆ ನಿಂತಿರುವ ಬುದ್ಧ ಪ್ರತಿಮೆ ನೋಡಿ."
+      ]
+     },
+     {
+      "name": [
+       "Necklace Road",
+       "నెక్లెస్ రోడ్",
+       "ನೆಕ್ಲೆಸ್ ರಸ್ತೆ"
+      ],
+      "point": [
+       17.423,
+       78.462
+      ],
+      "stay": 45,
+      "optional": true
+     }
+    ]
+   },
+   {
+    "title": [
+     "Sanghi & the movies",
+     "సంఘీ మరియు ఫిల్మ్ సిటీ",
+     "ಸಂಘಿ ಮತ್ತು ಫಿಲ್ಮ್ ಸಿಟಿ"
+    ],
+    "tip": [
+     "Check the Ramoji entry slot before fixing your Sanghi visit. Confirm any seasonal carnival separately.",
+     "సంఘీ సమయం నిర్ణయించే ముందు రామోజీ ప్రవేశ సమయం, కార్నివల్ వివరాలు చూడండి.",
+     "ಸಂಘಿ ಭೇಟಿ ನಿಗದಿಪಡಿಸುವ ಮೊದಲು ರಾಮೋಜಿ ಪ್ರವೇಶ ಸಮಯ ಮತ್ತು ಕಾರ್ನಿವಲ್ ವಿವರ ನೋಡಿ."
+    ],
+    "stops": [
+     {
+      "name": [
+       "Sanghi Temple",
+       "సంఘీ ఆలయం",
+       "ಸಂಘಿ ದೇವಸ್ಥಾನ"
+      ],
+      "point": [
+       17.2668,
+       78.6758
+      ],
+      "stay": 60
+     },
+     {
+      "name": [
+       "Ramoji Film City",
+       "రామోజీ ఫిల్మ్ సిటీ",
+       "ರಾಮೋಜಿ ಫಿಲ್ಮ್ ಸಿಟಿ"
+      ],
+      "point": [
+       17.3118,
+       78.6826
+      ],
+      "stay": 420,
+      "ticket": {
+       "adult": 1350,
+       "child": 950,
+       "onwards": true
+      }
+     }
+    ]
+   },
+   {
+    "title": [
+     "Temple trail",
+     "ఆలయ యాత్ర",
+     "ದೇವಾಲಯ ಯಾತ್ರೆ"
+    ],
+    "tip": [
+     "Leave room for darshan queues. If time runs short, skip Surendrapuri and head to Swarnagiri.",
+     "దర్శనానికి సమయం ఉంచండి. ఆలస్యమైతే సురేంద్రపురి వదిలి స్వర్ణగిరికి వెళ్లండి.",
+     "ದರ್ಶನಕ್ಕೆ ಸಮಯ ಇಡಿ. ತಡವಾದರೆ ಸುರೇಂದ್ರಪುರಿ ಬಿಟ್ಟು ಸ್ವರ್ಣಗಿರಿಗೆ ಹೋಗಿ."
+    ],
+    "stops": [
+     {
+      "name": [
+       "Yadadri Temple",
+       "యాదాద్రి ఆలయం",
+       "ಯಾದಾದ್ರಿ ದೇವಸ್ಥಾನ"
+      ],
+      "point": [
+       17.5892,
+       78.9446
+      ],
+      "stay": 150
+     },
+     {
+      "name": [
+       "Surendrapuri",
+       "సురేంద్రపురి",
+       "ಸುರೇಂದ್ರಪುರಿ"
+      ],
+      "point": [
+       17.565,
+       78.9444
+      ],
+      "stay": 120,
+      "optional": true
+     },
+     {
+      "name": [
+       "Swarnagiri Temple",
+       "స్వర్ణగిరి ఆలయం",
+       "ಸ್ವರ್ಣಗಿರಿ ದೇವಸ್ಥಾನ"
+      ],
+      "point": [
+       17.4938,
+       78.851
+      ],
+      "stay": 90
+     }
+    ]
+   },
+   {
+    "title": [
+     "Old City & bazaars",
+     "పాతబస్తీ, బజార్లు",
+     "ಹಳೆ ನಗರ ಮತ್ತು ಪೇಟೆಗಳು"
+    ],
+    "tip": [
+     "Walk the Charminar area, then shop in Koti. Allow time to collect luggage and reach your return stop.",
+     "చార్మినార్ దగ్గర నడిచి, కోఠిలో షాపింగ్ చేయండి. తిరుగు ప్రయాణానికి సమయం ఉంచండి.",
+     "ಚಾರ್ಮಿನಾರ್ ಬಳಿ ನಡೆದು, ಕೋಟಿಯಲ್ಲಿ ಖರೀದಿ ಮಾಡಿ. ಹಿಂದಿರುಗಲು ಸಮಯ ಇಡಿ."
+    ],
+    "stops": [
+     {
+      "name": [
+       "Charminar",
+       "చార్మినార్",
+       "ಚಾರ್ಮಿನಾರ್"
+      ],
+      "point": [
+       17.36163,
+       78.47467
+      ],
+      "stay": 60,
+      "note": [
+       "149 winding steps lead to the top. The four clocks were added in 1889.",
+       "పైకి 149 మెలికల మెట్లు ఉన్నాయి. నాలుగు గడియారాలు 1889లో పెట్టారు.",
+       "ಮೇಲೆ ಹೋಗಲು 149 ಸುತ್ತು ಮೆಟ್ಟಿಲುಗಳಿವೆ. ನಾಲ್ಕು ಗಡಿಯಾರಗಳನ್ನು 1889ರಲ್ಲಿ ಇಡಲಾಯಿತು."
+      ]
+     },
+     {
+      "name": [
+       "Mecca Masjid",
+       "మక్కా మసీదు",
+       "ಮಕ್ಕಾ ಮಸೀದಿ"
+      ],
+      "point": [
+       17.3606,
+       78.4733
+      ],
+      "stay": 30
+     },
+     {
+      "name": [
+       "Chowmahalla Palace",
+       "చౌమహల్లా ప్యాలెస్",
+       "ಚೌಮಹಲ್ಲಾ ಅರಮನೆ"
+      ],
+      "point": [
+       17.35825,
+       78.4717
+      ],
+      "stay": 120,
+      "hours": [
+       [
+        600,
+        1020
+       ]
+      ],
+      "hoursFrom": "https://hyderabad.telangana.gov.in/tourist-place/chowmahalla-palace/",
+      "closedOn": 5,
+      "ticket": {
+       "adult": 150,
+       "child": 50
+      },
+      "note": [
+       "Four palaces around the southern courtyard, and a clock that still works.",
+       "దక్షిణ ప్రాంగణం చుట్టూ నాలుగు ప్యాలెస్‌లు, ఇప్పటికీ నడిచే గడియారం.",
+       "ದಕ್ಷಿಣ ಅಂಗಳದ ಸುತ್ತ ನಾಲ್ಕು ಅರಮನೆಗಳು, ಇಂದಿಗೂ ನಡೆಯುವ ಗಡಿಯಾರ."
+      ]
+     },
+     {
+      "name": [
+       "Laad Bazaar",
+       "లాడ్ బజార్",
+       "ಲಾಡ್ ಬಜಾರ್"
+      ],
+      "point": [
+       17.36192,
+       78.47284
+      ],
+      "stay": 75
+     },
+     {
+      "name": [
+       "Koti · Sultan Bazaar",
+       "కోఠి · సుల్తాన్ బజార్",
+       "ಕೋಟಿ · ಸುಲ್ತಾನ್ ಬಜಾರ್"
+      ],
+      "point": [
+       17.3853,
+       78.4836
+      ],
+      "stay": 90
+     },
+     {
+      "name": [
+       "Karachi Bakery",
+       "కరాచీ బేకరీ",
+       "ಕರಾಚಿ ಬೇಕರಿ"
+      ],
+      "point": [
+       17.3845,
+       78.47505
+      ],
+      "stay": 30,
+      "optional": true
+     }
+    ]
+   }
+  ]
+ },
+ "visakhapatnam": {
+  "sources": [
+   "Opening hours and ticket prices are from the Government of India tourism site and the Visakhapatnam district website, read on 26 December 2026. They can change: check before you go.",
+   "తెరిచే వేళలు, టికెట్ ధరలు భారత ప్రభుత్వ పర్యాటక సైట్, విశాఖపట్నం జిల్లా వెబ్‌సైట్ నుంచి, 26 డిసెంబర్ 2026న చూశాం. మారవచ్చు: వెళ్లే ముందు నిర్ధారించుకోండి.",
+   "ತೆರೆದಿರುವ ಸಮಯ ಮತ್ತು ಟಿಕೆಟ್ ದರ ಭಾರತ ಸರ್ಕಾರದ ಪ್ರವಾಸೋದ್ಯಮ ಸೈಟ್ ಮತ್ತು ವಿಶಾಖಪಟ್ಟಣ ಜಿಲ್ಲಾ ವೆಬ್‌ಸೈಟ್‌ನಿಂದ, 26 ಡಿಸೆಂಬರ್ 2026ರಂದು ನೋಡಿದ್ದು. ಬದಲಾಗಬಹುದು: ಹೋಗುವ ಮೊದಲು ಖಚಿತಪಡಿಸಿಕೊಳ್ಳಿ."
+  ],
+  "days": [
+   {
+    "title": [
+     "Beach Road & museums",
+     "బీచ్ రోడ్, మ్యూజియాలు",
+     "ಬೀಚ್ ರಸ್ತೆ ಮತ್ತು ವಸ್ತುಸಂಗ್ರಹಾಲಯಗಳು"
+    ],
+    "tip": [
+     "The submarine opens at 2 pm, so see the beach and the museum first. Avoid a Monday: both museums are shut.",
+     "జలాంతర్గామి మధ్యాహ్నం 2కు తెరుస్తారు. ముందుగా బీచ్, మ్యూజియం చూడండి. సోమవారం వద్దు: రెండు మ్యూజియాలు మూసి ఉంటాయి.",
+     "ಜಲಾಂತರ್ಗಾಮಿ ಮಧ್ಯಾಹ್ನ 2ಕ್ಕೆ ತೆರೆಯುತ್ತದೆ. ಮೊದಲು ಬೀಚ್ ಮತ್ತು ವಸ್ತುಸಂಗ್ರಹಾಲಯ ನೋಡಿ. ಸೋಮವಾರ ಬೇಡ: ಎರಡೂ ವಸ್ತುಸಂಗ್ರಹಾಲಯ ಮುಚ್ಚಿರುತ್ತವೆ."
+    ],
+    "stops": [
+     {
+      "name": [
+       "Yarada Beach",
+       "యారాడ బీచ్",
+       "ಯಾರಾಡ ಬೀಚ್"
+      ],
+      "point": [
+       17.65226,
+       83.26395
+      ],
+      "stay": 75,
+      "note": [
+       "Hills on three sides and the sea on the fourth.",
+       "మూడు వైపులా కొండలు, నాలుగో వైపు సముద్రం.",
+       "ಮೂರು ಕಡೆ ಬೆಟ್ಟ, ನಾಲ್ಕನೇ ಕಡೆ ಸಮುದ್ರ."
+      ],
+      "optional": true
+     },
+     {
+      "name": [
+       "RK Beach",
+       "ఆర్కే బీచ్",
+       "ಆರ್‌ಕೆ ಬೀಚ್"
+      ],
+      "point": [
+       17.71134,
+       83.3183
+      ],
+      "stay": 45
+     },
+     {
+      "name": [
+       "Kali Temple",
+       "కాళీ ఆలయం",
+       "ಕಾಳಿ ದೇವಸ್ಥಾನ"
+      ],
+      "point": [
+       17.71239,
+       83.31884
+      ],
+      "stay": 30,
+      "hours": [
+       [
+        360,
+        720
+       ],
+       [
+        960,
+        1200
+       ]
+      ],
+      "hoursFrom": "https://www.incredibleindia.gov.in/en/andhra-pradesh/visakhapatnam/kali-temple"
+     },
+     {
+      "name": [
+       "Visakha Museum",
+       "విశాఖ మ్యూజియం",
+       "ವಿಶಾಖ ವಸ್ತುಸಂಗ್ರಹಾಲಯ"
+      ],
+      "point": [
+       17.72071,
+       83.33383
+      ],
+      "stay": 75,
+      "hours": [
+       [
+        600,
+        1140
+       ]
+      ],
+      "hoursFrom": "https://www.incredibleindia.gov.in/en/andhra-pradesh/visakhapatnam/visakha-museum",
+      "closedOn": 1
+     },
+     {
+      "name": [
+       "INS Kursura Submarine",
+       "ఐఎన్‌ఎస్ కుర్సురా జలాంతర్గామి",
+       "ಐಎನ್‌ಎಸ್ ಕುರ್ಸುರಾ ಜಲಾಂತರ್ಗಾಮಿ"
+      ],
+      "point": [
+       17.71711,
+       83.32983
+      ],
+      "stay": 45,
+      "hours": [
+       [
+        840,
+        1260
+       ]
+      ],
+      "hoursFrom": "https://www.incredibleindia.gov.in/en/andhra-pradesh/visakhapatnam/kursura-submarine-museum",
+      "closedOn": 1,
+      "ticket": {
+       "adult": 40,
+       "child": 20
+      },
+      "note": [
+       "Walk through a real submarine, retired from the Navy in 2001.",
+       "2001లో నౌకాదళం నుంచి విరమించిన నిజమైన జలాంతర్గామి లోపల నడవండి.",
+       "2001ರಲ್ಲಿ ನೌಕಾಪಡೆಯಿಂದ ನಿವೃತ್ತಿಯಾದ ನಿಜವಾದ ಜಲಾಂತರ್ಗಾಮಿಯೊಳಗೆ ನಡೆಯಿರಿ."
+      ]
+     },
+     {
+      "name": [
+       "TU 142 Aircraft Museum",
+       "టీయూ 142 విమాన మ్యూజియం",
+       "ಟಿಯು 142 ವಿಮಾನ ವಸ್ತುಸಂಗ್ರಹಾಲಯ"
+      ],
+      "point": [
+       17.718,
+       83.32981
+      ],
+      "stay": 60,
+      "hours": [
+       [
+        840,
+        1200
+       ]
+      ],
+      "weekend": [
+       [
+        600,
+        1230
+       ]
+      ],
+      "hoursFrom": "https://www.incredibleindia.gov.in/en/andhra-pradesh/visakhapatnam/aircraft-museum",
+      "ticket": {
+       "adult": 70,
+       "child": 40
+      },
+      "note": [
+       "Across the road from the submarine. The ticket includes an audio guide.",
+       "జలాంతర్గామికి ఎదురుగా. టికెట్‌లో ఆడియో గైడ్ ఉంటుంది.",
+       "ಜಲಾಂತರ್ಗಾಮಿಯ ಎದುರು. ಟಿಕೆಟ್‌ನಲ್ಲಿ ಆಡಿಯೋ ಮಾರ್ಗದರ್ಶಿ ಸೇರಿದೆ."
+      ]
+     },
+     {
+      "name": [
+       "Victory at Sea Memorial",
+       "విక్టరీ ఎట్ సీ స్మారకం",
+       "ವಿಕ್ಟರಿ ಅಟ್ ಸೀ ಸ್ಮಾರಕ"
+      ],
+      "point": [
+       17.71864,
+       83.33228
+      ],
+      "stay": 15,
+      "optional": true
+     },
+     {
+      "name": [
+       "VUDA Park",
+       "వుడా పార్క్",
+       "ವುಡಾ ಪಾರ್ಕ್"
+      ],
+      "point": [
+       17.7239,
+       83.34056
+      ],
+      "stay": 75,
+      "note": [
+       "Gardens by the sea, with boating and a skating rink.",
+       "సముద్రం పక్కన తోటలు, బోటింగ్, స్కేటింగ్.",
+       "ಸಮುದ್ರದ ಪಕ್ಕದ ಉದ್ಯಾನ, ದೋಣಿ ವಿಹಾರ, ಸ್ಕೇಟಿಂಗ್."
+      ]
+     }
+    ]
+   },
+   {
+    "title": [
+     "Temple, zoo & hilltop",
+     "ఆలయం, జూ, కొండ",
+     "ದೇವಸ್ಥಾನ, ಮೃಗಾಲಯ, ಬೆಟ್ಟ"
+    ],
+    "tip": [
+     "Start with darshan at Simhachalam and finish on Kailasagiri for the view. The zoo is shut on Mondays.",
+     "ముందుగా సింహాచలం దర్శనం, చివరగా కైలాసగిరి నుంచి దృశ్యం. జూ సోమవారం మూసివేత.",
+     "ಮೊದಲು ಸಿಂಹಾಚಲಂ ದರ್ಶನ, ಕೊನೆಗೆ ಕೈಲಾಸಗಿರಿಯ ನೋಟ. ಸೋಮವಾರ ಮೃಗಾಲಯ ಮುಚ್ಚಿರುತ್ತದೆ."
+    ],
+    "stops": [
+     {
+      "name": [
+       "Simhachalam Temple",
+       "సింహాచలం ఆలయం",
+       "ಸಿಂಹಾಚಲಂ ದೇವಸ್ಥಾನ"
+      ],
+      "point": [
+       17.7664,
+       83.2505
+      ],
+      "stay": 120,
+      "hours": [
+       [
+        420,
+        960
+       ],
+       [
+        1080,
+        1260
+       ]
+      ],
+      "hoursFrom": "https://www.incredibleindia.gov.in/en/andhra-pradesh/visakhapatnam/varaha-lakshmi-narasimha-temple",
+      "note": [
+       "Look for the inscriptions left by Krishna Deva Raya in 1516 and 1519.",
+       "1516, 1519లో శ్రీకృష్ణదేవరాయలు వేయించిన శాసనాలు చూడండి.",
+       "1516 ಮತ್ತು 1519ರಲ್ಲಿ ಕೃಷ್ಣದೇವರಾಯ ಬರೆಸಿದ ಶಾಸನಗಳನ್ನು ನೋಡಿ."
+      ]
+     },
+     {
+      "name": [
+       "Vizag Zoo",
+       "విశాఖ జూ",
+       "ವಿಶಾಖಪಟ್ಟಣ ಮೃಗಾಲಯ"
+      ],
+      "point": [
+       17.7691,
+       83.35
+      ],
+      "stay": 150,
+      "hours": [
+       [
+        540,
+        1020
+       ]
+      ],
+      "hoursFrom": "https://www.incredibleindia.gov.in/en/andhra-pradesh/visakhapatnam/indira-gandhi-zoological-gardens",
+      "closedOn": 1
+     },
+     {
+      "name": [
+       "Kambalakonda Eco Park",
+       "కంబలకొండ ఎకో పార్క్",
+       "ಕಂಬಲಕೊಂಡ ಇಕೋ ಪಾರ್ಕ್"
+      ],
+      "point": [
+       17.7686,
+       83.3435
+      ],
+      "stay": 90,
+      "hours": [
+       [
+        540,
+        990
+       ]
+      ],
+      "hoursFrom": "https://visakhapatnam.ap.gov.in/eco-tourism/",
+      "ticket": {
+       "adult": 10,
+       "child": 5
+      },
+      "note": [
+       "Spotted deer, forest paths and boating on a small lake.",
+       "చుక్కల జింకలు, అడవి దారులు, చిన్న చెరువులో బోటింగ్.",
+       "ಚುಕ್ಕೆ ಜಿಂಕೆ, ಕಾಡಿನ ದಾರಿ, ಚಿಕ್ಕ ಕೆರೆಯಲ್ಲಿ ದೋಣಿ ವಿಹಾರ."
+      ],
+      "optional": true
+     },
+     {
+      "name": [
+       "Tenneti Park",
+       "తెన్నేటి పార్క్",
+       "ತೆನ್ನೇಟಿ ಪಾರ್ಕ್"
+      ],
+      "point": [
+       17.74763,
+       83.34982
+      ],
+      "stay": 45,
+      "optional": true
+     },
+     {
+      "name": [
+       "Kailasagiri",
+       "కైలాసగిరి",
+       "ಕೈಲಾಸಗಿರಿ"
+      ],
+      "point": [
+       17.74925,
+       83.34176
+      ],
+      "stay": 120,
+      "hours": [
+       [
+        600,
+        1200
+       ]
+      ],
+      "hoursFrom": "https://www.incredibleindia.gov.in/en/andhra-pradesh/visakhapatnam/kailasagiri",
+      "note": [
+       "Shiva and Parvati above the sea. Ropeway: 11 am – 1 pm and 2 – 8 pm.",
+       "సముద్రంపై శివపార్వతులు. రోప్‌వే: ఉ. 11 – మ. 1, మ. 2 – రా. 8.",
+       "ಸಮುದ್ರದ ಮೇಲೆ ಶಿವ ಪಾರ್ವತಿ. ರೋಪ್‌ವೇ: ಬೆ. 11 – ಮ. 1, ಮ. 2 – ರಾ. 8."
+      ]
+     }
+    ]
+   },
+   {
+    "title": [
+     "Bheemili coast",
+     "భీమిలి తీరం",
+     "ಭೀಮಿಲಿ ಕರಾವಳಿ"
+    ],
+    "tip": [
+     "Drive north along the sea, then come back to Rushikonda for the evening. The sea can be rough: ask locally before you go in.",
+     "సముద్రం వెంట ఉత్తరానికి వెళ్లి, సాయంత్రం రుషికొండకు రండి. అలలు బలంగా ఉండవచ్చు: నీటిలోకి దిగే ముందు స్థానికులను అడగండి.",
+     "ಸಮುದ್ರದ ದಂಡೆಯಲ್ಲಿ ಉತ್ತರಕ್ಕೆ ಹೋಗಿ, ಸಂಜೆ ರುಷಿಕೊಂಡಕ್ಕೆ ಬನ್ನಿ. ಅಲೆಗಳು ಜೋರಾಗಿರಬಹುದು: ನೀರಿಗೆ ಇಳಿಯುವ ಮೊದಲು ಸ್ಥಳೀಯರನ್ನು ಕೇಳಿ."
+    ],
+    "stops": [
+     {
+      "name": [
+       "Bavikonda",
+       "బావికొండ",
+       "ಬಾವಿಕೊಂಡ"
+      ],
+      "point": [
+       17.81722,
+       83.39083
+      ],
+      "stay": 45,
+      "hours": [
+       [
+        540,
+        1020
+       ]
+      ],
+      "hoursFrom": "https://www.incredibleindia.gov.in/en/andhra-pradesh/visakhapatnam/bavikonda-buddhist-complex",
+      "optional": true
+     },
+     {
+      "name": [
+       "Thotlakonda",
+       "తొట్లకొండ",
+       "ತೊಟ್ಲಕೊಂಡ"
+      ],
+      "point": [
+       17.82639,
+       83.40944
+      ],
+      "stay": 75,
+      "note": [
+       "Remains of a Buddhist monastery on a hill above the sea.",
+       "సముద్రంపై కొండ మీద బౌద్ధ ఆరామ శిథిలాలు.",
+       "ಸಮುದ್ರದ ಮೇಲಿನ ಬೆಟ್ಟದಲ್ಲಿ ಬೌದ್ಧ ವಿಹಾರದ ಅವಶೇಷಗಳು."
+      ]
+     },
+     {
+      "name": [
+       "Red Sand Hills",
+       "ఎర్రమట్టి దిబ్బలు",
+       "ಕೆಂಪು ಮರಳು ದಿಬ್ಬಗಳು"
+      ],
+      "point": [
+       17.87495,
+       83.4316
+      ],
+      "stay": 45
+     },
+     {
+      "name": [
+       "Bheemili Beach",
+       "భీమిలి బీచ్",
+       "ಭೀಮಿಲಿ ಬೀಚ್"
+      ],
+      "point": [
+       17.88866,
+       83.45382
+      ],
+      "stay": 90
+     },
+     {
+      "name": [
+       "Rushikonda Beach",
+       "రుషికొండ బీచ్",
+       "ರುಷಿಕೊಂಡ ಬೀಚ್"
+      ],
+      "point": [
+       17.7815,
+       83.38503
+      ],
+      "stay": 105
+     }
+    ]
+   },
+   {
+    "title": [
+     "Borra Caves & Araku",
+     "బొర్రా గుహలు, అరకు",
+     "ಬೊರ್ರಾ ಗುಹೆ ಮತ್ತು ಅರಕು"
+    ],
+    "tip": [
+     "A long day on hill roads: leave early and carry something warm. Families with small children may like a night in Araku.",
+     "ఘాట్ రోడ్డులో పెద్ద ప్రయాణం: ఉదయాన్నే బయలుదేరండి, వెచ్చని దుస్తులు తీసుకోండి. చిన్న పిల్లలుంటే అరకులో ఒక రాత్రి ఉండవచ్చు.",
+     "ಬೆಟ್ಟದ ರಸ್ತೆಯಲ್ಲಿ ದೀರ್ಘ ಪ್ರಯಾಣ: ಬೇಗ ಹೊರಡಿ, ಬೆಚ್ಚನೆಯ ಬಟ್ಟೆ ತನ್ನಿ. ಚಿಕ್ಕ ಮಕ್ಕಳಿದ್ದರೆ ಅರಕುನಲ್ಲಿ ಒಂದು ರಾತ್ರಿ ಇರಬಹುದು."
+    ],
+    "stops": [
+     {
+      "name": [
+       "Borra Caves",
+       "బొర్రా గుహలు",
+       "ಬೊರ್ರಾ ಗುಹೆಗಳು"
+      ],
+      "point": [
+       18.28069,
+       83.03969
+      ],
+      "stay": 75,
+      "hours": [
+       [
+        600,
+        1020
+       ]
+      ],
+      "hoursFrom": "https://www.incredibleindia.gov.in/en/andhra-pradesh/visakhapatnam/borra-caves",
+      "note": [
+       "Limestone caves in the Ananthagiri hills.",
+       "అనంతగిరి కొండల్లోని సున్నపురాయి గుహలు.",
+       "ಅನಂತಗಿರಿ ಬೆಟ್ಟಗಳ ಸುಣ್ಣದ ಕಲ್ಲಿನ ಗುಹೆಗಳು."
+      ]
+     },
+     {
+      "name": [
+       "Katiki Waterfalls",
+       "కటికి జలపాతం",
+       "ಕಟಿಕಿ ಜಲಪಾತ"
+      ],
+      "point": [
+       18.27944,
+       82.99889
+      ],
+      "stay": 90,
+      "note": [
+       "About 50 feet high, in thick forest.",
+       "దట్టమైన అడవిలో సుమారు 50 అడుగుల ఎత్తు.",
+       "ದಟ್ಟ ಕಾಡಿನಲ್ಲಿ ಸುಮಾರು 50 ಅಡಿ ಎತ್ತರ."
+      ],
+      "optional": true
+     },
+     {
+      "name": [
+       "Araku Tribal Museum",
+       "అరకు గిరిజన మ్యూజియం",
+       "ಅರಕು ಬುಡಕಟ್ಟು ವಸ್ತುಸಂಗ್ರಹಾಲಯ"
+      ],
+      "point": [
+       18.32304,
+       82.87772
+      ],
+      "stay": 60
+     },
+     {
+      "name": [
+       "Araku Coffee Museum",
+       "అరకు కాఫీ మ్యూజియం",
+       "ಅರಕು ಕಾಫಿ ವಸ್ತುಸಂಗ್ರಹಾಲಯ"
+      ],
+      "point": [
+       18.31943,
+       82.88688
+      ],
+      "stay": 45
+     },
+     {
+      "name": [
+       "Chaparai Water Cascade",
+       "చాపరాయి జలపాతం",
+       "ಚಾಪರಾಯಿ ಜಲಪಾತ"
+      ],
+      "point": [
+       18.29232,
+       82.79774
+      ],
+      "stay": 60,
+      "optional": true
+     }
+    ]
+   }
+  ]
+ },
+ "bengaluru": {
+  "sources": [
+   "Opening hours and ticket prices are from the places' own websites, the Government of India tourism site and Karnataka Tourism, checked on 26 December 2026. They can change: check before you go.",
+   "తెరిచే వేళలు, టికెట్ ధరలు ఆయా ప్రదేశాల సొంత వెబ్‌సైట్లు, భారత ప్రభుత్వ పర్యాటక సైట్, కర్ణాటక టూరిజం నుంచి, 26 డిసెంబర్ 2026న చూశాం. మారవచ్చు: వెళ్లే ముందు నిర్ధారించుకోండి.",
+   "ತೆರೆದಿರುವ ಸಮಯ ಮತ್ತು ಟಿಕೆಟ್ ದರ ಆಯಾ ಸ್ಥಳಗಳ ಸ್ವಂತ ವೆಬ್‌ಸೈಟ್, ಭಾರತ ಸರ್ಕಾರದ ಪ್ರವಾಸೋದ್ಯಮ ಸೈಟ್ ಮತ್ತು ಕರ್ನಾಟಕ ಪ್ರವಾಸೋದ್ಯಮದಿಂದ, 26 ಡಿಸೆಂಬರ್ 2026ರಂದು ನೋಡಿದ್ದು. ಬದಲಾಗಬಹುದು: ಹೋಗುವ ಮೊದಲು ಖಚಿತಪಡಿಸಿಕೊಳ್ಳಿ."
+  ],
+  "days": [
+   {
+    "title": [
+     "Gardens, palace & science",
+     "తోటలు, ప్యాలెస్, సైన్స్",
+     "ಉದ್ಯಾನ, ಅರಮನೆ ಮತ್ತು ವಿಜ್ಞಾನ"
+    ],
+    "tip": [
+     "Lalbagh is best in the cool of the morning. Vidhana Soudha is seen from the road; Cubbon Park is across from it.",
+     "ఉదయం చల్లగా ఉన్నప్పుడే లాల్‌బాగ్ బాగుంటుంది. విధాన సౌధను రోడ్డు నుంచి చూడాలి; ఎదురుగానే కబ్బన్ పార్క్.",
+     "ಬೆಳಗಿನ ತಂಪಿನಲ್ಲಿ ಲಾಲ್‌ಬಾಗ್ ಚೆನ್ನ. ವಿಧಾನ ಸೌಧವನ್ನು ರಸ್ತೆಯಿಂದ ನೋಡಬೇಕು; ಎದುರಿಗೇ ಕಬ್ಬನ್ ಪಾರ್ಕ್."
+    ],
+    "stops": [
+     {
+      "name": [
+       "Lalbagh",
+       "లాల్‌బాగ్",
+       "ಲಾಲ್‌ಬಾಗ್"
+      ],
+      "point": [
+       12.95,
+       77.59
+      ],
+      "stay": 90,
+      "hours": [
+       [
+        360,
+        1140
+       ]
+      ],
+      "hoursFrom": "https://www.incredibleindia.gov.in/en/karnataka/bengaluru/lalbagh",
+      "note": [
+       "A glass house, a lake and a very old rock with a watchtower on top.",
+       "గాజు గృహం, చెరువు, పైన కావలి గోపురం ఉన్న అతి పురాతన శిల.",
+       "ಗಾಜಿನ ಮನೆ, ಕೆರೆ, ಮೇಲೆ ಕಾವಲು ಗೋಪುರವಿರುವ ಅತಿ ಪುರಾತನ ಬಂಡೆ."
+      ]
+     },
+     {
+      "name": [
+       "Bull Temple",
+       "బసవన్న ఆలయం",
+       "ದೊಡ್ಡ ಬಸವನ ಗುಡಿ"
+      ],
+      "point": [
+       12.94289,
+       77.56821
+      ],
+      "stay": 30
+     },
+     {
+      "name": [
+       "Gavi Gangadhareshwara Temple",
+       "గవి గంగాధరేశ్వర ఆలయం",
+       "ಗವಿ ಗಂಗಾಧರೇಶ್ವರ ದೇವಸ್ಥಾನ"
+      ],
+      "point": [
+       12.94819,
+       77.563
+      ],
+      "stay": 30,
+      "note": [
+       "A temple cut into a natural cave.",
+       "సహజ గుహలో ఉన్న ఆలయం.",
+       "ನೈಸರ್ಗಿಕ ಗುಹೆಯಲ್ಲಿರುವ ದೇವಸ್ಥಾನ."
+      ],
+      "optional": true
+     },
+     {
+      "name": [
+       "Tipu Sultan's Summer Palace",
+       "టిప్పు సుల్తాన్ వేసవి ప్యాలెస్",
+       "ಟಿಪ್ಪು ಸುಲ್ತಾನರ ಬೇಸಿಗೆ ಅರಮನೆ"
+      ],
+      "point": [
+       12.95949,
+       77.57357
+      ],
+      "stay": 45,
+      "hours": [
+       [
+        600,
+        1080
+       ]
+      ],
+      "sunday": [
+       [
+        510,
+        1020
+       ]
+      ],
+      "hoursFrom": "https://www.incredibleindia.gov.in/en/karnataka/bengaluru/tipu-sultan-palace"
+     },
+     {
+      "name": [
+       "Visvesvaraya Science Museum",
+       "విశ్వేశ్వరయ్య సైన్స్ మ్యూజియం",
+       "ವಿಶ್ವೇಶ್ವರಯ್ಯ ವಿಜ್ಞಾನ ವಸ್ತುಸಂಗ್ರಹಾಲಯ"
+      ],
+      "point": [
+       12.9751,
+       77.5964
+      ],
+      "stay": 150,
+      "hours": [
+       [
+        570,
+        1080
+       ]
+      ],
+      "hoursFrom": "https://www.vismuseum.gov.in/tickets/",
+      "ticket": {
+       "adult": 100,
+       "child": 100
+      },
+      "note": [
+       "Everyone above 5 years needs a ticket.",
+       "5 ఏళ్లు దాటిన అందరికీ టికెట్ కావాలి.",
+       "5 ವರ್ಷ ಮೇಲ್ಪಟ್ಟ ಎಲ್ಲರಿಗೂ ಟಿಕೆಟ್ ಬೇಕು."
+      ]
+     },
+     {
+      "name": [
+       "Vidhana Soudha",
+       "విధాన సౌధ",
+       "ವಿಧಾನ ಸೌಧ"
+      ],
+      "point": [
+       12.9796,
+       77.5906
+      ],
+      "stay": 20
+     },
+     {
+      "name": [
+       "Cubbon Park",
+       "కబ్బన్ పార్క్",
+       "ಕಬ್ಬನ್ ಪಾರ್ಕ್"
+      ],
+      "point": [
+       12.975,
+       77.59333
+      ],
+      "stay": 60
+     },
+     {
+      "name": [
+       "Ulsoor Lake",
+       "ఉల్సూర్ సరస్సు",
+       "ಹಲಸೂರು ಕೆರೆ"
+      ],
+      "point": [
+       12.98147,
+       77.61921
+      ],
+      "stay": 45,
+      "hours": [
+       [
+        360,
+        1200
+       ]
+      ],
+      "hoursFrom": "https://www.incredibleindia.gov.in/en/karnataka/bengaluru/ulsoor-lake",
+      "optional": true
+     }
+    ]
+   },
+   {
+    "title": [
+     "Bannerghatta & ISKCON",
+     "బన్నేరుఘట్ట, ఇస్కాన్",
+     "ಬನ್ನೇರುಘಟ್ಟ ಮತ್ತು ಇಸ್ಕಾನ್"
+    ],
+    "tip": [
+     "Bannerghatta is shut on Tuesdays. Safari seats are separate and can run out: book on the park's own website.",
+     "బన్నేరుఘట్ట మంగళవారం మూసివేత. సఫారీ టికెట్ వేరు, సీట్లు అయిపోవచ్చు: పార్క్ సొంత వెబ్‌సైట్‌లో బుక్ చేయండి.",
+     "ಬನ್ನೇರುಘಟ್ಟ ಮಂಗಳವಾರ ಮುಚ್ಚಿರುತ್ತದೆ. ಸಫಾರಿ ಟಿಕೆಟ್ ಬೇರೆ, ಸೀಟುಗಳು ಮುಗಿಯಬಹುದು: ಉದ್ಯಾನದ ಸ್ವಂತ ವೆಬ್‌ಸೈಟ್‌ನಲ್ಲಿ ಕಾಯ್ದಿರಿಸಿ."
+    ],
+    "stops": [
+     {
+      "name": [
+       "Bannerghatta Zoo",
+       "బన్నేరుఘట్ట జూ",
+       "ಬನ್ನೇರುಘಟ್ಟ ಮೃಗಾಲಯ"
+      ],
+      "point": [
+       12.80083,
+       77.57556
+      ],
+      "stay": 270,
+      "hours": [
+       [
+        570,
+        1020
+       ]
+      ],
+      "hoursFrom": "https://karnatakatourism.org/en/attractions/bannerghatta-national-park/",
+      "closedOn": 2,
+      "ticket": {
+       "adult": 120,
+       "child": 60
+      },
+      "note": [
+       "The price is for the zoo only. Safari: 10 am – 4:30 pm.",
+       "ఈ ధర జూకు మాత్రమే. సఫారీ: ఉ. 10 – సా. 4:30.",
+       "ಈ ದರ ಮೃಗಾಲಯಕ್ಕೆ ಮಾತ್ರ. ಸಫಾರಿ: ಬೆ. 10 – ಸಂ. 4:30."
+      ]
+     },
+     {
+      "name": [
+       "Ragigudda Anjaneya Temple",
+       "రాగిగుడ్డ ఆంజనేయ ఆలయం",
+       "ರಾಗಿಗುಡ್ಡ ಆಂಜನೇಯ ದೇವಸ್ಥಾನ"
+      ],
+      "point": [
+       12.91462,
+       77.59355
+      ],
+      "stay": 45,
+      "hours": [
+       [
+        420,
+        1080
+       ]
+      ],
+      "hoursFrom": "https://www.incredibleindia.gov.in/en/karnataka/bengaluru/ragiguda-anjaneya-temple",
+      "optional": true
+     },
+     {
+      "name": [
+       "ISKCON Temple",
+       "ఇస్కాన్ ఆలయం",
+       "ಇಸ್ಕಾನ್ ದೇವಸ್ಥಾನ"
+      ],
+      "point": [
+       13.00941,
+       77.55114
+      ],
+      "stay": 90,
+      "hours": [
+       [
+        435,
+        795
+       ],
+       [
+        975,
+        1200
+       ]
+      ],
+      "weekend": [
+       [
+        435,
+        1200
+       ]
+      ],
+      "hoursFrom": "https://www.iskconbangalore.org/contact-us/",
+      "note": [
+       "In Rajajinagar. No photos inside, and only small bags.",
+       "రాజాజీనగర్‌లో. లోపల ఫోటోలు వద్దు, చిన్న బ్యాగులే అనుమతి.",
+       "ರಾಜಾಜಿನಗರದಲ್ಲಿ. ಒಳಗೆ ಫೋಟೋ ಇಲ್ಲ, ಚಿಕ್ಕ ಚೀಲ ಮಾತ್ರ."
+      ]
+     },
+     {
+      "name": [
+       "Commercial Street",
+       "కమర్షియల్ స్ట్రీట్",
+       "ಕಮರ್ಷಿಯಲ್ ಸ್ಟ್ರೀಟ್"
+      ],
+      "point": [
+       12.98217,
+       77.60836
+      ],
+      "stay": 75,
+      "optional": true
+     }
+    ]
+   },
+   {
+    "title": [
+     "Nandi Hills",
+     "నంది కొండలు",
+     "ನಂದಿ ಬೆಟ್ಟ"
+    ],
+    "tip": [
+     "For the sunrise, set the start time to 6 am: that is when the gate opens. Carry something warm.",
+     "సూర్యోదయం కోసం బయలుదేరే సమయం ఉదయం 6 పెట్టండి: గేటు అప్పుడే తెరుస్తారు. వెచ్చని దుస్తులు తీసుకెళ్లండి.",
+     "ಸೂರ್ಯೋದಯಕ್ಕೆ ಆರಂಭದ ಸಮಯ ಬೆಳಿಗ್ಗೆ 6 ಇಡಿ: ಗೇಟ್ ಆಗಲೇ ತೆರೆಯುತ್ತದೆ. ಬೆಚ್ಚಗಿನ ಬಟ್ಟೆ ಒಯ್ಯಿರಿ."
+    ],
+    "stops": [
+     {
+      "name": [
+       "Nandi Hills",
+       "నంది కొండలు",
+       "ನಂದಿ ಬೆಟ್ಟ"
+      ],
+      "point": [
+       13.36947,
+       77.6811
+      ],
+      "stay": 150,
+      "hours": [
+       [
+        360,
+        1140
+       ]
+      ],
+      "hoursFrom": "https://www.incredibleindia.gov.in/en/karnataka/bengaluru/nandi-hills"
+     },
+     {
+      "name": [
+       "Bhoga Nandeeshwara Temple",
+       "భోగ నందీశ్వర ఆలయం",
+       "ಭೋಗ ನಂದೀಶ್ವರ ದೇವಸ್ಥಾನ"
+      ],
+      "point": [
+       13.38668,
+       77.69888
+      ],
+      "stay": 60,
+      "note": [
+       "Carved stone halls and a stepped tank at the foot of the hills.",
+       "కొండ కింద చెక్కిన రాతి మంటపాలు, మెట్ల కోనేరు.",
+       "ಬೆಟ್ಟದ ಕೆಳಗೆ ಕೆತ್ತನೆಯ ಕಲ್ಲಿನ ಮಂಟಪಗಳು ಮತ್ತು ಕಲ್ಯಾಣಿ."
+      ]
+     },
+     {
+      "name": [
+       "Devanahalli Fort",
+       "దేవనహళ్లి కోట",
+       "ದೇವನಹಳ್ಳಿ ಕೋಟೆ"
+      ],
+      "point": [
+       13.24944,
+       77.70931
+      ],
+      "stay": 60,
+      "note": [
+       "On the way back. Tipu Sultan was born near here.",
+       "తిరుగు దారిలో. టిప్పు సుల్తాన్ ఇక్కడికి దగ్గరే పుట్టారు.",
+       "ಹಿಂದಿರುಗುವ ದಾರಿಯಲ್ಲಿ. ಟಿಪ್ಪು ಸುಲ್ತಾನ್ ಹುಟ್ಟಿದ್ದು ಇಲ್ಲೇ ಹತ್ತಿರ."
+      ]
+     }
+    ]
+   },
+   {
+    "title": [
+     "Mysuru & Srirangapatna",
+     "మైసూరు, శ్రీరంగపట్నం",
+     "ಮೈಸೂರು ಮತ್ತು ಶ್ರೀರಂಗಪಟ್ಟಣ"
+    ],
+    "tip": [
+     "A long day: leave early, or stay a night. Lights on the palace: Sundays and public holidays, 7 – 8 pm. The zoo is shut on Tuesdays.",
+     "దూర ప్రయాణం: తెల్లవారుజామున బయలుదేరండి, లేదా ఒక రాత్రి ఉండండి. ప్యాలెస్ దీపాలు: ఆదివారం, సెలవు రోజుల్లో రా. 7 – 8. జూ మంగళవారం మూసివేత.",
+     "ದೂರದ ಪ್ರಯಾಣ: ಬೇಗ ಹೊರಡಿ, ಅಥವಾ ಒಂದು ರಾತ್ರಿ ಉಳಿಯಿರಿ. ಅರಮನೆಯ ದೀಪಾಲಂಕಾರ: ಭಾನುವಾರ ಮತ್ತು ರಜಾದಿನ ರಾ. 7 – 8. ಮೃಗಾಲಯ ಮಂಗಳವಾರ ಮುಚ್ಚಿರುತ್ತದೆ."
+    ],
+    "stops": [
+     {
+      "name": [
+       "Ranganathaswamy Temple",
+       "రంగనాథస్వామి ఆలయం",
+       "ರಂಗನಾಥಸ್ವಾಮಿ ದೇವಸ್ಥಾನ"
+      ],
+      "point": [
+       12.42493,
+       76.67984
+      ],
+      "stay": 45,
+      "note": [
+       "In Srirangapatna, an island town in the Kaveri.",
+       "కావేరి నదిలోని ద్వీప పట్టణం శ్రీరంగపట్నంలో.",
+       "ಕಾವೇರಿ ನದಿಯ ದ್ವೀಪ ಪಟ್ಟಣ ಶ್ರೀರಂಗಪಟ್ಟಣದಲ್ಲಿ."
+      ]
+     },
+     {
+      "name": [
+       "Daria Daulat Bagh",
+       "దరియా దౌలత్ బాగ్",
+       "ದರಿಯಾ ದೌಲತ್ ಬಾಗ್"
+      ],
+      "point": [
+       12.42004,
+       76.69687
+      ],
+      "stay": 45,
+      "note": [
+       "Tipu Sultan's painted summer palace, in a garden.",
+       "తోటలో టిప్పు సుల్తాన్ చిత్రాల వేసవి ప్యాలెస్.",
+       "ಉದ್ಯಾನದಲ್ಲಿ ಟಿಪ್ಪು ಸುಲ್ತಾನರ ಚಿತ್ರಗಳ ಬೇಸಿಗೆ ಅರಮನೆ."
+      ],
+      "optional": true
+     },
+     {
+      "name": [
+       "Mysore Palace",
+       "మైసూరు ప్యాలెస్",
+       "ಮೈಸೂರು ಅರಮನೆ"
+      ],
+      "point": [
+       12.30389,
+       76.65444
+      ],
+      "stay": 120,
+      "hours": [
+       [
+        600,
+        1050
+       ]
+      ],
+      "hoursFrom": "https://mysorepalace.karnataka.gov.in/tickets.html",
+      "ticket": {
+       "adult": 100,
+       "child": 50
+      }
+     },
+     {
+      "name": [
+       "St. Philomena's Cathedral",
+       "సెయింట్ ఫిలోమినా చర్చి",
+       "ಸಂತ ಫಿಲೋಮಿನಾ ಚರ್ಚ್"
+      ],
+      "point": [
+       12.32114,
+       76.65828
+      ],
+      "stay": 30,
+      "optional": true
+     },
+     {
+      "name": [
+       "Mysuru Zoo",
+       "మైసూరు జూ",
+       "ಮೈಸೂರು ಮೃಗಾಲಯ"
+      ],
+      "point": [
+       12.3024,
+       76.66385
+      ],
+      "stay": 150,
+      "hours": [
+       [
+        510,
+        1050
+       ]
+      ],
+      "hoursFrom": "https://mysuruzoo.info/visit",
+      "closedOn": 2,
+      "ticket": {
+       "adult": 120,
+       "child": 60
+      }
+     },
+     {
+      "name": [
+       "Chamundi Hill",
+       "చాముండి కొండ",
+       "ಚಾಮುಂಡಿ ಬೆಟ್ಟ"
+      ],
+      "point": [
+       12.27254,
+       76.67075
+      ],
+      "stay": 75,
+      "hours": [
+       [
+        450,
+        840
+       ],
+       [
+        930,
+        1080
+       ],
+       [
+        1170,
+        1260
+       ]
+      ],
+      "hoursFrom": "https://www.incredibleindia.gov.in/en/karnataka/mysuru/chamundi-hill-temple",
+      "note": [
+       "Stop at the big stone Nandi on the way.",
+       "దారిలో పెద్ద రాతి నంది దగ్గర ఆగండి.",
+       "ದಾರಿಯಲ್ಲಿ ದೊಡ್ಡ ಕಲ್ಲಿನ ನಂದಿಯ ಬಳಿ ನಿಲ್ಲಿಸಿ."
+      ]
+     },
+     {
+      "name": [
+       "Brindavan Gardens",
+       "బృందావన్ గార్డెన్స్",
+       "ಬೃಂದಾವನ ಉದ್ಯಾನ"
+      ],
+      "point": [
+       12.4217,
+       76.57274
+      ],
+      "stay": 90,
+      "optional": true
+     }
+    ]
+   }
+  ]
+ },
+ "vijayawada": {
+  "sources": [
+   "Opening hours are from the Kanaka Durga temple's own website and the Government of India tourism site, read on 26 December 2026. We found no official ticket prices: the museums, caves, fort and boats may charge. Check before you go.",
+   "తెరిచే వేళలు కనకదుర్గ ఆలయ సొంత వెబ్‌సైట్, భారత ప్రభుత్వ పర్యాటక సైట్ నుంచి, 26 డిసెంబర్ 2026న చూశాం. అధికారిక టికెట్ ధరలు దొరకలేదు: మ్యూజియాలు, గుహలు, కోట, పడవలకు రుసుము ఉండవచ్చు. వెళ్లే ముందు నిర్ధారించుకోండి.",
+   "ತೆರೆದಿರುವ ಸಮಯ ಕನಕದುರ್ಗಾ ದೇವಸ್ಥಾನದ ಸ್ವಂತ ವೆಬ್‌ಸೈಟ್ ಮತ್ತು ಭಾರತ ಸರ್ಕಾರದ ಪ್ರವಾಸೋದ್ಯಮ ಸೈಟ್‌ನಿಂದ, 26 ಡಿಸೆಂಬರ್ 2026ರಂದು ನೋಡಿದ್ದು. ಅಧಿಕೃತ ಟಿಕೆಟ್ ದರ ಸಿಗಲಿಲ್ಲ: ವಸ್ತುಸಂಗ್ರಹಾಲಯ, ಗುಹೆ, ಕೋಟೆ, ದೋಣಿಗೆ ಶುಲ್ಕ ಇರಬಹುದು. ಹೋಗುವ ಮೊದಲು ಖಚಿತಪಡಿಸಿಕೊಳ್ಳಿ."
+  ],
+  "days": [
+   {
+    "title": [
+     "Durga temple & the Krishna",
+     "దుర్గ గుడి, కృష్ణా తీరం",
+     "ದುರ್ಗಾ ದೇವಸ್ಥಾನ, ಕೃಷ್ಣಾ ತೀರ"
+    ],
+    "tip": [
+     "Start with darshan of Durgamma. Keep the evening for the barrage and its lights.",
+     "ముందుగా దుర్గమ్మ దర్శనం. సాయంత్రం బ్యారేజీ, దీపాల కోసం ఉంచండి.",
+     "ಮೊದಲು ದುರ್ಗಮ್ಮನ ದರ್ಶನ. ಸಂಜೆ ಬ್ಯಾರೇಜ್ ಮತ್ತು ದೀಪಗಳಿಗೆ ಇಡಿ."
+    ],
+    "stops": [
+     {
+      "name": [
+       "Kanaka Durga Temple",
+       "కనకదుర్గ ఆలయం",
+       "ಕನಕದುರ್ಗಾ ದೇವಸ್ಥಾನ"
+      ],
+      "point": [
+       16.51393,
+       80.60577
+      ],
+      "stay": 120,
+      "hours": [
+       [
+        300,
+        705
+       ],
+       [
+        750,
+        1065
+       ],
+       [
+        1110,
+        1320
+       ]
+      ],
+      "hoursFrom": "https://kanakadurgamma.org/",
+      "note": [
+       "On Indrakeeladri hill. Times can change on festival days.",
+       "ఇంద్రకీలాద్రి కొండపై. పండుగ రోజుల్లో వేళలు మారవచ్చు.",
+       "ಇಂದ್ರಕೀಲಾದ್ರಿ ಬೆಟ್ಟದ ಮೇಲೆ. ಹಬ್ಬದ ದಿನಗಳಲ್ಲಿ ಸಮಯ ಬದಲಾಗಬಹುದು."
+      ]
+     },
+     {
+      "name": [
+       "Akkanna Madanna Caves",
+       "అక్కన్న మాదన్న గుహలు",
+       "ಅಕ್ಕಣ್ಣ ಮಾದಣ್ಣ ಗುಹೆಗಳು"
+      ],
+      "point": [
+       16.51357,
+       80.60661
+      ],
+      "stay": 30,
+      "optional": true
+     },
+     {
+      "name": [
+       "Gandhi Hill",
+       "గాంధీ కొండ",
+       "ಗಾಂಧಿ ಬೆಟ್ಟ"
+      ],
+      "point": [
+       16.517,
+       80.61691
+      ],
+      "stay": 60,
+      "note": [
+       "A Gandhi memorial with a view over the city.",
+       "నగర దృశ్యం కనిపించే గాంధీ స్మారకం.",
+       "ನಗರದ ನೋಟವಿರುವ ಗಾಂಧಿ ಸ್ಮಾರಕ."
+      ],
+      "optional": true
+     },
+     {
+      "name": [
+       "Bapu Museum",
+       "బాపు మ్యూజియం",
+       "ಬಾಪು ವಸ್ತುಸಂಗ್ರಹಾಲಯ"
+      ],
+      "point": [
+       16.50758,
+       80.62767
+      ],
+      "stay": 60,
+      "note": [
+       "Old sculptures and paintings in a building over 100 years old.",
+       "వందేళ్లు దాటిన భవనంలో పురాతన శిల్పాలు, చిత్రాలు.",
+       "ನೂರು ವರ್ಷ ದಾಟಿದ ಕಟ್ಟಡದಲ್ಲಿ ಹಳೆಯ ಶಿಲ್ಪ ಮತ್ತು ಚಿತ್ರಗಳು."
+      ]
+     },
+     {
+      "name": [
+       "Bhavani Island",
+       "భవానీ ద్వీపం",
+       "ಭವಾನಿ ದ್ವೀಪ"
+      ],
+      "point": [
+       16.52229,
+       80.59467
+      ],
+      "stay": 150,
+      "note": [
+       "A green island in the river, reached by boat.",
+       "నదిలో పచ్చని ద్వీపం. పడవలో వెళ్లాలి.",
+       "ನದಿಯಲ್ಲಿರುವ ಹಸಿರು ದ್ವೀಪ. ದೋಣಿಯಲ್ಲಿ ಹೋಗಬೇಕು."
+      ]
+     },
+     {
+      "name": [
+       "Ambedkar Statue",
+       "అంబేద్కర్ విగ్రహం",
+       "ಅಂಬೇಡ್ಕರ್ ಪ್ರತಿಮೆ"
+      ],
+      "point": [
+       16.50661,
+       80.6313
+      ],
+      "stay": 60
+     },
+     {
+      "name": [
+       "Prakasam Barrage",
+       "ప్రకాశం బ్యారేజీ",
+       "ಪ್ರಕಾಶಂ ಬ್ಯಾರೇಜ್"
+      ],
+      "point": [
+       16.50611,
+       80.605
+      ],
+      "stay": 60
+     }
+    ]
+   },
+   {
+    "title": [
+     "Undavalli & Amaravati",
+     "ఉండవల్లి, అమరావతి",
+     "ಉಂಡವಲ್ಲಿ ಮತ್ತು ಅಮರಾವತಿ"
+    ],
+    "tip": [
+     "Avoid a Friday: the museum and the Mahachaitya are shut. The Amaravati temple opens again at 4 pm.",
+     "శుక్రవారం వద్దు: మ్యూజియం, మహాచైత్యం మూసి ఉంటాయి. అమరావతి ఆలయం మళ్లీ సాయంత్రం 4కు తెరుస్తారు.",
+     "ಶುಕ್ರವಾರ ಬೇಡ: ವಸ್ತುಸಂಗ್ರಹಾಲಯ ಮತ್ತು ಮಹಾಚೈತ್ಯ ಮುಚ್ಚಿರುತ್ತವೆ. ಅಮರಾವತಿ ದೇವಸ್ಥಾನ ಮತ್ತೆ ಸಂಜೆ 4ಕ್ಕೆ ತೆರೆಯುತ್ತದೆ."
+    ],
+    "stops": [
+     {
+      "name": [
+       "Undavalli Caves",
+       "ఉండవల్లి గుహలు",
+       "ಉಂಡವಲ್ಲಿ ಗುಹೆಗಳು"
+      ],
+      "point": [
+       16.49687,
+       80.58178
+      ],
+      "stay": 60,
+      "hours": [
+       [
+        540,
+        1080
+       ]
+      ],
+      "hoursFrom": "https://www.incredibleindia.gov.in/en/andhra-pradesh/amaravati/undavalli-caves"
+     },
+     {
+      "name": [
+       "Mangalagiri Temple",
+       "మంగళగిరి ఆలయం",
+       "ಮಂಗಳಗಿರಿ ದೇವಸ್ಥಾನ"
+      ],
+      "point": [
+       16.43704,
+       80.5701
+      ],
+      "stay": 60
+     },
+     {
+      "name": [
+       "Amaravati Museum",
+       "అమరావతి మ్యూజియం",
+       "ಅಮರಾವತಿ ವಸ್ತುಸಂಗ್ರಹಾಲಯ"
+      ],
+      "point": [
+       16.5745,
+       80.3581
+      ],
+      "stay": 60,
+      "hours": [
+       [
+        540,
+        1020
+       ]
+      ],
+      "hoursFrom": "https://www.incredibleindia.gov.in/en/andhra-pradesh/amaravati/amaravati-archaeological-museum",
+      "closedOn": 5
+     },
+     {
+      "name": [
+       "Amaravati Mahachaitya",
+       "అమరావతి మహాచైత్యం",
+       "ಅಮರಾವತಿ ಮಹಾಚೈತ್ಯ"
+      ],
+      "point": [
+       16.5753,
+       80.358
+      ],
+      "stay": 45,
+      "hours": [
+       [
+        480,
+        1080
+       ]
+      ],
+      "hoursFrom": "https://www.incredibleindia.gov.in/en/andhra-pradesh/amaravati/amaravati-mahachaitya",
+      "closedOn": 5
+     },
+     {
+      "name": [
+       "Dhyana Buddha",
+       "ధ్యాన బుద్ధ",
+       "ಧ್ಯಾನ ಬುದ್ಧ"
+      ],
+      "point": [
+       16.5789,
+       80.3531
+      ],
+      "stay": 45
+     },
+     {
+      "name": [
+       "Amaralingeswara Temple",
+       "అమరలింగేశ్వర ఆలయం",
+       "ಅಮರಲಿಂಗೇಶ್ವರ ದೇವಸ್ಥಾನ"
+      ],
+      "point": [
+       16.58113,
+       80.35902
+      ],
+      "stay": 60,
+      "hours": [
+       [
+        360,
+        720
+       ],
+       [
+        960,
+        1200
+       ]
+      ],
+      "hoursFrom": "https://www.incredibleindia.gov.in/en/andhra-pradesh/amaravati/amaralingeswara-temple"
+     }
+    ]
+   },
+   {
+    "title": [
+     "Kondapalli fort & toys",
+     "కొండపల్లి కోట, బొమ్మలు",
+     "ಕೊಂಡಪಲ್ಲಿ ಕೋಟೆ ಮತ್ತು ಗೊಂಬೆಗಳು"
+    ],
+    "tip": [
+     "The fort opens at 10:30 am. Carry water and a cap.",
+     "కోట ఉదయం 10:30కు తెరుస్తారు. నీళ్లు, టోపీ తీసుకెళ్లండి.",
+     "ಕೋಟೆ ಬೆಳಿಗ್ಗೆ 10:30ಕ್ಕೆ ತೆರೆಯುತ್ತದೆ. ನೀರು ಮತ್ತು ಟೋಪಿ ಒಯ್ಯಿರಿ."
+    ],
+    "stops": [
+     {
+      "name": [
+       "Kondapalli Fort",
+       "కొండపల్లి కోట",
+       "ಕೊಂಡಪಲ್ಲಿ ಕೋಟೆ"
+      ],
+      "point": [
+       16.62454,
+       80.52971
+      ],
+      "stay": 120,
+      "hours": [
+       [
+        630,
+        1020
+       ]
+      ],
+      "hoursFrom": "https://www.incredibleindia.gov.in/en/andhra-pradesh/guntur/kondapalli-fort"
+     },
+     {
+      "name": [
+       "Kondapalli Toy Colony",
+       "కొండపల్లి బొమ్మల కాలనీ",
+       "ಕೊಂಡಪಲ್ಲಿ ಗೊಂಬೆ ಕಾಲೋನಿ"
+      ],
+      "point": [
+       16.6217,
+       80.53859
+      ],
+      "stay": 60,
+      "note": [
+       "Families here have made light wooden toys for about 400 years.",
+       "ఇక్కడి కుటుంబాలు సుమారు 400 ఏళ్లుగా చెక్క బొమ్మలు చేస్తున్నాయి.",
+       "ಇಲ್ಲಿನ ಕುಟುಂಬಗಳು ಸುಮಾರು 400 ವರ್ಷಗಳಿಂದ ಮರದ ಗೊಂಬೆ ಮಾಡುತ್ತಿವೆ."
+      ]
+     },
+     {
+      "name": [
+       "Mogalrajapuram Caves",
+       "మొగల్రాజపురం గుహలు",
+       "ಮೊಗಲ್ರಾಜಪುರಂ ಗುಹೆಗಳು"
+      ],
+      "point": [
+       16.50611,
+       80.64694
+      ],
+      "stay": 30,
+      "note": [
+       "Rock-cut shrines from the 5th century.",
+       "5వ శతాబ్దపు రాతి గుహాలయాలు.",
+       "5ನೇ ಶತಮಾನದ ಬಂಡೆ ಗುಹಾಲಯಗಳು."
+      ],
+      "optional": true
+     },
+     {
+      "name": [
+       "Gunadala Matha Shrine",
+       "గుణదల మాత ఆలయం",
+       "ಗುಣದಲ ಮಾತಾ ದೇವಾಲಯ"
+      ],
+      "point": [
+       16.52074,
+       80.65956
+      ],
+      "stay": 75,
+      "note": [
+       "A hill church reached by steps. The big festival is 9 – 11 February.",
+       "మెట్లెక్కి వెళ్లే కొండపై చర్చి. పెద్ద పండుగ ఫిబ్రవరి 9 – 11.",
+       "ಮೆಟ್ಟಿಲು ಹತ್ತಿ ಹೋಗುವ ಬೆಟ್ಟದ ಚರ್ಚ್. ದೊಡ್ಡ ಹಬ್ಬ ಫೆಬ್ರವರಿ 9 – 11."
+      ]
+     }
+    ]
+   }
+  ]
+ }
+}

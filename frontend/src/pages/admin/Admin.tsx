@@ -73,7 +73,7 @@ const TOWN_TABS: readonly string[] = ["Notices", "Events", "Local news", "Board"
 export function Admin() {
   const { lang } = useLang();  // the header's language switch also switches the editor
   const { town } = useOoru();
-  setAdminLang(lang === "te" || lang === "kn" ? lang : "en", town.second_lang); // editor screens: English, Telugu or (Bengaluru) Kannada
+  setAdminLang(lang === "te" || lang === "kn" ? lang : "en", town.second_lang === "kn" ? "kn" : "te"); // editor screens: English, Telugu or (Bengaluru) Kannada
   useTitle(ta("Editor"));
   const [token, setToken] = useState(editorToken.get());
   // ?tab=Numbers opens that tab (the launch checklist links straight to where each item is filled in).
@@ -819,7 +819,8 @@ function HistoryForm({ entry, onDone }: { entry?: AdminHistory; onDone: () => vo
 
 // Same crops as backend/app/mandi.py COMMODITIES.
 const CROPS: [string, string, "kg" | "quintal"][] = [
-  ["tomato", "Tomato", "kg"], ["onion", "Onion", "kg"], ["groundnut", "Groundnut", "quintal"], ["cotton", "Cotton", "quintal"],
+  ["tomato", "Tomato", "kg"], ["onion", "Onion", "kg"], ["potato", "Potato", "kg"], ["brinjal", "Brinjal", "kg"],
+  ["green-chilli", "Green chilli", "kg"], ["okra", "Okra (bhendi)", "kg"], ["carrot", "Carrot", "kg"], ["cabbage", "Cabbage", "kg"], ["groundnut", "Groundnut", "quintal"], ["cotton", "Cotton", "quintal"],
   ["redgram", "Red gram (tur)", "quintal"], ["bengalgram", "Bengal gram", "quintal"], ["chillies", "Dry chillies", "quintal"],
   ["jowar", "Jowar", "quintal"], ["maize", "Maize", "quintal"], ["paddy", "Paddy", "quintal"], ["sunflower", "Sunflower", "quintal"],
   ["castor", "Castor seed", "quintal"],
@@ -835,7 +836,11 @@ function PricesAdmin({ isAdmin }: { isAdmin: boolean }) {
   const unit = CROPS.find((c) => c[0] === crop)?.[2] ?? "kg";
   const k = unit === "quintal" ? 100 : 1;
   const q = useQuery({ queryKey: ["admin-prices", crop, market], queryFn: () => request<MarketPrice[]>("/admin/market-prices", { ...auth, params: { commodity: crop, market } }) });
-  const act = useAct([["admin-prices"], ["market-prices"], ["commodities"]]);
+  const act = useAct([["admin-prices"], ["market-prices"], ["commodities"], ["market-page"]]);
+  const coverage = useQuery({ queryKey: ["admin-prices", "coverage"], queryFn: () => request<{
+    area: string; status: string; requested: string; succeeded: string | null; latest: string | null; received: number;
+    matched: number; saved: number; rejected: Record<string, number>; aliases: string[]; error?: string;
+  }[]>("/admin/market-prices/coverage", auth) });
   const [imported, setImported] = useState<string | null>(null);
   const [f, setF] = useState({ date: todayIST(), min: "", max: "", modal: "", source: "AMC daily rates", note: "" });
   const [saved, setSaved] = useState<string | null>(null);
@@ -861,12 +866,26 @@ function PricesAdmin({ isAdmin }: { isAdmin: boolean }) {
           <label className="check"><input type="checkbox" name="replace" value="true" /> Replace days already entered</label>
           <button className="btn">{ta("Import")}</button>
           <button type="button" className="btn btn-quiet" onClick={() => act.mutate(async () => {
-            const r = await request<{ added: number; skipped: number }>("/admin/market-prices/fetch", { ...auth, method: "POST" });
-            setImported(`Fetched from data.gov.in: ${r.added} new, ${r.skipped} rows skipped.`);
+            try {
+              const r = await request<{ added: number; updated: number; skipped: number; failed: number }>("/admin/market-prices/fetch", { ...auth, method: "POST" });
+              setImported(`data.gov.in · ${r.added} new, ${r.updated} updated, ${r.skipped} skipped, ${r.failed} requests failed.`);
+            } finally { void coverage.refetch(); }
           })}>{ta("Fetch now (needs API key)")}</button>
         </div>
         {imported && <p className="success" role="status" style={{ margin: 0 }}>{imported}</p>}
       </form>
+      <details className="panel" style={{ marginBottom: 16 }}>
+        <summary>Market import coverage</summary>
+        {coverage.isError && <p role="alert">Unable to load the last import.</p>}
+        {coverage.data?.length === 0 && <p>No imports recorded yet.</p>}
+        {coverage.data?.map((r) => <details key={r.area}>
+          <summary>{r.area} · {r.status} · {r.matched}/{r.received} matched · {r.saved} saved</summary>
+          <p>Requested {new Date(r.requested).toLocaleString()} · Last success {r.succeeded ? new Date(r.succeeded).toLocaleString() : "—"} · Latest report {r.latest ?? "—"}</p>
+          {r.error && <p>{r.error}</p>}
+          <p>{Object.entries(r.rejected).map(([why, n]) => `${why} (${n})`).join(" · ")}</p>
+          <p>{r.aliases.join(", ")}</p>
+        </details>)}
+      </details>
       <div className="btn-row" style={{ marginBottom: 12 }}>
         <div className="field" style={{ minWidth: 220 }}><label htmlFor="pr-crop">{ta("Crop")}</label>
           <select id="pr-crop" value={crop} onChange={(e) => setCrop(e.target.value)}>{CROPS.map(([slug, name]) => <option key={slug} value={slug}>{name}</option>)}</select></div>

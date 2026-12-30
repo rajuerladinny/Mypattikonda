@@ -145,6 +145,8 @@ For security details, see [docs/SECURITY.md](docs/SECURITY.md). When something g
 
 ## Recently added
 
+See the [changelog](CHANGELOG.md) for the latest website changes and a comparison with the previous release.
+
 ### Every town's own pages (December 2026)
 
 - **Places from the open map** in Pattikonda, Adoni, Guntakal, Gooty, Kurnool and Anantapur: the Shops, Doctors,

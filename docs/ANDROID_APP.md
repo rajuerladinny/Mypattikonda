@@ -29,6 +29,16 @@ Google asks that people [accept the posting rules before they post, and can repo
 | Delete data | https://mana-ooru.com/delete-my-data |
 | Contact email | Shown publicly. The owner chooses it in Play Console; use a separate address, not a personal one |
 
+## Government source checks
+
+On 30 December 2026, Google flagged a broken or inaccessible source in the English (India) full description and in the app. The reviewer image shows HTTP 403 without an address. Check both old portal links. The rejection does not establish which host refused access.
+
+1. After deployment, check the production site and the separate reviewer site. On both, open the pension and national scholarship pages from the app. Verify the visible source, disclaimer, destination and language. Check the other public information pages too, including market reports.
+2. In a fresh signed-out phone browser, open every source in each localized full description over mobile data and Wi-Fi. Verify the relevant content loads without a login, blocked region, challenge or error page. A successful HTTP status alone is insufficient. Replace inaccessible links with accessible primary sources and test again.
+3. Compare the three descriptions in Play Console with the drafts under `android/store`. Review the app access instructions, declarations, testing track and pending edits before sending for review. A Git merge does not submit a Play listing.
+
+The startup seed updates individual fields only when they still match the original starter text. Custom edits and verification dates stay intact. Only the unmodified national scholarship guide is also corrected for scope if it inherited Andhra Pradesh. Verify it in Bengaluru and Hyderabad, and check that Andhra Pradesh pensions remain local. No schema change is required. Reverting code does not revert existing records. If necessary, correct the affected records in Editor → Schemes with newly checked sources.
+
 ## App content
 
 | Question | Answer |
@@ -39,7 +49,7 @@ Google asks that people [accept the posting rules before they post, and can repo
 | News app | No. Headlines link to the newspapers and are a small part. Do not choose the News & Magazines category |
 | Government app | No. The store text says so and names official sources ([rule](https://support.google.com/googleplay/android-developer/answer/9514050?hl=en)) |
 | Financial features | None. "Pay by UPI" opens the person's own UPI app |
-| Health | "My app does not have any health features". True only from version 6: send the form after that version is live, never with version 5 |
+| Health | "My app does not have any health features". True only from version 6: send the form together with that version, never with version 5 |
 | Advertising ID | Not used |
 
 Content rating: no violence, sexual content, drugs or gambling. Yes, people can post content others see. Yes, some features use location. No digital purchases.
@@ -48,7 +58,7 @@ Content rating: no violence, sexual content, drugs or gambling. Yes, people can 
 
 Play Console requires Sign in details before Target audience, then Target audience before Data safety can be submitted. The saved Data safety draft has responses for all currently selected categories. Reconcile the preview with the running release before saving. It includes categories beyond the initial inventory below.
 
-1. Prepare dedicated reviewer accounts or private links for each restricted role. Use an isolated copy with fictional records. Include editor, approved merchant, clinic and association access. Confirm no route exposes live residents, sends a real notification or changes production listings. Never share a production administrator account.
+1. Prepare dedicated reviewer accounts or private links for each restricted role. Use an isolated copy with fictional records. Include approved merchant and association access (the app has no clinic or editor role). Confirm no route exposes live residents, sends a real notification or changes production listings. Never share a production administrator account.
 2. From a clean session, verify every link and sign-in, including after logout. Confirm access works without personal devices, location checks or one-time codes. Record only the result here. Put reusable review details directly in Play Console, never in GitHub.
 3. In Sign in details choose Yes and Add details. Give the entry point, exact steps and test data for each role. Confirm full access only after testing. Save, then complete Target audience using the intended 18+ audience above.
 4. Review Data safety, including accounts provisioned outside the app, deletion, financial information, messages and diagnostics. Do not replace the existing draft with the shorter planning table below. Save once the disclosures match the release.

@@ -113,20 +113,26 @@ def seed_emergency(db: Session) -> None:
             for en, te, number, note_en, note_te, scope, emergency, order in STANDARD:
                 if number in KANNADA and number not in have:
                     db.add(EssentialNumber(
-                        label_en=en, label_te=KANNADA[number] if kannada else te, number=number, note_en=note_en,
-                        note_te=KANNADA_NOTES.get(number) if kannada else note_te,
+                        label_en=en, label_te=KANNADA[number] if kannada else te if town.second_lang == "te" else None, number=number, note_en=note_en,
+                        note_te=KANNADA_NOTES.get(number) if kannada else note_te if town.second_lang == "te" else None,
                         scope=scope, is_emergency=emergency, sort_order=order, status="published"))
             db.flush()
 
 
 def seed(db: Session) -> None:
     """Add these towns' bank branches, offices, draft helplines and facts if missing (never overwrites editors' changes)."""
-    from . import locations, town_anantapur, town_hyderabad, town_kurnool, town_vijayawada, town_visakhapatnam
+    from . import locations, town_anantapur, town_gurugram, town_hyderabad, town_kurnool, town_vijayawada, town_visakhapatnam
+    from . import town_facts
     from .models import BankBranch, Category, EssentialNumber, Place, SiteSetting
 
     seed_emergency(db)
+    for slug in town_facts.TOWNS:
+        if town := locations.get(slug):
+            with locations.using(town):
+                town_facts.seed_history(db)
+                db.flush()
     modules = {"kurnool": town_kurnool, "vijayawada": town_vijayawada, "visakhapatnam": town_visakhapatnam,
-               "hyderabad": town_hyderabad, **town_anantapur.TOWNS}
+               "hyderabad": town_hyderabad, "gurugram": town_gurugram, **town_anantapur.TOWNS}
     for slug, rows in (BANKS | {t: m.BANKS for t, m in modules.items()}).items():
         town = locations.get(slug)
         if town is None:
@@ -162,3 +168,4 @@ def seed(db: Session) -> None:
         if locations.get(slug) is not None and db.get(SiteSetting, key) is None:
             db.add(SiteSetting(key=key, value={"facts": facts}))
     db.commit()
+    town_gurugram.seed(db)

@@ -3,27 +3,29 @@
 Two ways in, both optional to manual entry:
 - CSV upload: an editor downloads a price report from the Agmarknet portal (or the data.gov.in
   dataset) and uploads it in the admin; rows for our market are picked out.
-- API fetch: with DATA_GOV_API_KEY set, prices are fetched from data.gov.in. At the time of writing
-  data.gov.in listed the API for this dataset as unavailable on request, so treat this as untested
-  until a key and a working resource are confirmed.
+- API fetch: with DATA_GOV_API_KEY set, prices are fetched from data.gov.in every six hours (data_gov.py).
 
-Agmarknet quotes rupees per quintal (100 kg). Prices are stored per kg; tomato and onion are shown per
-kg, field crops per quintal, as farmers quote them.
+Agmarknet quotes rupees per quintal (100 kg). Prices are stored per kg; vegetables are shown per kg, field
+crops per quintal, as farmers quote them. The markets, their names and road distances: data/markets.json.
 """
 
 from __future__ import annotations
 
 import csv
 import io
+import json
 import logging
+import math
 import re
 from collections import defaultdict
 from datetime import date, datetime
+from pathlib import Path
 
 import httpx
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from . import data_gov
 from .config import get_settings
 from .models import MarketPrice
 
@@ -33,6 +35,12 @@ log = logging.getLogger("pattikonda.mandi")
 COMMODITIES: dict[str, tuple[str, str, str, tuple[str, ...]]] = {
     "tomato": ("Tomato", "టమాటా", "kg", ("tomato",)),
     "onion": ("Onion", "ఉల్లిపాయ", "kg", ("onion",)),
+    "potato": ("Potato", "బంగాళాదుంప", "kg", ("potato",)),
+    "brinjal": ("Brinjal", "వంకాయ", "kg", ("brinjal",)),
+    "green-chilli": ("Green chilli", "పచ్చిమిర్చి", "kg", ("green chilli",)),
+    "okra": ("Okra (bhendi)", "బెండకాయ", "kg", ("bhindi", "ladies finger", "okra")),
+    "carrot": ("Carrot", "క్యారెట్", "kg", ("carrot",)),
+    "cabbage": ("Cabbage", "క్యాబేజీ", "kg", ("cabbage",)),
     "groundnut": ("Groundnut", "వేరుశనగ", "quintal", ("groundnut",)),
     "cotton": ("Cotton", "పత్తి", "quintal", ("cotton",)),
     "redgram": ("Red gram (tur)", "కంది", "quintal", ("arhar", "red gram", "tur")),
@@ -46,10 +54,19 @@ COMMODITIES: dict[str, tuple[str, str, str, tuple[str, ...]]] = {
 }
 
 
+# Agmarknet goods whose names contain one of our crops but sell at a different price: Sweet Potato, Onion Green,
+# Arhar Dal, Cotton Seed, Groundnut (Split), Turmeric ("tur"), oils and so on.
+OTHER_GOODS = re.compile(r"\bgreen\b(?! chill)|\bsweet potato\b|\bdal\b|\bsplit\b|\boil\b|\bcake\b|\bcotton seed\b|\bturmeric\b|\bturnip\b|\bcapsicum\b")
+
+
 def commodity_slug(name: str) -> str | None:
     n = (name or "").lower()
+    if OTHER_GOODS.search(n):
+        return None
+    if "green chill" in n:  # sold fresh, at another price than the dry ones
+        return "green-chilli"
     for slug, (_, _, _, keys) in COMMODITIES.items():
-        if any(k in n for k in keys):
+        if any(re.search(rf"\b{re.escape(k)}", n) for k in keys):
             return slug
     return None
 
@@ -79,38 +96,65 @@ def _date(text: str | None) -> date | None:
 
 def _num(text: str | None) -> float | None:
     try:
-        return float(re.sub(r"[^\d.]", "", text or "")) if text and re.search(r"\d", text) else None
+        value = float((text or "").replace(",", ""))
+        return value if math.isfinite(value) and 0 <= value <= 2_147_483_647 else None
     except ValueError:
         return None
 
 
-# Markets we show: stored name -> (English, the local language). Kurnool district's markets in Telugu;
-# Hyderabad's Bowenpally vegetable market in Telugu; Bengaluru's (Agmarknet calls the city's market and district "Bangalore") in Kannada.
+MARKET_DATA: dict = json.loads((Path(__file__).resolve().parents[2] / "data" / "markets.json").read_text(encoding="utf-8"))
+
+# Markets we show: stored name -> (English, the local language: Kannada in Karnataka, else Telugu). Agmarknet calls
+# Bengaluru's market and district "Bangalore".
 MARKETS: dict[str, tuple[str, str]] = {
-    "Pattikonda": ("Pattikonda", "పత్తికొండ"),
-    "Adoni": ("Adoni", "ఆదోని"),
-    "Kurnool": ("Kurnool", "కర్నూలు"),
-    "Guntakal": ("Guntakal", "గుంతకల్లు"),
-    "Gooty": ("Gooty", "గుత్తి"),
-    "Anantapur": ("Anantapur", "అనంతపురం"),
-    "Bangalore": ("Bengaluru", "ಬೆಂಗಳೂರು"),
-    "Bowenpally": ("Bowenpally", "బోయిన్‌పల్లి"),
-    "Vijayawada": ("Vijayawada", "విజయవాడ"),
-    "Visakhapatnam": ("Visakhapatnam", "విశాఖపట్నం"),
-}
+    k: (m["name"][0], m["name"][2] if m["state"] == "Karnataka" else m["name"][1]) for k, m in MARKET_DATA["markets"].items()}
 
 
-def market_name(raw: str) -> str | None:
-    """Agmarknet market name ("Adoni", "Kurnool (Uzhavar Sandhai)") -> one of MARKETS, or None."""
+OPENING_DAYS = 30
+
+
+def opening_crop(latest: dict[str, date], today: date) -> str | None:
+    """Prefer the newest report day. Tomato wins ties by commodity order."""
+    latest = {c: d for c, d in latest.items() if c in COMMODITIES and 0 <= (today - d).days < OPENING_DAYS}
+    if not latest:
+        return None
+    order = list(COMMODITIES)
+    return min(latest, key=lambda c: (-latest[c].toordinal(), order.index(c)))
+
+
+def newest_dates(db: Session, market: str, today: date) -> dict[str, date]:
+    """Each known crop's newest price date at a market."""
+    rows = db.execute(select(MarketPrice.commodity, func.max(MarketPrice.price_date))
+                      .where(MarketPrice.market == market, MarketPrice.price_date <= today)
+                      .group_by(MarketPrice.commodity)).all()
+    return {c: d for c, d in rows if c in COMMODITIES}
+
+
+def market_name(raw: str, state: str | None = None) -> str | None:
+    """Agmarknet market name ("Adoni", "Kurnool (Uzhavar Sandhai)") -> one of MARKETS, or None. The state, where the
+    record has one, keeps apart places with the same name (Alur in Kurnool district and Alur in Hassan)."""
     low = (raw or "").lower()
-    return next((m for m in MARKETS if m.lower() in low), None)
+    for key, m in MARKET_DATA["markets"].items():
+        if state and state.strip().lower() != m["state"].lower():
+            continue
+        if key == "Bangalore":  # A separate yard or district containing the city name is not this market.
+            if _norm(low) in {"bangalore", "bengaluru", "bangaloreapmc", "bengaluruapmc"}:
+                return key
+            continue
+        if any(re.search(rf"\b{re.escape(w)}", low) for w in m["match"]):
+            return key
+    return None
+
+
+def _market_of(record: dict) -> str | None:
+    return market_name(_field(record, "market") or "", _field(record, "state"))
 
 
 def normalise_all(records: list[dict]) -> tuple[list[dict], int]:
     """Rows for every market we show, each tagged with "market". Returns (rows, skipped)."""
     by_market: dict[str, list[dict]] = defaultdict(list)
     for r in records:
-        m = market_name(_field(r, "market") or "")
+        m = _market_of(r)
         if m:
             by_market[m].append(r)
     rows, skipped = [], 0
@@ -121,29 +165,40 @@ def normalise_all(records: list[dict]) -> tuple[list[dict], int]:
     return rows, skipped
 
 
+def _observation(r: dict) -> tuple[dict | None, str]:
+    slug = commodity_slug(_field(r, "commodity") or "")
+    d = _date(_field(r, "date"))
+    lo, hi, mo = _num(_field(r, "min", "price")), _num(_field(r, "max", "price")), _num(_field(r, "modal"))
+    if not slug:
+        return None, "unsupported crop"
+    if not d:
+        return None, "invalid date"
+    if lo is None or hi is None or hi < lo or not hi:
+        return None, "invalid range"
+    return {"commodity": slug, "price_date": d, "min": lo, "max": hi,
+            "modal": mo if mo and lo <= mo <= hi else None,
+            "variety": (_field(r, "variety") or "")[:80], "grade": (_field(r, "grade") or "")[:80]}, ""
+
+
 def normalise(records: list[dict], market: str) -> tuple[list[dict], int]:
-    """Agmarknet-style rows -> [{commodity, price_date, min, max, modal}] per quintal, for our market.
-    Several varieties of one crop on one day are combined (lowest min, highest max, average modal)."""
-    groups: dict[tuple[str, date], list[tuple[float, float, float | None]]] = defaultdict(list)
+    """Aggregate within a market day and retain the reported lots in rupees per quintal."""
+    groups = defaultdict(list)
     skipped = 0
-    want = market.lower()
     for r in records:
-        m = _field(r, "market") or ""
-        if want not in m.lower():
+        if _market_of(r) != market:
             continue
-        slug = commodity_slug(_field(r, "commodity") or "")
-        d = _date(_field(r, "date"))
-        lo, hi, mo = _num(_field(r, "min", "price")), _num(_field(r, "max", "price")), _num(_field(r, "modal"))
-        if not (slug and d and lo is not None and hi is not None) or hi < lo or hi == 0:
+        lot, _ = _observation(r)
+        if lot is None:
             skipped += 1
             continue
-        groups[(slug, d)].append((lo, hi, mo))
+        groups[(lot.pop("commodity"), lot.pop("price_date"))].append(lot)
     rows = []
-    for (slug, d), vals in groups.items():
-        modals = [v[2] for v in vals if v[2] is not None]
-        rows.append({"commodity": slug, "price_date": d, "min": min(v[0] for v in vals), "max": max(v[1] for v in vals),
+    for (slug, d), vals in sorted(groups.items()):
+        modals = [v["modal"] for v in vals if v["modal"] is not None]
+        rows.append({"commodity": slug, "price_date": d, "min": min(v["min"] for v in vals),
+                     "max": max(v["max"] for v in vals), "observations": sorted(vals, key=str),
                      "modal": sum(modals) / len(modals) if modals else None})
-    return sorted(rows, key=lambda r: (r["commodity"], r["price_date"])), skipped
+    return rows, skipped
 
 
 def parse_csv(data: bytes) -> list[dict]:
@@ -163,15 +218,18 @@ def parse_csv(data: bytes) -> list[dict]:
     return [dict(zip(header, r)) for r in rows[header_i + 1:] if any(c.strip() for c in r)]
 
 
-def save(db: Session, rows: list[dict], source: str, replace: bool = False, market: str = "Pattikonda") -> dict:
+def save(db: Session, rows: list[dict], source: str, replace: bool = False, market: str = "Pattikonda",
+         *, changes: dict | None = None) -> dict:
     """Store per-quintal rows as per-kg prices. Existing days are kept unless replace=True."""
     added = updated = kept = 0
     saved: list[MarketPrice] = []
     for r in rows:
         mk = r.get("market", market)
         existing = db.scalar(select(MarketPrice).where(MarketPrice.market == mk, MarketPrice.commodity == r["commodity"],
-                                                       MarketPrice.price_date == r["price_date"]))
-        if existing and not replace:
+                                                       MarketPrice.price_date == r["price_date"]).with_for_update())
+        revisable = (existing and source == API_SOURCE and existing.source == API_SOURCE
+                     and existing.entered_by_id is None and not existing.note)
+        if existing and not replace and (not revisable or existing.observations == r.get("observations")):
             kept += 1
             continue
         row = existing or MarketPrice(market=mk, commodity=r["commodity"], price_date=r["price_date"])
@@ -180,6 +238,9 @@ def save(db: Session, rows: list[dict], source: str, replace: bool = False, mark
         if row.modal_paise is not None and not (row.min_paise <= row.modal_paise <= row.max_paise):
             row.modal_paise = None
         row.source = source
+        row.observations = r.get("observations")
+        if changes is not None:
+            changes[(mk, row.commodity, row.price_date)] = "updated" if existing else "added"
         if existing:
             updated += 1
         else:
@@ -193,40 +254,19 @@ def save(db: Session, rows: list[dict], source: str, replace: bool = False, mark
 
 
 def districts() -> list[str]:
-    """Agmarknet districts to import: every town's district (Kurnool, Bangalore…), else the setting."""
+    """Agmarknet districts to import: every town's district (Kurnool, Bangalore…) and those of the markets around them."""
     from . import locations
 
-    found = sorted({h.mandi_district for h in locations.everywhere() if h.mandi_district})
-    return found or [get_settings().mandi_district]
-
-
-def fetch_api(client: httpx.Client | None = None) -> list[dict]:
-    s = get_settings()
-    if not s.data_gov_api_key:
-        raise RuntimeError("DATA_GOV_API_KEY is not set.")
-    own = client is None
-    client = client or httpx.Client(timeout=15, headers={"User-Agent": "ManaOoru/1.0"})
-    records: list[dict] = []
-    try:
-        for district in districts():  # all markets in each district; we keep the ones in MARKETS
-            params = {"api-key": s.data_gov_api_key, "format": "json", "limit": "500", "filters[district]": district}
-            r = client.get(f"https://api.data.gov.in/resource/{s.data_gov_resource}", params=params)
-            r.raise_for_status()
-            records += r.json().get("records", [])
-        return records
-    finally:
-        if own:
-            client.close()
+    own = {h.mandi_district for h in locations.everywhere() if h.mandi_district} or {get_settings().mandi_district}
+    return [*sorted(own), *(d for d in MARKET_DATA["districts"] if d not in own)]
 
 
 API_SOURCE = "Agmarknet via data.gov.in"
 
 
 def import_from_api(db: Session, client: httpx.Client | None = None) -> dict:
-    s = get_settings()
-    rows, skipped = normalise_all(fetch_api(client))
-    result = save(db, rows, API_SOURCE, replace=False)
-    return {**result, "skipped": skipped}
+    from .market_import import run
+    return run(db, client)
 
 
 async def refresh_loop(every_hours: int = 6) -> None:

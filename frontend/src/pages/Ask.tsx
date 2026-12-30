@@ -10,6 +10,7 @@ import { useShrunkPhoto } from "../components/photoShrink";
 import { PollCard, type Poll } from "../components/PollCard";
 import { useLang } from "../i18n";
 import { formatDate, telHref, timeAgo, useTitle } from "../util";
+import { LoadFailed, unlessMissing } from "../components/LoadFailed";
 import { NotFound } from "./NotFound";
 
 /* Milestone 8: Ask the town (questions and answers), missing person or animal alerts, and town polls. */
@@ -115,13 +116,14 @@ export function QuestionPage() {
   const { id = "" } = useParams();
   const { pick, locale } = useLang();
   const qc = useQueryClient();
-  const q = useQuery({ queryKey: ["question", id], queryFn: () => request<Question>(`/questions/${encodeURIComponent(id)}`), retry: false });
+  const q = useQuery({ queryKey: ["question", id], queryFn: () => request<Question>(`/questions/${encodeURIComponent(id)}`), retry: unlessMissing });
   const [f, setF] = useState({ body: "", name: "", website: "" });
   const send = useMutation({ mutationFn: () => request(`/questions/${id}/answers`, { body: { body: f.body, name: f.name || null, website: f.website || null, device: contestDevice() } }) });
   const help = useMutation({ mutationFn: (aid: number) => request(`/answers/${aid}/helpful`, { method: "POST" }), onSuccess: () => qc.invalidateQueries({ queryKey: ["question", id] }) });
   const x = q.data;
   useTitle(x?.title ?? pick("Ask the town", "ఊరిని అడగండి"));
   if (q.error instanceof ApiError && q.error.status === 404) return <NotFound />;
+  if (q.isError && !q.data) return <LoadFailed again={() => void q.refetch()} />;
   if (!x) return <div className="wrap skeleton" style={{ height: 300, marginTop: 32 }} />;
   const [, icon, en, te] = topic(x.topic);
   return (

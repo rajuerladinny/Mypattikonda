@@ -15,7 +15,7 @@ import secrets
 from datetime import date, datetime, timedelta, timezone
 from typing import Literal
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status, Response
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
@@ -568,6 +568,15 @@ class ExamOut(Out):
     source: str | None
 
 
+@router.get("/exam-timetables")
+def exam_timetables(response: Response):
+    """The board exam timetables of this town's state (data/exams.json)."""
+    from ..exam_timetables import boards
+
+    response.headers["Cache-Control"] = "public, max-age=600"
+    return [{k: b[k] for k in ("id", "short", "name", "site", "issued", "tentative", "papers")} for b in boards()]
+
+
 @router.get("/exams", response_model=list[ExamOut])
 def exams(db: Session = Depends(get_db)):
     """Exam dates, hall tickets and results (notices of kind "exam"), newest first, last 60 days."""
@@ -783,10 +792,25 @@ def price_week(market: str | None = None, db: Session = Depends(get_db)):
     from .. import locations, mandi, price_trends
 
     market = market or locations.here().mandi_market
-    if market not in mandi.MARKETS:
+    if market not in mandi.MARKETS and market != locations.here().mandi_market:  # a town may be ahead of the price data
         raise HTTPException(404, "Unknown market.")
-    en, te = mandi.MARKETS[market]
+    en, te = mandi.MARKETS.get(market, (market, None))
     return {"market": market, "market_en": en, "market_te": te, "items": price_trends.week(db, market, svc.local_today())}
+
+
+@router.get("/market-prices/options")
+def price_options():
+    """Alert choices include markets and crops which have not reported yet."""
+    from .. import mandi, market_page
+    return {"markets": [{"market": m, "name": market_page._name(m)} for m in mandi.MARKETS],
+            "crops": [market_page._crop(c) for c in mandi.COMMODITIES]}
+
+
+@router.get("/market-prices/page")
+def price_page(market: str | None = Query(None, max_length=80), crop: str | None = Query(None, max_length=40), db: Session = Depends(get_db)):
+    """Everything the market price page shows for one market and crop (market_page.py)."""
+    from .. import market_page
+    return market_page.data(db, market, crop)
 
 
 @router.get("/market-prices/summary")
@@ -795,14 +819,14 @@ def price_summary(market: str | None = None, db: Session = Depends(get_db)):
     from .. import locations
 
     market = market or locations.here().mandi_market
-    from .. import mandi
+    from .. import mandi, market_page
     from ..models import MarketPrice
     from ..price_alerts import price_value
 
-    if market not in mandi.MARKETS:
+    if market not in mandi.MARKETS and market != locations.here().mandi_market:  # a town may be ahead of the price data
         raise HTTPException(404, "Unknown market.")
     since = svc.local_today() - timedelta(days=3)
-    rows = db.scalars(select(MarketPrice).where(MarketPrice.market == market, MarketPrice.price_date >= since - timedelta(days=7))
+    rows = db.scalars(select(MarketPrice).where(MarketPrice.market == market, MarketPrice.price_date.between(since - timedelta(days=7), svc.local_today()))
                       .order_by(MarketPrice.price_date.desc())).all()
     newest: dict[str, list] = {}
     for r in rows:
@@ -814,12 +838,15 @@ def price_summary(market: str | None = None, db: Session = Depends(get_db)):
             continue
         conv = (lambda v: v / 100) if unit == "kg" else (lambda v: v)  # rupees per kg, or rupees per quintal
         prev = rs[1] if len(rs) > 1 else None
-        items.append({"slug": slug, "name_en": en, "name_te": te, "unit": unit, "date": rs[0].price_date,
+        items.append({"slug": slug, "name_en": en, "name_te": te, "name_kn": market_page.LOOK[slug][1],
+                      "unit": unit, "date": rs[0].price_date,
+                      "source": rs[0].source,
                       "price": conv(price_value(rs[0])), "min": conv(rs[0].min_paise), "max": conv(rs[0].max_paise),
                       "previous": conv(price_value(prev)) if prev else None})
-    en, te = mandi.MARKETS[market]
+    en, te = mandi.MARKETS.get(market, (market, None))
     h = locations.here()
-    return {"market": market, "market_en": en, "market_te": te, "town_en": h.name_en, "town_te": h.name_te, "items": items}
+    return {"market": market, "market_en": en, "market_te": te, "market_kn": market_page._name(market)[2],
+            "rythu": market_page._rythu(market), "town_en": h.name_en, "town_te": h.name_te, "items": items}
 
 
 class GuideFilter(BaseModel):

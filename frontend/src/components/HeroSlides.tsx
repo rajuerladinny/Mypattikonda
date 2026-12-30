@@ -6,7 +6,7 @@ import { Picture } from "./Picture";
 
 const INTERVAL = 7000;
 /** On phones the 960 px photo is enough for a picture this wide; asking for 100vw made sharp screens fetch the 1600 px one (250 KB). */
-const SIZES = "(max-width: 640px) 320px, (min-width: 1200px) 1200px, 100vw";
+export const SIZES = "(max-width: 640px) 320px, (min-width: 1200px) 1200px, 100vw";
 const reducedMotion = () => typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
 /** Photo background for the Home hero. Changes every 7 seconds, with pause, previous and next

@@ -172,7 +172,7 @@ def submit_job(data: x.JobIn, db: Session = Depends(get_db)):
 BOT_RE = re.compile(r"bot|crawl|spider|slurp|preview|facebookexternalhit|whatsapp|headless", re.I)
 COUNTED = re.compile(r"^/(|about|shops(/[a-z0-9-]+)?|education(/[a-z0-9-]+)?|cinemas(/[a-z0-9-]+)?|places/[a-z0-9-]+|"
                      r"buses(/[a-z0-9-]+)?|contact|search|market-prices(/[a-z]+)?|share-photos|news(/[a-z]+)?|learn(/[a-z0-9-]+)?|"
-                     r"emergency|services|notices|updates|events(/submit)?|jobs(/post)?|map|privacy|weather|doctors|visit(/trips)?(/[a-z0-9-]+)?|temples(/[a-z0-9-]+)?|list-your-shop|board|rentals(/post)?|property(/[a-z0-9-]+)?|plots|blood|exams|terms|today|timings|holidays|this-week|trains|pilgrimage|temple-trip|issues(/report)?|tirumala|deadlines|metro|play|quiz|me|photo-contest|get-a-website|wishes(/[0-9]+)?|schemes(/[a-z0-9-]+)?|towns(/[a-z0-9-]+)?|local-news(/[0-9]+)?|sports(/[a-z0-9-]+)?|offers|advertise|weddings|farmers|farm-hire|banks(/[A-Z0-9]+)?|directory|guides(/[a-z0-9-]+)?|ask(/[0-9]+)?|missing|polls|help-check|journey(/hyderabad)?|add-place|volunteer|gold|links|near(/[a-z0-9-]+){0,2}|neighbourhood)/?$")
+                     r"sankranti|whatsapp-sim|shivaratri|ugadi|distance(/[a-z-]+)?|emergency|services|notices|updates|events(/submit)?|jobs(/post)?|map|privacy|weather|doctors|visit(/trips)?(/[a-z0-9-]+)?|temples(/[a-z0-9-]+)?|list-your-shop|board|rentals(/post)?|property(/[a-z0-9-]+)?|plots|blood|exams|terms|today|timings|holidays|this-week|trains|pilgrimage|temple-trip|issues(/report)?|tirumala|deadlines|metro(/[a-z0-9-]+)?|play|quiz|me|photo-contest|get-a-website|wishes(/[0-9]+)?|schemes(/[a-z0-9-]+)?|towns(/[a-z0-9-]+)?|local-news(/[0-9]+)?|sports(/[a-z0-9-]+)?|offers|advertise|weddings|farmers|farm-hire|banks(/[A-Z0-9]+)?|directory|guides(/[a-z0-9-]+)?|ask(/[0-9]+)?|missing|polls|help-check|journey(/(hyderabad|visakhapatnam|bengaluru|vijayawada))?|trips(/my)?|add-place|volunteer|gold|links|near(/[a-z0-9-]+){0,2}|neighbourhood)/?$")
 
 
 @router.post("/stats/view", status_code=204, dependencies=[Depends(limit("views", 240, 60))])
@@ -219,6 +219,23 @@ def count_alert_tap(data: AlertTap, db: Session = Depends(get_db)):
     return None
 
 
+class LinkTap(BaseModel):
+    link: str = Field(min_length=1, max_length=40)
+
+
+@router.post("/stats/tap", status_code=204, dependencies=[Depends(limit("link-taps", 120, 3600))])
+def count_link_tap(data: LinkTap, request: Request, db: Session = Depends(get_db)):
+    """Somebody tapped one of our links to the trips or the festival page (app/taps.py). One more for that town, day and link."""
+    from .. import taps
+
+    if data.link not in taps.LINKS:
+        raise HTTPException(422, "Unknown link")
+    if not BOT_RE.search(request.headers.get("user-agent", "")):
+        taps.tapped(db, data.link)
+        db.commit()
+    return None
+
+
 def record_search(db: Session, query: str, results: int, count: int = 1) -> None:
     """One search page asks several lists (the directory, the city's places, bus routes). The directory counts the
     search; the others only add what they found (``count=0``), in whichever order they answer. ``results`` is the most
@@ -238,7 +255,8 @@ def weather(db: Session = Depends(get_db)):
     data = weather_svc.get_forecast(db)
     if data is None:
         raise HTTPException(503, "Weather forecast is not available right now.")
-    return {**data, "warnings": weather_svc.warnings(data, svc.local_today().isoformat())}
+    today = svc.local_today().isoformat()
+    return {**data, "warnings": weather_svc.warnings(data, today), "line": weather_svc.week_line(data, today)}
 
 
 @router.get("/timings")

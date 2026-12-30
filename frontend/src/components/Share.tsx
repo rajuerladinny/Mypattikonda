@@ -34,7 +34,7 @@ export function ShareButton({ text, path, area, small = true, card }: { text: st
     <div className="share" ref={ref}>
       <a className={`btn btn-whatsapp${sz}`} href={`https://wa.me/?text=${encodeURIComponent(`${text}\n${url}`)}`} target="_blank" rel="noopener noreferrer" onClick={counted}>WhatsApp</a>
       <button type="button" className={`btn btn-quiet${sz}`} aria-expanded={open} aria-haspopup="true" onClick={() => setOpen((o) => !o)}>
-        {pick("Share", "షేర్")} ▾
+        {lang === "kn" ? "ಹಂಚಿಕೊಳ್ಳಿ" : pick("Share", "షేర్")} ▾
       </button>
       {open && (
         <div className="share-menu" role="menu">

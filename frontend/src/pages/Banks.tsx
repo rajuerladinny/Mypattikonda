@@ -6,6 +6,7 @@ import { ApiError, request } from "../api";
 import { ShareButton } from "../components/Share";
 import { useLang } from "../i18n";
 import { formatDate, telHref, useTitle } from "../util";
+import { LoadFailed, unlessMissing } from "../components/LoadFailed";
 import { NotFound } from "./NotFound";
 import { useOoru } from "../ooru";
 
@@ -147,10 +148,11 @@ export function Banks() {
 export function BankPage() {
   const { ifsc = "" } = useParams();
   const { pick } = useLang();
-  const q = useQuery({ queryKey: ["bank", ifsc], queryFn: () => request<Branch>(`/banks/${encodeURIComponent(ifsc)}`), retry: false });
+  const q = useQuery({ queryKey: ["bank", ifsc], queryFn: () => request<Branch>(`/banks/${encodeURIComponent(ifsc)}`), retry: unlessMissing });
   const b = q.data;
   useTitle(b ? `${b.bank}, ${b.branch} IFSC ${b.ifsc}` : pick("Banks", "బ్యాంకులు"));
   if (q.error instanceof ApiError && q.error.status === 404) return <NotFound />;
+  if (q.isError && !q.data) return <LoadFailed again={() => void q.refetch()} />;
   if (!b) return <div className="wrap skeleton" style={{ height: 320, marginTop: 32 }} />;
   return (
     <div className="wrap" style={{ maxWidth: 640 }}>

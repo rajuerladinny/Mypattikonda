@@ -1,0 +1,15 @@
+/* The bus stand on the top of a town's Buses page (BusTop.tsx). */
+.bus-stand { padding:18px; border-radius:24px; background:#fff; box-shadow:0 10px 28px rgb(4 38 28 / .16) }
+.bus-stand > small { color:var(--ink-2); font-size:.9375rem }
+.bus-stand h2 { margin:2px 0 4px; font-size:1.4rem; line-height:1.2 }
+.bus-stand > p { margin:0 0 14px; color:#146145; font-weight:700 }
+.bus-stand > .bus-failed { margin:12px 0 0; color:#9d2018 }
+.bus-acts { display:flex; flex-wrap:wrap; gap:8px }
+.bus-acts > * { flex:1 1 auto; display:flex; white-space:nowrap; align-items:center; justify-content:center; gap:6px; min-height:48px; padding:0 8px; border:0; border-radius:99px; font:inherit; font-size:.9375rem; font-weight:700; text-decoration:none; cursor:pointer }
+.bus-acts a { background:#146145; color:#fff }
+.bus-acts a:hover { background:#0f5138; color:#fff }
+.bus-acts button { background:#e9f6ef; color:#0f5138 }
+.bus-acts button:hover { background:#d8eee2 }
+@media (max-width:420px) { .bus-acts { gap:6px } .bus-acts > * { gap:4px; padding:0 5px; font-size:.875rem } }
+@media (min-width:760px) { .bus-acts { max-width:440px } }
+.bus-acts > :focus-visible { outline:3px solid #ffd36b; outline-offset:-3px }

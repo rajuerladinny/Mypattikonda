@@ -1,0 +1,62 @@
+/* The "Places to visit" page of a town (TownVisit.tsx). The dark top, yellow and dark cards are town-page.css. */
+.visit-top .page-hero .wrap > :not(svg) { max-width:calc(100% - 104px) }
+.visit-top .page-hero svg { width:88px; bottom:-60px }
+.visit-top .page-hero h1 { overflow-wrap:break-word; font-size:clamp(1.7rem,5vw + .5rem,3rem) }
+.visit-find { display:flex; gap:8px; padding:10px; border-radius:24px; background:#fff; box-shadow:0 10px 28px rgb(4 38 28 / .16) }
+.visit-find input { flex:1; min-width:0; min-height:48px; padding:0 14px; border:1.5px solid #cfe0d7; border-radius:99px; background:#fff; color:var(--ink); font:inherit; font-size:1.0625rem }
+.visit-find button { flex:none; min-height:48px; padding:0 15px; border:0; border-radius:99px; background:#e9f6ef; color:#0f5138; font:inherit; font-weight:700; cursor:pointer }
+.visit-find button[aria-pressed=true] { background:#0f5138; color:#fff }
+.visit-chips { display:flex; gap:8px; margin:12px calc(var(--gutter) * -1) 0; padding:2px var(--gutter); overflow-x:auto; scrollbar-width:none }
+.visit-chips::-webkit-scrollbar, .visit-trips::-webkit-scrollbar { display:none }
+.visit-chips button { flex:none; min-height:44px; padding:0 15px; border:1px solid #cfe0d7; border-radius:99px; background:#fff; color:var(--ink); font:inherit; font-weight:600; white-space:nowrap; cursor:pointer }
+.visit-radius { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); max-width:550px }
+.visit-radius button { padding:4px; white-space:normal }
+@media (min-width:640px) { .visit-radius { grid-template-columns:repeat(4,minmax(0,1fr)); max-width:740px } }
+.visit-chips button[aria-pressed=true] { border-color:#04261c; background:#04261c; color:#fff }
+
+.visit-lead { display:block; margin-top:16px; border-radius:24px; overflow:hidden; background:#04261c; color:#fff; text-decoration:none }
+.visit-lead img { display:block; width:100%; height:230px; object-fit:cover }
+@media (min-width:760px) { .visit-lead img { height:360px } }
+.visit-lead > span { position:relative; display:block; padding:0 16px 15px }
+.visit-lead > span::before { content:""; position:absolute; left:0; right:0; bottom:100%; height:90px; background:linear-gradient(transparent,#04261c) }
+.visit-lead img + span > .visit-tag { position:relative; margin-top:-22px }
+.visit-lead h2 { margin:6px 0 0; color:#fff; font-size:1.75rem; line-height:1.15 }
+.visit-lead span span { display:block; margin-top:4px }
+.visit-lead > span > .visit-tag { display:inline-block }
+.visit-lead > span:not(:has(.visit-tag)) { padding-top:2px }
+.visit-lead .open-badge { display:flex; align-items:center }
+.visit-lead .open-badge span { margin-top:0 }
+.visit-lead .open-badge, .visit-lead .open-badge * { color:#dcece4 }
+.visit-lead .open-badge.is-open strong { color:#8fe3b4 }
+.visit-lead .visit-km { color:#ffd98a; font-weight:700 }
+.visit-lead small { display:block; margin-top:6px; color:#cfe0d7; font-size:.8125rem }
+.visit-tag { padding:3px 12px; border-radius:99px; background:#ffd166; color:#14241d; font-size:.9375rem; font-weight:700 }
+
+.visit-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin:0; padding:0; list-style:none }
+@media (min-width:620px) { .visit-grid { grid-template-columns:repeat(3,minmax(0,1fr)) } }
+@media (min-width:900px) { .visit-grid { grid-template-columns:repeat(4,minmax(0,1fr)) } }
+.page-part h2 + .visit-grid { margin-top:12px }
+@media (max-width:619px) { .visit-grid li:last-child:nth-child(odd) { grid-column:span 2 } }
+.visit-grid a { display:flex; flex-direction:column; height:100%; border:1px solid #dcebe3; border-radius:20px; background:#fff; color:var(--ink); overflow:hidden; line-height:1.25; text-decoration:none }
+.visit-grid a:hover { border-color:#146145 }
+.visit-grid .visit-pic { height:116px }
+.visit-pic { display:block; background:#e6f3ec; overflow:hidden }
+.visit-pic img { width:100%; height:100%; object-fit:cover }
+.visit-pic svg { width:100%; height:100%; padding:14px }
+.visit-grid a > span:last-child { flex:1; display:flex; flex-direction:column; padding:10px 12px 13px }
+.visit-grid b { font-size:1.0625rem; overflow-wrap:break-word }
+.visit-grid small { margin-top:auto; padding-top:5px; color:#146145; font-size:.9375rem; font-weight:700 }
+.visit-grid .open-badge { margin-top:5px; font-size:.875rem }
+
+.visit-trips { display:flex; gap:12px; margin:0 calc(var(--gutter) * -1); padding:2px var(--gutter); overflow-x:auto; scroll-snap-type:x proximity; scroll-padding:var(--gutter); scrollbar-width:none; list-style:none }
+.visit-trips li { flex:0 0 min(258px,78vw); scroll-snap-align:start }
+.visit-trips a { display:flex; flex-direction:column; align-items:flex-start; height:100%; padding:14px; border:1px solid #dcebe3; border-radius:20px; background:#fff; color:var(--ink); line-height:1.3; text-decoration:none }
+.visit-trips a:hover { background:#f1f8f4 }
+.visit-trips b { margin:8px 0 6px; font-size:1.125rem }
+.visit-trips small { color:var(--ink-2); font-size:.9375rem }
+.visit-trips strong { margin-top:auto; padding-top:8px; color:#146145; font-size:.9375rem }
+
+.visit-far .visit-pic { flex:none; width:70px; height:58px; border-radius:13px }
+.visit-far .visit-pic svg { padding:6px }
+.page-dark.visit-far small { color:#ffd98a; font-weight:600 }
+.visit-top a:focus-visible, .visit-top button:focus-visible { outline:3px solid var(--focus); outline-offset:2px }

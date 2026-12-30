@@ -12,7 +12,7 @@ from sqlalchemy import case, func, select
 from sqlalchemy.orm import Session, selectinload
 
 from .. import schemas as s
-from .. import locations
+from .. import locations, news_page, police, seo, trip_roads, visit_list, visit_near
 from .. import services as svc
 from .. import mandi
 from .. import big_story
@@ -21,6 +21,7 @@ from ..ratelimit import limit
 from ..db import get_db
 from ..models import TripPlan, Article, BusRoute, Category, HistoryEntry, MarketPrice, Merchant, NewsFeed, NewsItem, Photo, Place, Screening, Slide, Submission, Town
 from ..storage import process_photo
+from .directory import SOUTH_OFFICES
 
 router = APIRouter(prefix="/api", tags=["public"])
 
@@ -53,6 +54,8 @@ def list_categories(group: s.Group | None = None, db: Session = Depends(get_db))
         .group_by(Place.category_id)
     ).all())
     q = select(Category).where(Category.status == "published").order_by(Category.sort_order, Category.name_en)
+    if seo.far():
+        q = q.where(Category.slug.not_in(SOUTH_OFFICES))
     if group:
         q = q.where(Category.group_key == group)
     return [s.CategoryOut(**svc.category_ref(c).model_dump(), place_count=counts.get(c.id, 0)) for c in db.scalars(q)]
@@ -132,6 +135,21 @@ def list_places(
     return result
 
 
+@router.get("/visit/page")
+def visit_page_data(db: Session = Depends(get_db)) -> dict:
+    """A town's "Places to visit" page: its places nearest first, the one to start with, and the trips in short."""
+    return visit_list.data(db)
+
+
+@router.get("/visit/places/{slug}")
+def visit_place_data(slug: str, db: Session = Depends(get_db)) -> dict:
+    """The way to one place to visit from each town, the closest other places and the trips that stop there."""
+    place = db.scalar(svc.public_places_query().where(Place.slug == slug, Category.group_key == "visit"))
+    if not place:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Place not found.")
+    return visit_near.data(db, place)
+
+
 @router.get("/places/{slug}", response_model=s.PlaceDetail)
 def get_place(slug: str, db: Session = Depends(get_db)):
     place = db.scalar(
@@ -144,10 +162,19 @@ def get_place(slug: str, db: Session = Depends(get_db)):
     from .confirm import confirmed_by_residents
 
     out = svc.place_detail(place)
+    if not out.photos and place.category.group_key == "visit" and (photo := visit_list.shared_photos(db, [place]).get(slug)):
+        out.cover = svc.photo_out(photo)
+        out.photos = [out.cover]
     out.confirmed_by_residents = confirmed_by_residents(db, place)
     from .autofill import phone_fixable
 
     out.residents_fix_phone = phone_fixable(place)
+    if police.is_station(place):
+        found = None if place.phone else police.number(db, place)
+        if found:
+            out.phone, out.phone_checked_on = found.number, found.checked_on
+        out.directions_url = police.route_url(place)
+        out.other_stations = [s.NearStation(slug=p.slug, name_en=p.name_en, name_te=p.name_te) for p in police.others(db, place)]
     return out
 
 
@@ -434,7 +461,7 @@ def news(
 ):
     """Headlines that link to the original publisher. Hidden items and disabled feeds are excluded."""
     q = (select(NewsItem).join(NewsItem.feed)
-         .where(NewsItem.section == section, NewsItem.hidden.is_(False), NewsFeed.enabled.is_(True)).limit(limit))
+         .where(NewsItem.section == section, NewsItem.hidden.is_(False), NewsFeed.enabled.is_(True)).limit(limit * 2))
     if section == "trending":
         # Google's own order of importance: what is in the feeds right now, top places first (the feeds take turns),
         # then older headlines newest first. Sorting only by time let small new stories bury big ones.
@@ -444,12 +471,13 @@ def news(
         q = q.order_by(NewsItem.published_at.desc())
     if lang:
         q = q.where(NewsItem.language == lang)
-    items = db.scalars(q).all()
+    items = news_page.once(db.scalars(q))[:limit]
     updated = db.scalar(select(func.max(NewsFeed.last_fetched_at)).where(NewsFeed.section == section, NewsFeed.enabled))
     big = None
     if section == "trending" and (found := big_story.find(db)):
         big = s.BigStory(label=found["label"], sources=found["sources"], items=[s.NewsItemOut.model_validate(i) for i in found["items"]])
-    return s.NewsOut(section=section, items=[s.NewsItemOut.model_validate(i) for i in items], updated_at=updated, big_story=big)
+    return s.NewsOut(section=section, items=[s.NewsItemOut.model_validate(i) for i in items], updated_at=updated, big_story=big,
+                     town_items=[s.NewsItemOut.model_validate(i) for i in news_page.of_town(db, lang)])
 
 
 def _article_card(a: Article) -> s.ArticleCard:
@@ -487,7 +515,9 @@ def trip(slug: str, db: Session = Depends(get_db)):
     r = db.scalar(select(TripPlan).where(TripPlan.slug == slug, TripPlan.status == "published"))
     if not r:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Trip not found.")
-    return svc.trip_out(db, r)
+    out = svc.trip_out(db, r)
+    out.other_towns = trip_roads.elsewhere(db, slug)
+    return out
 
 
 @router.get("/trips/{slug}/weather")
@@ -528,11 +558,11 @@ def markets(db: Session = Depends(get_db)):
 
 @router.get("/commodities")
 def commodities(market: str | None = None, db: Session = Depends(get_db)):
-    """Crops with at least one price at this market, and the date of their latest price."""
-    market = market or locations.here().mandi_market
-    latest = dict(db.execute(select(MarketPrice.commodity, func.max(MarketPrice.price_date))
-                             .where(MarketPrice.market == market).group_by(MarketPrice.commodity)).all())
-    return [{"slug": slug, "name_en": en, "name_te": te, "unit": unit, "latest": latest[slug].isoformat()}
+    """Crops with at least one price at this market, the date of their latest price, and which one the page opens on."""
+    today = svc.local_today()
+    latest = mandi.newest_dates(db, market or locations.here().mandi_market, today)
+    opens = mandi.opening_crop(latest, today)
+    return [{"slug": slug, "name_en": en, "name_te": te, "unit": unit, "latest": latest[slug].isoformat(), "opens": slug == opens}
             for slug, (en, te, unit, _) in mandi.COMMODITIES.items() if slug in latest]
 
 

@@ -17,7 +17,7 @@ export function PublicPost({caption,card,image}:{caption:string;card:ShareCard;i
         try {await navigator.clipboard.writeText(caption);setCopied(caption);trackShare(card);}
         catch {setCopied("manual");}
       }}>{t("Copy caption","కాపీ చేయండి","ನಕಲಿಸಿ")}</button>
-      {image && <a className="btn btn-secondary" download="Hyderabad.png" href={image}>{t("Download card","కార్డు డౌన్‌లోడ్","ಕಾರ್ಡ್ ಡೌನ್‌ಲೋಡ್")}</a>}
+      {image && <a className="btn btn-secondary" download="mana-ooru-trip.jpg" href={image}>{t("Download card","కార్డు డౌన్‌లోడ్","ಕಾರ್ಡ್ ಡೌನ್‌ಲೋಡ್")}</a>}
     </div>
     <small role="status">{copied===caption?t("Copied","కాపీ అయింది","ನಕಲಿಸಲಾಗಿದೆ"):copied==="manual"?
       t("Select the text above to copy it.","పై వాక్యాలను ఎంచుకుని కాపీ చేయండి.","ಮೇಲಿನ ಪಠ್ಯವನ್ನು ಆರಿಸಿ ನಕಲಿಸಿ."):

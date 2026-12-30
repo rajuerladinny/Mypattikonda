@@ -63,7 +63,8 @@ export function ScriptTyping() {
   const { town } = useOoru();
   const script = town.second_lang === "kn" ? 1 : 0;
   const [focused, setFocused] = useState<Box | null>(null);
-  const [on, setOn] = useState(() => { try { return localStorage.getItem(KEY) === "1"; } catch { return false; } });
+  const [wanted, setOn] = useState(() => { try { return localStorage.getItem(KEY) === "1"; } catch { return false; } });
+  const on = wanted && town.second_lang !== "hi";
   const convert = useRef<((t: string, s: number) => string) | null>(null);
   const undo = useRef<{ el: Box; start: number; end: number; original: string } | null>(null);
   const keepEnglish = useRef<{ el: Box; start: number; word: string } | null>(null); // a word the writer undid
@@ -114,7 +115,7 @@ export function ScriptTyping() {
     };
   }, [on, script]);
 
-  if (!focused) return null;
+  if (!focused || town.second_lang === "hi") return null; // no typing help for Hindi yet
   const name = script === 1 ? "ಕನ್ನಡ" : "తెలుగు";
   const label = lang === "en" ? `${name} typing` : script === 1 ? "ಕನ್ನಡದಲ್ಲಿ ಟೈಪ್" : "తెలుగులో టైప్";
   const toggle = () => {

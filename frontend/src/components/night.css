@@ -1,0 +1,69 @@
+/* The dark pages of a city of lights (Night.tsx). The shared colours are given their night values here, so cards, buttons and
+   lists inside turn dark by themselves; only what has its own fixed colours is named below. */
+.night {
+  --up: #0a3329; --edge: #1d5243; --soft: #a9cdbd; --sun: #ffd977;
+  --color-white: #0a3329; --color-ink: #f2fbf6; --color-ink-2: #a9cdbd; --color-clay: #1d5243; --color-sand: #0a3329; --color-cream: #04201a;
+  --color-leaf-50: #0f4335; --color-leaf-100: #15513f; --color-leaf-200: #2f7560; --color-leaf-500: #ffd977; --color-leaf-600: #ffd977;
+  --color-leaf-700: #ffd977; --color-leaf-800: #ffe9b0; --color-leaf-900: #04201a;
+  --color-turmeric-50: #0f4335; --color-turmeric-100: #0f4335; --color-turmeric-200: #ffd977; --color-turmeric-800: #ffe9b0;
+  --color-tomato-50: #0f4335; --color-tomato-100: #15513f; --color-tomato-600: #ffb4a1; --color-tomato-700: #ffb4a1;
+  --paper: #0a3329; --cream: #04201a; --ink: #f2fbf6; --ink-2: #a9cdbd; --mist: #0a3329; --line: #1d5243;
+  --cobalt: #ffd977; --cobalt-dark: #ffe9b0; --leaf: #8fe3b6; --tomato: #ffb4a1; --turmeric: #ffd977; --focus: #ffd977;
+  background: #04201a; color: #f2fbf6; padding-bottom: 40px;
+  display: flow-root;
+}
+.night header { --color-white: #fff; }
+.night :focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; }
+.night .day-top { background: none; padding: 0; margin-top: 18px; }
+.night .call-top a, .night .near-help a { background: var(--up); border: 1px solid var(--edge); }
+.night .call-top b { color: var(--sun); }
+.night .call-top li:first-child a { background: var(--sun); color: #0b2f25; border: 0; }
+.night .call-top li:first-child b { color: #0b2f25; }
+
+.night-soft { color: var(--soft); }
+.night-fine { color: var(--soft); font-size: 0.875rem; }
+.night-hero { position: relative; height: min(44svh, 460px); min-height: 300px; overflow: hidden; }
+.night-hero img { width: 100%; height: 100%; object-fit: cover; }
+.night-hero::after { content: ""; position: absolute; inset: 0; background: linear-gradient(#04201a00 35%, #04201af2 88%); }
+.night-hero > div { position: absolute; z-index: 1; inset: auto 0 12px; }
+.night-hero p { margin: 0; }
+.night h1 { color: #f2fbf6; }
+.night-map { position: relative; height: min(52svh, 520px); min-height: 360px; overflow: hidden; }
+.night-map canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.night-pin { position: absolute; transform: translate(-50%, -50%); display: grid; place-items: center; width: 46px; height: 46px; padding: 0; border: 0; background: none; font: inherit; color: inherit; }
+button.night-pin { cursor: pointer; }
+.night-pin b { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; border: 2.5px solid var(--sun); background: #04201a; color: var(--sun); font-size: 0.9375rem; }
+.night-pin[aria-pressed="true"] b { background: var(--sun); color: #0b2f25; box-shadow: 0 0 0 6px #ffd97740, 0 0 26px var(--sun); }
+.night-two { display: grid; gap: 28px; padding-top: 22px; }
+.night-two > * { min-width: 0; }
+@media (min-width: 900px) { .night-two { grid-template-columns: 1.1fr 1fr; gap: 44px; align-items: start; } }
+.night-trip { padding-top: 22px; }
+.night-trip > * { max-width: 640px; }
+.night-one h2 small { font-size: 1rem; color: var(--soft); }
+.night-one { scroll-margin-top: 80px; }
+.night-one h2 { font-size: 1.7rem; margin: 0 0 6px; }
+.night-one img { width: 100%; aspect-ratio: 3 / 2; height: auto; object-fit: cover; border-radius: 18px; }
+.night-one figure { margin: 0 0 14px; }
+.night-ask { display: inline-block; margin: 0 0 12px; padding: 5px 12px; border-radius: 10px; background: #cfe0d9; color: #06291f; font-weight: 700; }
+.night .open-badge.is-open { background: #8fe3b6; color: #06291f; }
+.night .open-badge.is-closed { background: #ffb4a1; color: #3a1008; }
+.night .open-badge { padding: 4px 12px; border-radius: 8px; }
+.night .open-badge strong { color: inherit; }
+.night .open-badge .dot { background: currentColor; }
+.night-list { list-style: none; margin: 0; padding: 0; }
+.night-list li { border-top: 1px solid var(--edge); }
+.night-list button { display: flex; align-items: center; justify-content: space-between; gap: 14px; width: 100%; min-height: 58px; padding: 10px 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.night-list small { display: block; color: var(--soft); font-size: 0.875rem; }
+.night-list span:last-child { flex: none; color: var(--sun); font-variant-numeric: tabular-nums; }
+.night-list [aria-pressed="true"] { color: var(--sun); font-weight: 700; }
+.night-days { display: flex; gap: 8px; margin: 14px 0; max-width: 560px; }
+.night-days button { flex: 1; min-height: 48px; border-radius: 14px; border: 1px solid var(--edge); background: var(--up); color: inherit; font: inherit; cursor: pointer; }
+.night-days [aria-pressed="true"] { background: var(--sun); border-color: var(--sun); color: #0b2f25; font-weight: 700; }
+.night-line { list-style: none; margin: 0 0 18px 16px; padding: 0 0 0 14px; border-left: 3px dashed #7fc9b3; }
+.night-line li { position: relative; padding: 0 0 22px 18px; }
+.night-line li > b { position: absolute; left: -31px; top: 0; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--sun); color: #0b2f25; }
+.night-line h2 { margin: 0; font-size: 1.2rem; line-height: 1.3; }
+.night-line h2 a { display: inline-block; padding: 6px 0; color: inherit; text-decoration-color: var(--soft); text-underline-offset: 4px; }
+.night-line p { margin: 0; }
+.night-line strong { color: var(--sun); }
+.night-show { display: block; margin: 14px 0; }

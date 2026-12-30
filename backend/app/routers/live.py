@@ -73,12 +73,12 @@ def _rain(db: Session, now: datetime) -> list[dict]:
                   body_te=detail_te, url="/weather", pinned=True, tag="rain")]
 
 
-def _price_rows(db: Session) -> list[tuple[str, str, str, str, datetime]]:
-    """(name_en, name_te, price_en, price_te) with a ▲/▼ against the previous day, for each crop priced in the last 2 days."""
+def _price_rows(db: Session, market: str | None = None) -> list[tuple[str, str, str, str, datetime]]:
+    """(name_en, name_te, price_en, price_te) with "▲12%" or "▼5%" against the previous market day, for each crop priced in the last 2 days."""
     from ..price_alerts import display, price_value
 
     since = svc.local_today() - timedelta(days=2)
-    market = locations.here().mandi_market
+    market = market or locations.here().mandi_market
     rows = db.scalars(select(MarketPrice).where(MarketPrice.market == market, MarketPrice.price_date >= since - timedelta(days=7))
                       .order_by(MarketPrice.price_date.desc())).all()
     by_crop: dict[str, list[MarketPrice]] = {}
@@ -90,9 +90,9 @@ def _price_rows(db: Session) -> list[tuple[str, str, str, str, datetime]]:
         if not rs or rs[0].price_date < since:
             continue
         v = price_value(rs[0])
-        arrow = ""
-        if len(rs) > 1 and price_value(rs[1]) != v:
-            arrow = " ▲" if v > price_value(rs[1]) else " ▼"
+        arrow, was = "", price_value(rs[1]) if len(rs) > 1 else 0
+        if was and (pct := round((v - was) / was * 100)):
+            arrow = f" ▲{pct}%" if pct > 0 else f" ▼{-pct}%"
         p_en, p_te = display(v, slug)
         out.append((en, te, p_en + arrow, p_te + arrow, rs[0].updated_at))
     return out
@@ -366,6 +366,11 @@ def _tick_weather(db: Session, today: date) -> list[dict]:
     if not day:  # no fresh forecast: say nothing rather than something old
         return []
     en, te = f"Today {day['min_c']}–{day['max_c']}°C", f"ఈరోజు {day['min_c']}–{day['max_c']}°C"
+    if day.get("rest"):  # today's high is no longer known
+        now = (row.value.get("current") or {}).get("temp_c")
+        if now is None:
+            return []
+        en, te = f"Now {round(now)}°C", f"ఇప్పుడు {round(now)}°C"
     prob = day.get("rain_prob")
     if (day.get("rain_mm") or 0) >= 1 or (prob or 0) >= 50:
         en += f", rain likely ({prob}%)" if prob is not None else ", rain likely"
@@ -517,8 +522,12 @@ def ticker(response: Response, db: Session = Depends(get_db)):
     now = svc.local_now()
     today = now.date()
     icons = {"tomato": "🍅", "onion": "🧅", "groundnut": "🥜", "chilli": "🌶️", "cotton": "☁️"}
-    prices = [_tick(f"p{i}", next((v for k, v in icons.items() if k in en.lower()), "🌾"), "price", f"{en} {p_en}", f"{te} {p_te}", "/market-prices")
-              for i, (en, te, p_en, p_te, _) in enumerate(_price_rows(db))]
+    from .. import market_page
+    market = market_page.shown(db)  # the market page's own choice: another market when the town's sends nothing, and then it is named
+    m_en, m_te, _ = market_page._name(market)
+    at_en, at_te = ("", "") if market == locations.here().mandi_market else (f" · {m_en}", f" · {m_te}")
+    prices = [_tick(f"p{i}", next((v for k, v in icons.items() if k in en.lower()), "🌾"), "price", f"{en} {p_en}{at_en}", f"{te} {p_te}{at_te}", "/market-prices")
+              for i, (en, te, p_en, p_te, _) in enumerate(_price_rows(db, market))]
     health = _tick_health(db, now)
     items = (health + _tick_big_story(db, health) + _tick_notices(db, now) + _tick_weather(db, today) + prices[:6] + _tick_holidays(db, today) + _tick_tirumala(db, now)
              + _tick_new_shops(db, now) + _tick_offers(db) + _tick_deadlines(db, today) + _tick_doctors(db, today))

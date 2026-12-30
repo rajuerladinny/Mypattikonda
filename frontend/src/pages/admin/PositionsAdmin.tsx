@@ -58,7 +58,7 @@ type State = { busy: true } | { photo: PhotoGps; far: number } | { done: string 
 
 // The WhatsApp message for a shop owner, in Kannada and English. The link works once, for 14 days.
 const ownerMessage = (name: string, url: string) =>
-  `ನಮಸ್ಕಾರ! ಮನ ಊರು ನಕ್ಷೆಯಲ್ಲಿ ${name} ಸರಿಯಾದ ಸ್ಥಳದಲ್ಲಿ ಕಾಣಲು, ಅಂಗಡಿಯ ಬಳಿ ನಿಂತು ಈ ಲಿಂಕ್ ತೆರೆಯಿರಿ ಮತ್ತು ಒಂದು ಬಟನ್ ಒತ್ತಿ:\n` +
+  `ನಮಸ್ಕಾರ! ನಮ್ಮ ಊರು ನಕ್ಷೆಯಲ್ಲಿ ${name} ಸರಿಯಾದ ಸ್ಥಳದಲ್ಲಿ ಕಾಣಲು, ಅಂಗಡಿಯ ಬಳಿ ನಿಂತು ಈ ಲಿಂಕ್ ತೆರೆಯಿರಿ ಮತ್ತು ಒಂದು ಬಟನ್ ಒತ್ತಿ:\n` +
   `Hello! To put ${name} at the right spot on the Mana Ooru map, open this link at your shop and tap the button:\n${url}`;
 
 function WalkRow({ w, onSaved }: { w: Walk; onSaved: () => void }) {

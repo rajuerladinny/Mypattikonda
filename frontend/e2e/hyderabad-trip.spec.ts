@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 
 test.use({viewport:{width:390,height:980},reducedMotion:"reduce"});
 test("Hyderabad day edits survive reload and WhatsApp carries just the selected plan",async ({page})=>{
-  await page.goto("/journey?lang=en");
+  await page.goto("/trips?lang=en");
   await page.locator('a[href*="/journey/hyderabad"]').first().click();
   const trip=page.locator(".hyd");
   await expect(trip.locator("h1")).toHaveText("Hyderabad");
@@ -86,7 +86,14 @@ test("Hyderabad map, driving legs and private family costs",async({page})=>{
   await budget.screenshot({path:"search-previews/Hyderabad-budget.png",scale:"css",animations:"disabled"});
   await budget.getByLabel("Travellers").fill("0");
   await expect(budget.locator("section")).toContainText("at least one");
-  await budget.getByRole("button").click();
+  await budget.getByLabel("Travellers").fill("4");
+  await budget.getByLabel("Children among them").fill("2");
+  await budget.getByRole("button",{name:"Fill tickets"}).click();
+  await expect(budget.getByLabel("Tickets & extras")).toHaveValue("5000"); // 2 × (1350 + 150) + 2 × (950 + 50)
+  await budget.getByLabel("Cab rate").fill("20");
+  expect(Number(await budget.getByLabel("All transport").inputValue())).toBeGreaterThan(4000); // Yadadri and back alone is over 100 km
+  await expect(trip.locator('a[href^="https://wa.me/"]')).not.toHaveAttribute("href",/5000/);
+  await budget.getByRole("button",{name:"Reset budget"}).click();
   await expect(budget.locator("strong")).toHaveText("₹0");
 });
 
@@ -147,7 +154,7 @@ test("denied location still allows manual visits and clearing",async({page})=>{
   await page.locator(".hyd-mark").first().click();
   await expect(panel).toContainText("1/2");
   await panel.getByText("Clear trip visits").click();
-  await panel.getByText("Clear all four days").click();
+  await panel.getByText("Clear every day").click();
   await expect(panel).toContainText("0/2");
 });
 
@@ -190,7 +197,7 @@ test("Friday skips the closed palace in plan order without checking location",as
   for(const i of [0,1]) await mark.nth(i).click();
   await expect(next).toContainText("Laad Bazaar");
   for(const i of [3,4]) await mark.nth(i).click();
-  await expect(next).toContainText("closed on Friday");
+  await expect(next).toContainText("closed that day");
   await expect(next.locator("a")).toHaveCount(0);
   await mark.nth(2).click();
   await expect(next).toContainText("All stops visited");
@@ -199,13 +206,13 @@ test("Friday skips the closed palace in plan order without checking location",as
 test("draft city guides include sightseeing and local directions",async({page})=>{
   await page.goto("/hyderabad/visit?lang=en");
   await expect(page.locator('a[href="/hyderabad/journey/hyderabad"]').first()).toBeVisible();
-  await expect(page.locator(".visit-card").filter({hasText:"NTR Gardens"})).toBeVisible();
-  await page.locator('.visit-card a[href="/hyderabad/visit/charminar"]').click();
-  const url=page.locator('a.btn[href^="https://www.google.com/maps/dir/"]').first();
+  await expect(page.locator('.visit-grid a[href$="/ntr-gardens"]')).toBeVisible();
+  await page.locator('.visit-lead[href="/hyderabad/visit/charminar"]').click();
+  const url=page.locator('.temple-do a[href^="https://www.google.com/maps/dir/"]').first();
   await expect(url).toHaveAttribute("href",/destination=17\.36\d*%2C78\.47/); // Charminar's own map position
   await page.goto("/visakhapatnam/visit?lang=en");
-  await expect(page.locator(".visit-card").filter({hasText:"Ramakrishna Beach"})).toBeVisible();
-  await expect(page.locator(".visit-card").filter({hasText:"Charminar"})).toHaveCount(0);
+  await expect(page.locator(".visit-grid").filter({hasText:"Ramakrishna Beach"})).toBeVisible();
+  await expect(page.getByText("Charminar")).toHaveCount(0);
   await page.evaluate(async()=>{await document.fonts.ready;window.scrollTo({top:0,behavior:"instant"});});
   await expect.poll(()=>page.evaluate(async()=>
     (await document.fonts.load('16px "Noto Sans Telugu Variable"', "కైలాసగిరి")).length
@@ -240,4 +247,44 @@ test("a city day plan stays local and a shared plan cannot replace it",async({pa
   await page.goto("/vijayawada/visit?lang=te");
   await expect(add).toBeVisible();
   await expect(plan.locator("li")).toHaveCount(0);
+});
+
+test("each stop has a clock time, and changed times travel in the shared link",async({page})=>{
+  await page.goto("/journey/hyderabad?day=1&lang=en");
+  const cards=page.locator(".hyd-card");
+  await expect(cards).toHaveCount(4);
+  await expect(cards.nth(0)).toContainText("9:00 am – 11:30 am");
+  await expect(cards.nth(1)).toContainText("4:00 pm – 5:00 pm"); // Birla Mandir is an evening stop, and shuts from noon to 3
+  await expect(page.locator(".hyd-free").first()).toContainText("4 h free");
+  await expect(page.locator(".hyd-centre")).toContainText(/leave by about 8:\d\d am/);
+  await page.getByRole("button",{name:"More time · Golconda Fort"}).click();
+  await expect(cards.nth(0)).toContainText("9:00 am – 11:45 am");
+  await page.locator("input[type=time]").fill("15:00");
+  await expect(cards.nth(0)).toContainText("3:00 pm – 5:45 pm");
+  await expect(cards.nth(0).locator(".hyd-open")).toContainText("runs past this");
+  await expect(cards.nth(1)).toContainText("6:15 pm");
+  const text=new URL((await page.locator('.hyd a[href^="https://wa.me/"]').getAttribute("href"))!).searchParams.get("text")!;
+  expect(text).toContain("3:00 pm · Golconda Fort");
+  await page.goto(text.split("\n").at(-1)!);
+  await expect(cards.nth(0)).toContainText("3:00 pm – 5:45 pm");
+  await page.getByRole("button",{name:"Reset stops"}).click();
+  await expect(cards.nth(0)).toContainText("9:00 am – 11:30 am");
+  await expect(page).not.toHaveURL(/at=|stay=/);
+  await page.goto("/journey/hyderabad?day=1&lang=en&at=99:00&stay=0.7-99.60-x");
+  await expect(cards.nth(0)).toContainText("9:00 am – 11:30 am");
+});
+
+test("a place shut on Friday takes no time, and low data mode loads no stop photos",async({page})=>{
+  await page.goto("/journey/hyderabad?day=4&start=2027-01-05&lang=en");
+  const cards=page.locator(".hyd-card");
+  await expect(cards.nth(2)).toContainText("Closed on Fridays");
+  await expect(cards.nth(2).locator(".hyd-stay")).toHaveCount(0);
+  await expect(cards.nth(3)).toContainText("12:00 pm – 1:15 pm");
+  await expect(cards.nth(0).locator("img")).toHaveCount(1);
+  await page.locator(".hyd-credits summary").click();
+  await expect(page.locator(".hyd-credits li")).toHaveCount(18);
+  await page.evaluate(()=>localStorage.setItem("mana-low-data","on"));
+  await page.reload();
+  await expect(cards).toHaveCount(5);
+  await expect(page.locator(".hyd-thumb img")).toHaveCount(0);
 });
