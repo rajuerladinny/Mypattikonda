@@ -1,6 +1,13 @@
 # Mana Ooru progress
 
-## Six small repairs · 30 December 2026 · in review
+## The data.gov.in key stays out of logs · 30 December 2026 · in review
+
+- **Why:** the key travels in the web address, and a failed request put the whole address in the error: in the server log, and on the screen of an editor who taps "fetch prices". Found before the live site had used the key.
+- **Now:** prices and air quality both ask through `backend/app/data_gov.py`, whose errors never carry the address (`tests/test_data_gov.py`).
+- **Also:** one district failing no longer loses the others, and the log names the towns without prices and the markets that were sent.
+- Rollback: code only.
+
+## Six small repairs · 30 December 2026 · live (#444)
 
 - **Name in Kannada:** "ನಮ್ಮ ಊರು" in the 15 files that still had the Telugu name in Kannada letters; a test keeps it so.
 - **Today's high in the evening:** a refreshed forecast only holds the hours to come. The day now keeps the low and high of an earlier forecast (`weather.py`); without one the picture, the ticker, the home page and the WhatsApp answer give the temperature now.

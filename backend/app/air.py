@@ -22,7 +22,7 @@ from datetime import datetime, timedelta, timezone
 import httpx
 from sqlalchemy.orm import Session
 
-from . import locations
+from . import data_gov, locations
 from .config import get_settings
 from .models import SiteSetting
 
@@ -64,19 +64,7 @@ def _num(v) -> float | None:
 
 
 def fetch_raw(client: httpx.Client | None = None) -> list[dict]:
-    s = get_settings()
-    if not s.data_gov_api_key:
-        raise RuntimeError("DATA_GOV_API_KEY is not set.")
-    own = client is None
-    client = client or httpx.Client(timeout=20, headers={"User-Agent": "ManaOoru/1.0"})
-    try:
-        r = client.get(f"https://api.data.gov.in/resource/{RESOURCE}",
-                       params={"api-key": s.data_gov_api_key, "format": "json", "limit": "5000"})
-        r.raise_for_status()
-        return r.json().get("records", [])
-    finally:
-        if own:
-            client.close()
+    return data_gov.records(RESOURCE, client, limit="5000")
 
 
 def stations(records: list[dict]) -> list[dict]:
