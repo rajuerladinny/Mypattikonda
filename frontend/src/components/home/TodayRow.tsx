@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { formatTime, useLang } from "../../i18n";
+import { formatTime, formatTimeRange, useLang } from "../../i18n";
 import { useSections } from "../../sections";
 import { todayIST } from "../../util";
 import { daysBetween } from "../../pages/sankranti/days";
@@ -44,12 +44,12 @@ export function TodayRow() {
     ...(!seasons.length && coming ? [{ id: "coming", to: coming.kind === "event" ? "/events" : "/holidays", icon: "🎉", small: coming.live ? say("Happening now", "ఇప్పుడు జరుగుతోంది", "ಈಗ ನಡೆಯುತ್ತಿದೆ") : cap(inDays(coming.days_left, lang)),
       big: lang === "en" ? coming.title_en : coming.title_te || coming.title_en, look: "gold" as const }]
       : !seasons.length && holiday?.next ? [{ id: "holiday", to: "/holidays", icon: "🎉", small: cap(inDays(holiday.next_in_days!, lang)), big: lang === "en" ? holiday.next.name_en : holiday.next.name_te || holiday.next.name_en, look: "gold" as const }] : []),
-    ...(day ? [{ id: "rahu", to: "/timings", icon: "🕉️", small: t("nav.timings"), big: `${formatTime(day.rahu.start, lang)} – ${formatTime(day.rahu.end, lang)}`, wide: true,
+    ...(day ? [{ id: "rahu", to: "/timings", icon: "🕉️", small: t("nav.timings"), big: formatTimeRange(day.rahu.start, day.rahu.end, lang), wide: true,
       sub: panchang ? `${dayTitle(panchang, lang)} · ${nm(panchang.nakshatra.name, lang)}` : `${say("Sunrise", "సూర్యోదయం", "ಸೂರ್ಯೋದಯ")} ${formatTime(day.sunrise, lang)}` }] : []),
     ...(special ? [{ id: "special", to: "/timings", icon: SPECIAL_ICON[special.kind], small: cap(inDays(special.in_days, lang)), big: nm(special.name, lang) }] : []),
     ...(SIM.on(today) ? [{ id: "sim", to: "/whatsapp-sim", icon: "📱", small: "", big: sayWords(SIM.title), sub: sayWords(SIM.sub), wide: true, cls: "sim-strip", tap: () => trackTap("home-sim") }] : []),
-    ...(deadline ? [{ id: "deadline", to: "/deadlines", icon: "⏳", small: `${say("Last date to apply", "దరఖాస్తు చివరి తేదీ", "ಅರ್ಜಿಯ ಕೊನೆಯ ದಿನಾಂಕ")}: ${left(deadline.days_left, lang)}`, big: dTitle(deadline, lang),
-      sub: deadlines.length > 1 ? `+${deadlines.length - 1} ${say("more", "ఇంకా", "ಇನ್ನೂ")}` : undefined, wide: true }] : []),
+    ...(deadline ? [{ id: "deadline", to: "/deadlines", icon: "⏳", small: left(deadline.days_left, lang), big: dTitle(deadline, lang),
+      sub: say("Last date to apply", "దరఖాస్తు చివరి తేదీ", "ಅರ್ಜಿಯ ಕೊನೆಯ ದಿನಾಂಕ") + (deadlines.length > 1 ? ` · +${deadlines.length - 1}` : ""), wide: true }] : []),
     ...(sections && has("/this-week") ? [{ id: "week", to: "/this-week", icon: "📰", small: "", big: pick("This week in {town}", "ఈ వారం {townTe}"), wide: true }] : []),
     ...ticks.filter((x) => NEWS.has(x.kind)).map(line),
   ];
@@ -57,7 +57,7 @@ export function TodayRow() {
     <section className="today-row" aria-label={pick("Town today", "ఈరోజు ఊరిలో")}>
       <ul>
         {tiles.map((x) => (
-          <li key={x.id}><Link to={x.to} onClick={x.tap} className={["today-card", x.look, x.wide && "wide", x.cls].filter(Boolean).join(" ")}>
+          <li key={x.id}><Link to={x.to} onClick={x.tap} className={["today-card", x.look, x.wide && "wide", !x.small && "bare", x.cls].filter(Boolean).join(" ")}>
             <span aria-hidden="true" className="today-icon">{x.icon}</span>
             {x.small && <small>{x.small}</small>}
             <b>{x.big}</b>

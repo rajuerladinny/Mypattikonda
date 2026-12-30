@@ -871,6 +871,15 @@ export function formatTime(hhmm: string, lang: Lang): string {
   return `${part} ${clock}`;
 }
 
+/** From one time to another, with the part of the day said once when it is the same: "12:21 – 1:46 pm", "మధ్యాహ్నం 12:21 – 1:46".
+ *  The two times stay on one line: the joiner keeps a narrow card from breaking after the dash. */
+export function formatTimeRange(from: string, to: string, lang: Lang): string {
+  const a = formatTime(from, lang), b = formatTime(to, lang);
+  const [i, j] = [a.lastIndexOf(" "), b.lastIndexOf(" ")];
+  if (lang === "en") return a.slice(i) === b.slice(j) ? `${a.slice(0, i)} – ${b}` : `${a} – ${b}`;
+  return a.slice(0, i) === b.slice(0, j) ? `${a}\u00a0–\u2060\u00a0${b.slice(j + 1)}` : `${a} – ${b}`;
+}
+
 export function dayName(weekday: number, lang: Lang): string {
   return (lang === "te" ? TE_DAYS : EN_DAYS)[weekday];
 }

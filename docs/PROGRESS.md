@@ -1,6 +1,11 @@
 # Mana Ooru progress
 
-## Every town opens with its own photo · 30 December 2026 · in review
+## Lower cards for today on phones · 30 December 2026 · in review
+- The row under the search on a town's home page was up to 162 px high in Telugu: one long card stretched them all. On phones the icon now stands beside the label, and the whole row is about 108 px high. Laptops keep their size.
+- Rahu kalam says the part of the day once ("మధ్యాహ్నం 12:21 – 1:46", `formatTimeRange`). The last-date card has the days left on top and "Last date to apply · +2" below. No migration.
+- Tests: `town-home.spec.ts`.
+
+## Every town opens with its own photo · 30 December 2026 · live (#452)
 - Anantapur and Adoni opened with a plain green top: their only photos belong to places that are still drafts, and `/api/slides` leaves those out. The home page now falls back to the town's own picture, the one its About page already shows (`useHeroSlides` in `home/parts.tsx`), and the server asks for that picture early (`page_data.first_photo`).
 - Drafts stay drafts: `/api/slides` is unchanged, and in the cities' slider the picture links to About, not to the draft's page. A town added later gets the same. No migration.
 - All eleven towns looked at on a phone screen, on local data. Gurugram keeps its city of lights. Tests: `test_page_data.py`, `town-home.spec.ts`.

@@ -91,6 +91,20 @@ test("the festival card follows the calendar by itself", async ({ page }) => {
   await expect(row).toContainText("In 3 days");
 });
 
+test("today's cards stay low on a phone, and one long card doesn't stretch the row", async ({ page }) => {
+  await askForEverything(page);
+  await page.route("**/api/timings*", (r) => r.fulfill({ json: { days: [{ rahu: { start: "12:21", end: "13:46" }, sunrise: "06:43", sunset: "17:59" }] } }));
+  await page.route("**/api/deadlines/soon*", (r) => r.fulfill({ json: [1, 2].map((id) => ({ id, kind: "scheme", title_en: "Sample scholarship with a very long name for many kinds of students in every district", title_te: "ప్రతి జిల్లాలోని అనేక రకాల విద్యార్థుల కోసం చాలా పొడవైన పేరున్న నమూనా స్కాలర్‌షిప్", body_en: null, body_te: null, opens_on: null, last_day: "2027-01-13", days_left: 1, source_url: "https://example.org", checked_on: null, everywhere: true })) }));
+  for (const [lang, time, last] of [["en", "12:21 – 1:46 pm", "Last day tomorrow"], ["te", "మధ్యాహ్నం 12:21 – 1:46", "రేపే చివరి రోజు"]]) {
+    await page.goto(`/anantapur?lang=${lang}`);
+    const row = page.locator(".today-row");
+    await expect(row).toContainText(last);
+    expect((await row.innerText()).replace(/\u2060/g, "").replace(/\u00a0/g, " ")).toContain(time);
+    const heights = await row.locator(".today-card").evaluateAll((a) => a.map((x) => x.getBoundingClientRect().height));
+    expect(Math.max(...heights), lang).toBeLessThanOrEqual(116);
+  }
+});
+
 test("a town notice comes first, and the town's own news before the world's", async ({ page }) => {
   await askForEverything(page);
   const story = (id: number, title: string) => ({ id, title, summary: null, url: `https://example.org/${id}`, source_name: "Example", language: "en", published_at: new Date().toISOString() });
