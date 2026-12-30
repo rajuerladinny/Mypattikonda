@@ -20,7 +20,7 @@ from datetime import date
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from . import area_answers, bus_page, city_days, distances, exam_timetables, locations, metro_map, metro_stations, news_page, page_facts, police, shivaratri, shop_page, sim_rule, town_facts, trip_roads, trip_text, ugadi, visit_list, visit_page
+from . import area_answers, bus_page, city_days, distances, exam_timetables, locations, metro_map, metro_stations, news_page, page_facts, police, shivaratri, shop_page, sim_rule, town_facts, train_page, trip_roads, trip_text, ugadi, visit_list, visit_page
 from . import services as svc
 from .config import get_settings
 from .models import Article, BusDeparture, BusRoute, Category, Doctor, HistoryEntry, MarketPrice, Place
@@ -1543,6 +1543,8 @@ def build(path: str, db: Session, lang: str) -> Page:
         page.title, page.description = bus_page.words(bus_page.data(db), lang) or (
             (f"{name} నుండి బస్సులు", f"{name} నుండి బస్సు సమయాలు ఇంకా చేర్చలేదు. మీకు తెలిసిన సమయం చేర్చండి.") if lang == "te"
             else (f"Buses from {name}", f"Bus times from {name} are not added yet. Add one you know."))
+    if rest == 0 and head == "trains" and lang != "kn":
+        page.title, page.description = train_page.words(train_page.data(db), lang)
     if rest == 0 and (today := page_facts.description(head, db, lang)):
         page.description = today
     if not page.body:
@@ -1556,7 +1558,7 @@ def build(path: str, db: Session, lang: str) -> Page:
     if rest == 0 and head == "buses":
         page.body += bus_page.body(bus_page.data(db), lang)
     elif rest == 0 and head == "trains":
-        page.body += distances.links(distances.stations(locations.here().slug), lang)
+        page.body += train_page.body(db, lang)
     if not parts or (rest == 0 and head in ("about", "contact")):
         page.body += _independent(lang)
     if rest == 0 and head == "directory":

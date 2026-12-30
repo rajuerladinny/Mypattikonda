@@ -31,7 +31,19 @@ export function useStartName(home: Origin): string {
   return a ? (local && (a.name_local ?? a.name_kn)) || a.name : kn ? "ನಿಮ್ಮ ಸ್ಥಳ" : lang === "te" ? "మీ లొకేషన్" : "your location";
 }
 
-const toAround = () => document.getElementById("around-you")?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+/** Goes to the places close by. That part of the page comes later on a slow phone: the tap waits for it, unless the reader scrolls on. */
+const toAround = () => {
+  const from = window.scrollY;
+  const go = () => {
+    const box = document.getElementById("around-you");
+    box?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    return !!box;
+  };
+  if (go()) return;
+  const wait = new MutationObserver(() => { if (Math.abs(window.scrollY - from) > 40 || go()) wait.disconnect(); });
+  wait.observe(document.body, { childList: true, subtree: true });
+  setTimeout(() => wait.disconnect(), 15_000);
+};
 const box = nearBox;
 
 /** `tapped`: the button was already tapped while this code was on its way (NearDoor). */

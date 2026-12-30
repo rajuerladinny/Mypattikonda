@@ -11,16 +11,17 @@ interface Station { name: string; name_te: string | null; code: string | null; k
 interface Row {
   id: number; number: string; name: string; name_te: string | null; origin: string; destination: string; arrives: string | null;
   departs: string | null; days: number[]; platform: string | null; note: string | null; verified_at: string | null; source: string; status: string;
+  calls: string; station: string | null;
 }
 interface ImportResult { added: number; problems: { line: number; text: string; problem: string }[] }
 const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const daysText = (d: number[]) => (d.length ? d.map((x) => DAYS[x]).join(",") : "daily");
-const blank = { number: "", name: "", name_te: "", origin: "", destination: "", arrives: "", departs: "", days: "daily", platform: "", note: "", source: "" };
+const blank = { number: "", name: "", name_te: "", origin: "", destination: "", arrives: "", departs: "", days: "daily", platform: "", calls: "", station: "", note: "", source: "" };
 
 export function TrainsAdmin() {
   const st = useQuery({ queryKey: ["admin-station"], queryFn: () => request<Station | null>("/admin/station", auth) });
   const q = useQuery({ queryKey: ["admin-trains"], queryFn: () => request<Row[]>("/admin/trains", auth) });
-  const act = useAct([["admin-trains"], ["admin-station"], ["trains"]]);
+  const act = useAct([["admin-trains"], ["admin-station"], ["trains"], ["train-page"]]);
   const [s, setS] = useState({ name: "", name_te: "", code: "", km_from_town: "", note: "" });
   useEffect(() => { if (st.data) setS({ name: st.data.name, name_te: st.data.name_te ?? "", code: st.data.code ?? "", km_from_town: st.data.km_from_town?.toString() ?? "", note: st.data.note ?? "" }); }, [st.data]);
   const [lines, setLines] = useState("");
@@ -50,9 +51,9 @@ export function TrainsAdmin() {
 
       <form className="panel" style={{ marginTop: 16 }} onSubmit={(e) => { e.preventDefault(); act.mutate(() => request<ImportResult>("/admin/trains/import", { ...auth, body: { lines, source } }).then((r) => { setResult(r); if (!r.problems.length) setLines(""); })); }}>
         <h3 style={{ marginTop: 0 }}>{ta("Add trains, one per line")}</h3>
-        <p className="small muted">{ta("number | name | from | to | arrives | departs | days | platform. Use - where the train starts or ends here. Days: daily, Mon-Sat, Tue,Fri or except Sun.")}</p>
+        <p className="small muted">{ta("number | name | from | to | arrives | departs | days | platform | later stops | station. Later stops: Kurnool 18:30, Hyderabad 23:55 (add +1 for the next day). Station: its code, only in a town with more than one. Use - where the train starts or ends here. Days: daily, Mon-Sat, Tue,Fri or except Sun.")}</p>
         <textarea className="input" rows={6} required value={lines} onChange={(e) => setLines(e.target.value)} aria-label={ta("Trains, one per line")}
-          placeholder={"17603 | Kacheguda Yelahanka Express | Kacheguda | Yelahanka | 05:10 | 05:15 | daily | 2\n12345 | Example Weekly Express | Start | End | 23:40 | 23:45 | Tue,Fri"} />
+          placeholder={"17603 | Kacheguda Yelahanka Express | Kacheguda | Yelahanka | 05:10 | 05:15 | daily | 2 | Yelahanka 11:20\n12345 | Example Weekly Express | Start | End | 23:40 | 23:45 | Tue,Fri"} />
         <div className="field"><label htmlFor="tr-src">{ta("Source (where you checked)")}</label>
           <input id="tr-src" className="input" required minLength={5} maxLength={300} value={source} onChange={(e) => setSource(e.target.value)} placeholder="NTES app, checked 4 Dec 2026" /></div>
         <button className="btn" disabled={act.isPending}>{ta("Add as drafts")}</button>
@@ -62,11 +63,11 @@ export function TrainsAdmin() {
       <ErrorLine error={act.error} />
 
       {editId !== null && (
-        <form className="panel" style={{ marginTop: 16 }} onSubmit={(e) => { e.preventDefault(); act.mutate(() => request(`/admin/trains/${editId}`, { ...auth, method: "PUT", body: { ...f, name_te: nul(f.name_te), arrives: nul(f.arrives), departs: nul(f.departs), platform: nul(f.platform), note: nul(f.note) } }), { onSuccess: () => setEditId(null) }); }}>
+        <form className="panel" style={{ marginTop: 16 }} onSubmit={(e) => { e.preventDefault(); act.mutate(() => request(`/admin/trains/${editId}`, { ...auth, method: "PUT", body: { ...f, name_te: nul(f.name_te), arrives: nul(f.arrives), departs: nul(f.departs), platform: nul(f.platform), calls: nul(f.calls), station: nul(f.station), note: nul(f.note) } }), { onSuccess: () => setEditId(null) }); }}>
           <h3 style={{ marginTop: 0 }}>{ta("Edit")} {f.number}</h3>
           <div className="btn-row">{field("number", "Number")}{field("name", "Name")}{field("name_te", "Local name")}</div>
           <div className="btn-row">{field("origin", "From")}{field("destination", "To")}{field("arrives", "Arrives", "05:10")}{field("departs", "Leaves", "05:15")}</div>
-          <div className="btn-row">{field("days", "Days", "Mon-Sat")}{field("platform", "Platform")}{field("note", "Note")}{field("source", "Source")}</div>
+          <div className="btn-row">{field("days", "Days", "Mon-Sat")}{field("platform", "Platform")}{field("calls", "Later stops", "Hyderabad 23:55")}{field("station", "Station code")}{field("note", "Note")}{field("source", "Source")}</div>
           <div className="btn-row" style={{ marginTop: 8 }}><button className="btn btn-small">{ta("Save")}</button><button type="button" className="btn btn-quiet btn-small" onClick={() => setEditId(null)}>{ta("Cancel")}</button></div>
         </form>
       )}
@@ -79,11 +80,11 @@ export function TrainsAdmin() {
         <thead><tr><th>{ta("Train")}</th><th>{ta("Arrives")}</th><th>{ta("Leaves")}</th><th>{ta("Days")}</th><th>{ta("Checked")}</th><th>{ta("Status")}</th><th /></tr></thead>
         <tbody>{q.data?.map((r) => (
           <tr key={r.id}>
-            <td><strong>{r.number}</strong> {r.name}<div className="small muted">{r.origin} → {r.destination}{r.platform ? ` · PF ${r.platform}` : ""}</div></td>
+            <td><strong>{r.number}</strong> {r.name}<div className="small muted">{r.origin} → {r.destination}{r.platform ? ` · PF ${r.platform}` : ""}{r.station ? ` · ${r.station}` : ""}{r.calls && <><br />{r.calls}</>}</div></td>
             <td>{r.arrives ?? "–"}</td><td>{r.departs ?? "–"}</td><td className="small">{daysText(r.days)}</td>
             <td className="small" title={r.source}>{r.verified_at ?? ta("never")}</td><td>{ta(r.status)}</td>
             <td><div className="btn-row">
-              <button className="btn btn-quiet btn-small" onClick={() => { setEditId(r.id); setF({ number: r.number, name: r.name, name_te: r.name_te ?? "", origin: r.origin, destination: r.destination, arrives: r.arrives ?? "", departs: r.departs ?? "", days: daysText(r.days), platform: r.platform ?? "", note: r.note ?? "", source: r.source }); window.scrollTo({ top: 0 }); }}>{ta("Edit")}</button>
+              <button className="btn btn-quiet btn-small" onClick={() => { setEditId(r.id); setF({ number: r.number, name: r.name, name_te: r.name_te ?? "", origin: r.origin, destination: r.destination, arrives: r.arrives ?? "", departs: r.departs ?? "", days: daysText(r.days), platform: r.platform ?? "", calls: r.calls, station: r.station ?? "", note: r.note ?? "", source: r.source }); window.scrollTo({ top: 0 }); }}>{ta("Edit")}</button>
               <button className="btn btn-quiet btn-small" onClick={() => act.mutate(() => request(`/admin/trains/${r.id}/checked`, { ...auth, method: "POST" }))}>{ta("Checked today")}</button>
               {r.status === "published"
                 ? <button className="btn btn-quiet btn-small" onClick={() => act.mutate(() => request(`/admin/trains/${r.id}/status/draft`, { ...auth, method: "POST" }))}>{ta("Unpublish")}</button>

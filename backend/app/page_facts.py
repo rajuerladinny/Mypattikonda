@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 
 from . import locations
 from . import services as svc
-from .models import BankBranch, BloodDonor, Classified, Holiday, Memory, Notice, Poll, Property, ServiceWorker, Train, WeeklyDigest
+from .models import BankBranch, BloodDonor, Classified, Holiday, Memory, Notice, Poll, Property, ServiceWorker, WeeklyDigest
 
 e = html.escape
 DAYS = (("Monday", "సోమవారం", "ಸೋಮವಾರ"), ("Tuesday", "మంగళవారం", "ಮಂಗಳವಾರ"), ("Wednesday", "బుధవారం", "ಬುಧವಾರ"),
@@ -120,18 +120,6 @@ def description(head: str, db: Session, lang: str) -> str | None:
     return None
 
 
-def _trains(db: Session, lang: str) -> str:
-    from .routers.trains import _at, station
-
-    rows = sorted(db.scalars(select(Train).where(Train.status == "published")), key=lambda t: (_at(t), t.number))
-    st = station(db)
-    items = []
-    for t in rows:
-        days = ", ".join(DAYS[d][{"te": 1, "kn": 2}.get(lang, 0)] for d in t.days) or _t(lang, "Daily", "ప్రతిరోజూ", "ಪ್ರತಿದಿನ")
-        items.append(e(f"{_at(t):%H:%M} · {t.number} {_own(lang, t.name, t.name_te)} · {t.origin} → {t.destination} · {days}"))
-    return _section(_own(lang, st["name"], st.get("name_te")) if st else _t(lang, "Trains", "రైళ్లు", "ರೈಲುಗಳು"), _ul(items))
-
-
 def _deadlines(db: Session, lang: str) -> str:
     from .routers.deadlines import local_text, upcoming
 
@@ -175,7 +163,7 @@ def _digest(db: Session) -> WeeklyDigest | None:
     return db.scalar(select(WeeklyDigest).where(WeeklyDigest.status == "published").order_by(WeeklyDigest.week_start.desc()).limit(1))
 
 
-SECTIONS = {"weather": _weather, "emergency": _emergency, "timings": _timings, "trains": _trains, "deadlines": _deadlines, "directory": _directory, "issues": _issues, "this-week": _this_week}
+SECTIONS = {"weather": _weather, "emergency": _emergency, "timings": _timings, "deadlines": _deadlines, "directory": _directory, "issues": _issues, "this-week": _this_week}
 
 
 def section(head: str, db: Session, lang: str) -> str:
@@ -266,12 +254,13 @@ def filled(db: Session) -> dict[str, bool]:
     """Whether each of these pages has something to show in the current town. The menus and the sitemap both ask here."""
     from .routers.area_updates import _clinics, _events, _notices, _posts
     from .routers.civic import CivicIssue, _listed
+    from . import train_page
     from .routers.deadlines import upcoming
 
     now, today = svc.local_now(), svc.local_today()
     any_ = lambda q: db.scalar(q.limit(1)) is not None  # noqa: E731
     return {
-        "trains": any_(select(Train.id).where(Train.status == "published")),
+        "trains": train_page.any_trains(db),
         "deadlines": bool(upcoming(db, today, limit=1)),
         "holidays": any_(select(Holiday.id).where(Holiday.status == "published", Holiday.day >= date(today.year, 1, 1))),
         "polls": any_(select(Poll.id).where(Poll.status == "published", Poll.closes_on >= today)),

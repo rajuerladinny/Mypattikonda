@@ -1,6 +1,13 @@
 # Mana Ooru progress
 
-## New market price pages · 30 December 2026 · in review
+## New Trains page · 30 December 2026 · in review
+- `/trains` in every town, from `backend/app/train_page.py`: the next train with a countdown, "Where do you want to go?", the trains to one place (left, next, not today; quickest, first, last), today, tomorrow or any day, and other stations nearby. English, Telugu and Kannada.
+- A town without a station (Pattikonda) chooses among stations within 100 km by road, and sees when to leave home: road length at 40 km an hour plus 30 minutes. Another town's trains show only once that town is published.
+- A train now keeps the main places after the station with their times, and the station it stops at (Gooty and Hyderabad have more than one). Migration 0123. Editors enter both in Admin, Trains; the pasted lines take two more parts.
+- Also fixed: on a home page, a tap on "Near …" was lost when the lower half of the page had not arrived yet. It now waits for it (`NearYou.tsx`).
+- No train is entered yet: the page then gives the stations, distances and the railway's own site, says that times are coming, and stays out of the menus and sitemap. Real times wait for the official January 2027 timetable.
+
+## New market price pages · 30 December 2026 · live (#447)
 
 One page design for every town, from one answer (`backend/app/market_page.py`, `/api/market-prices/page`).
 - Top: the crop's price, its change since the last market day and a 30-day line that starts with the second market day.

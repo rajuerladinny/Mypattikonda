@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { useLang } from "../../i18n";
 import { useOoru } from "../../ooru";
 import { useSay } from "../PhotoContest";
-import { ends, isStation, ofTown, slug, stationsOf, touching, type Any } from "./data";
+import { ends, isStation, ofTown, slug, touching, type Any } from "./data";
 
 export function DistanceList({ pairs }: { pairs: Any[] }) {
   const { lang } = useLang();
@@ -32,20 +32,6 @@ export default function RoadDistances({ places }: { places?: string[] }) {
       <h2 id="rd-h">{say("Road distances", "రోడ్డు దూరాలు", "ರಸ್ತೆ ದೂರಗಳು")}</h2>
       <DistanceList pairs={found.slice(0, 6)} />
       {found.length > 6 && <p><Link to="/distance">{say("All distances", "అన్ని దూరాలు", "ಎಲ್ಲ ದೂರಗಳು")} →</Link></p>}
-    </section>
-  );
-}
-
-/** From the railway station to the bus stand, for the bus and train pages; nothing where we haven't measured it. */
-export function StationToBusStand() {
-  const { town } = useOoru();
-  const say = useSay();
-  const found = stationsOf(town.slug);
-  if (!found.length) return null;
-  return (
-    <section className="section" aria-labelledby="sb-h" data-testid="station-to-bus-stand">
-      <h2 id="sb-h">{say("Railway station to bus stand", "రైల్వే స్టేషన్ నుండి బస్టాండ్", "ರೈಲು ನಿಲ್ದಾಣದಿಂದ ಬಸ್ ನಿಲ್ದಾಣ")}</h2>
-      <DistanceList pairs={found} />
     </section>
   );
 }
