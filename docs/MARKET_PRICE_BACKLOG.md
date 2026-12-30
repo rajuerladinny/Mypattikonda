@@ -1,6 +1,13 @@
 # Market price backlog
 
-Follow-up to [M20](PRODUCT_ROADMAP.md) and the [December market release](../CHANGELOG.md). These are proposals. The sequence prioritises accurate answers before new distribution features.
+Follow-up to [M20](PRODUCT_ROADMAP.md) and the [December market release](../CHANGELOG.md). The implementation is in review. Check production coverage and usage after deployment.
+
+## Delivery notes · 30 December 2026
+
+- **P0** The editor's Market import coverage panel records the last request, last successful response, status, rejection counts and up to 100 safe market labels per area. A district is accepted only after pagination completes, with a limit of 20 pages of 500 records. If the city has no recent match, the Karnataka query only accepts recognized Bengaluru yard names. An unfamiliar yard needs review before mapping.
+- **P1** A saved pair is a dated snapshot on this device. Opening it requests the latest rate. First-price and threshold alerts require explicit opt-in. The A4 PDF uses the browser's fonts and a linked footer. It includes sourced rows from one market and date within three days. Text sharing is available separately. The custom basket accepts zero to omit an item. Net estimates subtract transport, loading and a percentage commission from gross.
+- **P2** Newly imported lots retain variety and grade. Comparisons require matching labels, market type and report date. The 90-day switch appears when a selected crop has both current and older observations. Missing dates interrupt the line. Admin Stats counts events per town, including PDF starts. Existing image-share success counts are separate from link taps. Repeated visits can contribute multiple events.
+- **After release** Apply migration 0123 before serving the new code. Check the first scheduled import in Admin, verify a sourced amount and date, and compare page titles with the report. Check the downloaded sheets on Android. Review search impressions, clicks and returning use after two complete weeks. No historical lots are invented. Roll back to the previous application first. Keep the additive columns and table unless their contents have been backed up and a downgrade is necessary.
 
 ## P0 · Trust and coverage
 

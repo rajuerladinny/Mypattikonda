@@ -93,8 +93,8 @@ def test_place_page_content_and_breadcrumbs(client, site):
 def test_empty_rentals_wait_but_the_price_page_stays_in_search(client, site):
     assert 'content="noindex, follow"' in client.get("/rentals").text
     prices = client.get("/market-prices").text  # no price yet: still offered, with its own title, and it says so
-    assert 'content="noindex' not in prices and "Tomato rates are unavailable for Pattikonda" in prices
-    assert re.search(r"<title>(.*?)</title>", prices)[1].startswith("Tomato price today at Pattikonda market")
+    assert 'content="noindex' not in prices and "No recent price report for Pattikonda" in prices
+    assert re.search(r"<title>(.*?)</title>", prices)[1].startswith("Pattikonda market prices")
 
 
 def test_tomato_price_in_title_snippet(client, site, editor):

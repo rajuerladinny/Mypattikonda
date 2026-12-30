@@ -263,7 +263,7 @@ function qs(params?: Params): string {
 export interface Market { name: string; name_en: string; name_te: string; latest: string }
 export interface PriceAlert {
   id: number; commodity: string; crop_en: string; crop_te: string | null; unit: "kg" | "quintal";
-  market: string; market_te: string; direction: "above" | "below"; threshold_en: string; threshold_te: string;
+  market: string; market_te: string; once_available?: boolean; direction: "above" | "below"; threshold_en: string; threshold_te: string;
 }
 
 export interface PushConfig {
@@ -340,7 +340,7 @@ export const api = {
   commodities: (market?: string) => request<Commodity[]>("/commodities", { params: { market } }),
   markets: () => request<Market[]>("/markets"),
   priceAlerts: (endpoint: string) => request<PriceAlert[]>("/push/price-alerts/list", { body: { endpoint } }),
-  addPriceAlert: (body: { endpoint: string; commodity: string; market: string; direction: "above" | "below"; amount: number }) =>
+  addPriceAlert: (body: { endpoint: string; commodity: string; market: string; direction: "above" | "below"; amount?: number; once_available?: boolean }) =>
     request<PriceAlert>("/push/price-alerts", { body }),
   deletePriceAlert: (id: number, endpoint: string) => request<void>(`/push/price-alerts/${id}/delete`, { body: { endpoint } }),
   contributePhoto: (form: FormData) => request<{ reference: string }>("/photo-contributions", { form }),

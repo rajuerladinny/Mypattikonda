@@ -13,8 +13,8 @@ import { shareLink } from "./shareLink";
  *  (so Telugu and Kannada use the phone's own fonts) and shared straight to WhatsApp as an image, or
  *  as plain text for phones that can't share pictures. Crops this phone pinned come first. */
 
-interface Item { source?: string | null; slug: string; name_en: string; name_te: string; unit: "kg" | "quintal"; date: string; price: number; min: number; max: number; previous: number | null }
-export interface Summary { market: string; market_en: string; market_te: string; town_en?: string; town_te?: string; items: Item[] }
+interface Item { name_kn?: string; source?: string | null; slug: string; name_en: string; name_te: string; unit: "kg" | "quintal"; date: string; price: number; min: number; max: number; previous: number | null }
+export interface Summary { rythu?: boolean; market_kn?: string; market: string; market_en: string; market_te: string; town_en?: string; town_te?: string; items: Item[] }
 type Lang = "en" | "te" | "kn";
 
 const fmt = (n: number) => "₹" + (Math.round(n * 100) / 100).toLocaleString("en-IN");
@@ -28,10 +28,9 @@ const WORDS = {
     since: "ಹಿಂದಿನದಕ್ಕಿಂತ", foot: "ದಿನದ ಬೆಲೆ ಮತ್ತು ಸೂಚನೆಗಳಿಗೆ ಸೈಟ್ ನೋಡಿ · ಸಗಟು ಬೆಲೆ; ಬದಲಾಗಬಹುದು", today: "ಇಂದಿನ ಬೆಲೆ", locale: "kn-IN" },
 };
 
-/** Crop names exist in English and Telugu; Kannada towns show the English name. */
-const cropName = (it: Item, lang: Lang) => (lang === "te" ? it.name_te : it.name_en);
+const cropName = (it: Item, lang: Lang) => (lang === "kn" ? it.name_kn || it.name_en : lang === "te" ? it.name_te : it.name_en);
 const townName = (s: Summary, lang: Lang) => (lang === "en" ? s.town_en : s.town_te || s.town_en) ?? "";
-const marketName = (s: Summary, lang: Lang) => (lang === "te" ? s.market_te : s.market_en);
+const marketName = (s: Summary, lang: Lang) => (lang === "kn" ? s.market_kn || s.market_en : lang === "te" ? s.market_te : s.market_en);
 const change = (it: Item) => (it.previous === null ? 0 : Math.round((it.price - it.previous) * 100) / 100);
 
 /** Pinned crops (from the "For you" card on this phone) first, the rest in the server's order. */
@@ -43,7 +42,8 @@ export function orderByPins(items: Item[], slug = ooruSlug()): Item[] {
 }
 
 function sourceLine(summary: Summary, lang: Lang) {
-  const label = { en: "Wholesale · Source", te: "టోకు · మూలం", kn: "ಸಗಟು · ಮೂಲ" }[lang];
+  const label = summary.rythu ? { en: "Farmers’ market · Source", te: "రైతు బజారు · మూలం", kn: "ರೈತ ಮಾರುಕಟ್ಟೆ · ಮೂಲ" }[lang]
+    : { en: "Wholesale · Source", te: "టోకు · మూలం", kn: "ಸಗಟು · ಮೂಲ" }[lang];
   return `${label} · ${[...new Set(summary.items.map(item => item.source))].join(", ")}`;
 }
 
@@ -57,7 +57,7 @@ export function priceText(s: Summary, lang: Lang, url: string): string {
   });
   return [`🍅 *${w.title(townName(s, lang), marketName(s, lang))}*`,
     day.toLocaleDateString(w.locale, { weekday: "long", day: "numeric", month: "long", timeZone: "Asia/Kolkata" }),
-    "", ...lines, "", `${w.today}: ${url}`].join("\n");
+    "", ...lines, "", sourceLine(s, lang), `${w.today}: ${url}`].join("\n");
 }
 
 export function drawCard(s: Summary, lang: Lang, site: string): HTMLCanvasElement {
@@ -69,7 +69,7 @@ export function drawCard(s: Summary, lang: Lang, site: string): HTMLCanvasElemen
   const c = document.createElement("canvas");
   c.width = W; c.height = H;
   const g = c.getContext("2d")!;
-  const font = FONT;
+  const font = (w: number, px: number) => FONT(w, px).replace("system-ui", '"Noto Sans Kannada Variable", system-ui');
   const bg = g.createLinearGradient(0, 0, 0, H);
   bg.addColorStop(0, "#0f3a9e"); bg.addColorStop(1, "#174AC6");
   g.fillStyle = bg; g.fillRect(0, 0, W, H);
@@ -106,7 +106,7 @@ export function drawCard(s: Summary, lang: Lang, site: string): HTMLCanvasElemen
     g.textAlign = "left";
   });
   g.fillStyle = "#fff"; g.font = font(700, 40);
-  g.fillText(site.replace(/^https?:\/\//, ""), 64, H - 96);
+  g.fillText(site.replace(/^https?:\/\//, ""), 64, H - 96, W - 128);
   g.font = font(400, 28); g.globalAlpha = 0.85;
   g.fillText(sourceLine(s, lang), 64, H - 50, W - 128);
   g.globalAlpha = 1;

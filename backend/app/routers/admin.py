@@ -732,6 +732,7 @@ def upsert_price(price_date: date, data: s.MarketPriceIn, background: Background
         row = MarketPrice(market=data.market, commodity=data.commodity, price_date=price_date)
         db.add(row)
     row.min_paise, row.max_paise, row.modal_paise = _paise(data.min_rupees), _paise(data.max_rupees), _paise(data.modal_rupees)
+    row.observations = None
     row.note, row.source, row.entered_by_id = data.note, data.source, user.id
     db.commit()
     if is_new and data.commodity == "tomato" and data.market == locations.here().mandi_market and price_date == svc.local_today():
@@ -981,11 +982,19 @@ async def import_prices(file: UploadFile = File(...), replace: bool = Form(False
             "from": min(r["price_date"] for r in rows).isoformat(), "to": max(r["price_date"] for r in rows).isoformat()}
 
 
+@router.get("/market-prices/coverage", dependencies=[editor])
+def price_coverage(db: Session = Depends(get_db)):
+    from ..models import MarketImport
+
+    return [{"area": m.area, "requested": m.requested, "succeeded": m.succeeded, **m.report}
+            for m in db.scalars(select(MarketImport).order_by(MarketImport.area))]
+
+
 @router.post("/market-prices/fetch", dependencies=[editor])
 def fetch_prices(db: Session = Depends(get_db)):
     try:
         return mandi.import_from_api(db)
-    except Exception as exc:  # noqa: BLE001 - shown to the editor
+    except mandi.data_gov.DataGovError as exc:
         raise HTTPException(status.HTTP_502_BAD_GATEWAY, f"Couldn't fetch prices: {exc}") from exc
 
 

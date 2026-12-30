@@ -58,7 +58,7 @@ def shown(db: Session) -> str:
                                      MarketPrice.commodity.in_(mandi.COMMODITIES))
                               .group_by(MarketPrice.market, MarketPrice.commodity)):
         newest.setdefault(m, []).append(last)
-    if own in newest and (today - max(newest[own])).days <= mandi.OPENING_DAYS:
+    if own in newest and (today - max(newest[own])).days <= STILL_SENDS:
         return own
     fresh = {m: n for m in near[1:] if (n := sum((today - d).days <= STILL_SENDS for d in newest.get(m, [])))}
     if not fresh:
@@ -82,13 +82,48 @@ def _money(p: MarketPrice) -> float:
     return price_trends._shown(price_value(p), mandi.COMMODITIES[p.commodity][2])
 
 
+def titles(market: str, slug: str, report: date | None, basket: bool = False) -> list[str]:
+    """Use the same names, date and units for HTML, link previews and client navigation."""
+    en, te, kn = _name(market)
+    if not report:
+        return [f"{en} market prices", f"{te} మార్కెట్ ధరలు", f"{kn} ಮಾರುಕಟ್ಟೆ ಬೆಲೆಗಳು"]
+    when = report.strftime("%-d %b %Y")
+    now = report == svc.local_today()
+    if basket:
+        return [f"{en} vegetable prices · ₹/kg · {when}", f"{te} కూరగాయల ధరలు · ₹/కిలో · {when}",
+                f"{kn} ತರಕಾರಿ ಬೆಲೆಗಳು · ₹/ಕೆಜಿ · {when}"]
+    crop, telugu, unit, _ = mandi.COMMODITIES[slug]
+    full = f"{crop} price today at {en} market (₹ per {unit})"
+    return [full if now and len(full) <= 60 else f"{crop} · ₹/{unit} · {en} · {when}",
+            f"{telugu} ధర {'ఈరోజు' if now else when} · {te} మార్కెట్ (₹ {'కిలోకు' if unit == 'kg' else 'క్వింటాలుకు'})",
+            f"{LOOK[slug][1]} ಬೆಲೆ {'ಇಂದು' if now else when} · {kn} (₹/{'ಕೆಜಿ' if unit == 'kg' else 'ಕ್ವಿಂಟಲ್'})"]
+
+
+def _basis(row: MarketPrice) -> str:
+    if row.modal_paise is None:
+        return "midpoint"
+    if not row.observations:
+        return "recorded"
+    return "average" if sum(o["modal"] is not None for o in row.observations) > 1 else "modal"
+
+
+def _lots(row: MarketPrice) -> dict:
+    unit = mandi.COMMODITIES[row.commodity][2]
+    groups = {}
+    for o in row.observations or []:
+        if o["grade"] and o["variety"] and o["modal"] is not None:
+            groups.setdefault((o["variety"], o["grade"]), []).append(o["modal"])
+    return {key: price_trends._shown(sum(values) / len(values), unit) for key, values in groups.items()}
+
+
 def _price(rows: list[MarketPrice]) -> dict:
     """The newest of a crop's rows (oldest first), with the market day before it."""
     last, unit = rows[-1], mandi.COMMODITIES[rows[-1].commodity][2]
     before = rows[-2] if len(rows) > 1 else None
     was = price_value(before) if before else 0
     return {"price": _money(last), "low": price_trends._shown(last.min_paise, unit), "high": price_trends._shown(last.max_paise, unit),
-            "date": last.price_date.isoformat(),
+            "date": last.price_date.isoformat(), "basis": _basis(last),
+            "source": ("Agmarknet" if last.source.startswith("Agmarknet") else "editor") if (last.source or "").strip() else None,
             "before": {"price": _money(before), "date": before.price_date.isoformat(),
                        "pct": round((price_value(last) - was) / was * 100)} if before and was else None}
 
@@ -96,12 +131,13 @@ def _price(rows: list[MarketPrice]) -> dict:
 def _basket(crops: list[dict], today: date) -> dict | None:
     """One kilo each of up to five vegetables, and what the same ones cost last week when every one has a price then."""
     fresh = (today - timedelta(days=RECENT)).isoformat()
-    has = [c for c in crops if c["slug"] in VEGETABLES and c["date"] >= fresh][:BASKET]
+    latest = max((c["date"] for c in crops), default="")
+    has = [c for c in crops if c["slug"] in VEGETABLES and c["date"] == latest and latest >= fresh][:BASKET]
     if len(has) < SMALLEST_BASKET:
         return None
     last = [c["last_week"] for c in has]
-    return {"crops": [c["slug"] for c in has], "total": round(sum(c["price"] for c in has)),
-            "last_week": round(sum(last)) if all(last) else None}
+    return {"crops": [c["slug"] for c in has], "total": round(sum(c["price"] for c in has), 2),
+            "last_week": round(sum(last), 2) if all(last) else None}
 
 
 def data(db: Session, market: str | None = None, crop: str | None = None) -> dict:
@@ -116,7 +152,8 @@ def data(db: Session, market: str | None = None, crop: str | None = None) -> dic
         by.setdefault(r.market, {}).setdefault(r.commodity, []).append(r)
     mine = by.get(market, {})
     opens = mandi.opening_crop({c: rows[-1].price_date for c, rows in mine.items()}, today) or "tomato"
-    if crop not in mandi.COMMODITIES:
+    default = crop not in mandi.COMMODITIES
+    if default:
         crop = opens
 
     week = {x["slug"]: x for x in price_trends.week(db, market, today)}
@@ -140,15 +177,34 @@ def data(db: Session, market: str | None = None, crop: str | None = None) -> dic
                 "sells": [_crop(c)["name"] for c in mandi.COMMODITIES if c in by.get(m, {})][:3]}
                for m in sorted({own, market, *by}, key=far)]
     rows = mine.get(crop, [])
+    basket = _basket(crops, today) if here.kind == "city" else None
+    earlier = []
+    lots = []
+    if rows:
+        earlier = db.scalars(select(MarketPrice).where(MarketPrice.market == market, MarketPrice.commodity == crop,
+                             MarketPrice.price_date.between(today - timedelta(days=89), since - timedelta(days=1)))
+                             .order_by(MarketPrice.price_date)).all()
+        for (variety, grade), value in _lots(rows[-1]).items():
+            peers = []
+            for other in side:
+                other_row = by[other["market"]][crop][-1]
+                if other_row.market == market or other_row.price_date != rows[-1].price_date:
+                    continue
+                peer = _lots(other_row).get((variety, grade))
+                if peer is not None:
+                    peers.append({"name": other["name"], "price": peer})
+            lots.append({"variety": variety, "grade": grade, "price": value, "peers": peers})
     line = [{"date": r.price_date.isoformat(), "price": _money(r)} for r in rows]
     return {
         "market": about(market), "town_market": about(own), "city": here.kind == "city",
         "opens": opens, "crop": {**_crop(crop), **(_price(rows) if rows else {"price": None})},
+        "titles": titles(market, crop, rows[-1].price_date if rows else None, bool(default and basket)),
+        "lots": lots, "earlier": [{"date": r.price_date.isoformat(), "price": _money(r)} for r in earlier],
         "line": line, "days": DAYS,
         "highest": max(line, key=lambda x: (x["price"], x["date"])) if len(line) > 1 else None,
         "lowest": min(line, key=lambda x: (x["price"], x["date"])) if len(line) > 1 else None,
         "crops": crops, "side": side[:MOST] if len(side) > 1 else [], "markets": markets,
-        "basket": _basket(crops, today) if here.kind == "city" else None,
-        "updated": max((r.updated_at for c in mine.values() for r in c[-1:]), default=None),
+        "basket": basket,
+        "updated": rows[-1].updated_at if rows else None,
         "from_government": bool(rows) and (rows[-1].source or "").startswith("Agmarknet"),
     }

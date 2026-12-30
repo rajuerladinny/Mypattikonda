@@ -188,7 +188,8 @@ class PriceAlertIn(BaseModel):
     commodity: str = Field(max_length=40)
     market: str | None = Field(default=None, max_length=80)  # empty = the town's own market
     direction: str
-    amount: float = Field(gt=0, le=100_000)  # rupees, in the crop's own unit (per kg or per quintal)
+    once_available: bool = False
+    amount: float | None = Field(default=None, gt=0, le=100_000)  # rupees, in the crop's own unit (per kg or per quintal)
 
 
 def _sub_for(db: Session, endpoint: str) -> PushSubscription:
@@ -203,7 +204,7 @@ def _alert_out(a: PriceAlert) -> dict:
     crop = mandi.COMMODITIES.get(a.commodity, (a.commodity, None, "kg", ()))
     return {"id": a.id, "commodity": a.commodity, "crop_en": crop[0], "crop_te": crop[1], "unit": crop[2],
             "market": a.market, "market_te": mandi.MARKETS.get(a.market, (a.market, a.market))[1],
-            "direction": a.direction, "threshold_en": en, "threshold_te": te}
+            "once_available": a.once_available, "direction": a.direction, "threshold_en": en, "threshold_te": te}
 
 
 @router.post("/push/price-alerts/list", dependencies=[mine])
@@ -226,9 +227,18 @@ def add_price_alert(data: PriceAlertIn, db: Session = Depends(get_db)):
     if price_alerts.count_for(db, sub.id) >= price_alerts.MAX_PER_PHONE:
         raise HTTPException(status.HTTP_409_CONFLICT, f"You can have up to {price_alerts.MAX_PER_PHONE} price alerts. Remove one first.")
     unit = mandi.COMMODITIES[data.commodity][2]
-    paise = round(data.amount) if unit == "quintal" else round(data.amount * 100)  # Rs/quintal == paise/kg
+    if data.once_available:
+        existing = db.scalar(select(PriceAlert).where(PriceAlert.subscription_id == sub.id,
+            PriceAlert.commodity == data.commodity, PriceAlert.market == data.market, PriceAlert.once_available))
+        if existing:
+            return _alert_out(existing)
+        paise = 0
+    elif data.amount is None:
+        raise HTTPException(422, "Enter the threshold.")
+    else:
+        paise = round(data.amount) if unit == "quintal" else round(data.amount * 100)
     a = PriceAlert(subscription_id=sub.id, commodity=data.commodity, market=data.market, direction=data.direction,
-                   threshold_paise=paise)
+                   threshold_paise=paise, once_available=data.once_available)
     db.add(a)
     db.commit()
     return _alert_out(a)

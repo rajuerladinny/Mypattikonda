@@ -107,3 +107,15 @@ def test_import_keeps_three_markets(client, editor):
 
 def test_unknown_market_rejected(client, editor):
     assert _price(client, editor, 10, market="Mumbai").status_code == 422
+
+
+def test_one_time_alert_for_a_market_without_reports(client, editor, sent):
+    _subscribe(client)
+    body = {"endpoint": FCM, "commodity": "paddy", "market": "Adoni", "direction": "above", "once_available": True}
+    url = "/api/push/price-alerts"
+    first = client.post(url, json=body).json()
+    assert first["once_available"] and client.post(url, json=body).json()["id"] == first["id"]
+    _price(client, editor, 24, "paddy", "Adoni")
+    _price(client, editor, 25, "paddy", "Adoni")
+    assert len(sent) == 1 and "Paddy price available" in sent[0]["title"]
+    assert not client.post(url + "/list", json={"endpoint": FCM}).json()

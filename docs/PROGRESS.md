@@ -2573,3 +2573,9 @@ These replace the figures first published with PR #306. That script stopped earl
 - Added a website changelog comparing #446 and #447 and summarised earlier merges back through #443. Linked the changelog from the README and release checklist.
 - Checked the public market page API, selected-market summaries and HTML for all ten published towns. Nine returned same-day prices, including six using an alternate market. Bengaluru had none in this snapshot.
 - Documented follow-up work for coverage, metadata, alert selection and repeat use in [the market backlog](MARKET_PRICE_BACKLOG.md). No application, database or feed configuration changes.
+
+## 30 December 2026 · M20 market reliability and reader tools · in review
+
+- Added district pagination and diagnostics, a Bengaluru recovery query, source corrections, dated titles, opt-in alerts, device favourites, price sheets, basket quantities, net proceeds, like-grade comparisons and history with gaps. See [verification and release notes](MARKET_PRICE_BACKLOG.md).
+- Local PostgreSQL migration through 0123 and frontend production build passed. The main targeted backend run passed 76 checks. A follow-up run passed 33 checks including reruns, the Gooty fallback, sitemap titles and share cards. Eight mobile checks passed, including the first-load budget and opt-in confirmation. Inspected one-page PDF exports in English, Kannada and Telugu using synthetic data.
+- Pending production import results, real-device delivery, Google recrawl and adoption measurement. No live price data, settings or keys were changed.

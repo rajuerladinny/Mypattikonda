@@ -14,7 +14,7 @@ class DataGovError(RuntimeError):
     """A failed request, described without its address."""
 
 
-def records(resource: str, client: httpx.Client | None = None, timeout: float = 20, **params: str) -> list[dict]:
+def records(resource: str, client: httpx.Client | None = None, timeout: float = 20, *, metadata: dict | None = None, **params: str) -> list[dict]:
     key = get_settings().data_gov_api_key
     if not key:
         raise DataGovError("DATA_GOV_API_KEY is not set.")
@@ -29,7 +29,9 @@ def records(resource: str, client: httpx.Client | None = None, timeout: float = 
         else:
             data = r.json()
             found = data.get("records") if isinstance(data, dict) else None
-            if isinstance(found, list):
+            if isinstance(found, list) and all(isinstance(row, dict) for row in found):
+                if metadata is not None and str(data.get("total", "")).isdigit():
+                    metadata["total"] = int(data["total"])
                 return found
             problem = "data.gov.in sent no list of records"
     except httpx.HTTPError as exc:

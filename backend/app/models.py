@@ -451,6 +451,15 @@ class HistoryEntry(LocationScoped, TimestampMixin, Base):
     photo: Mapped[Photo | None] = relationship()
 
 
+class MarketImport(Base):
+    __tablename__ = "market_imports"
+
+    area: Mapped[str] = mapped_column(String(100), primary_key=True)
+    requested: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    succeeded: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    report: Mapped[dict] = mapped_column(JSONB)
+
+
 class MarketPrice(TimestampMixin, Base):
     """Daily wholesale price range at a market, entered by an editor. Rupees per kg, stored in paise."""
 
@@ -468,6 +477,7 @@ class MarketPrice(TimestampMixin, Base):
     min_paise: Mapped[int] = mapped_column(Integer)
     max_paise: Mapped[int] = mapped_column(Integer)
     modal_paise: Mapped[int | None] = mapped_column(Integer)
+    observations: Mapped[list[dict] | None] = mapped_column(JSONB)
     note: Mapped[str | None] = mapped_column(Text)
     source: Mapped[str | None] = mapped_column(Text)
     entered_by_id: Mapped[int | None] = mapped_column(ForeignKey("admin_users.id"))
@@ -914,6 +924,7 @@ class PriceAlert(Base):
     commodity: Mapped[str] = mapped_column(String(40))
     market: Mapped[str] = mapped_column(String(80), default="Pattikonda")
     direction: Mapped[str] = mapped_column(String(10))
+    once_available: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
     threshold_paise: Mapped[int] = mapped_column(Integer)  # per kg (for quintal crops: rupees per quintal)
     last_sent_on: Mapped[date | None] = mapped_column(Date)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

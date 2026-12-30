@@ -25,6 +25,12 @@ LINKS = {
     "trip-route": "/visit/trips/", "trip-share": "/visit/trips/",
     "visit-route": "/visit/", "listing-route": "listing", "listing-share": "listing",
     "listing-call": "listing", "listing-save": "listing", "listing-correction": "listing",
+    "market-open": "/market-prices",
+    "market-missing": "/market-prices",
+    "market-nearby": "/market-prices",
+    "market-pdf": "/market-prices",
+    "market-calc": "/market-prices",
+    "market-alert": "/market-prices",
     "rentals-empty": "/rentals",
 }
 
@@ -35,7 +41,9 @@ def tapped(db: Session, link: str) -> None:
 
 def _views(db: Session, page: str, since) -> int:
     where = PageStat.path == page
-    if page == "listing":
+    if page == "/market-prices":
+        where = or_(where, PageStat.path.startswith("/market-prices/"))
+    elif page == "listing":
         where = PageStat.path.op("~")("^/(places|shops|education|cinemas|temples)/[a-z0-9-]+$")
     elif page == "/visit/trips/":
         where = PageStat.path.startswith(page, autoescape=True)

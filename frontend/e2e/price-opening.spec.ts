@@ -68,3 +68,73 @@ test("a town without prices says whose they are, and a city adds up a basket", a
   await expect(page.getByRole("heading", { name: "Cheaper than last week" })).toBeVisible();
   await expect(page.getByTestId("load")).toHaveCount(0);
 });
+
+test("dated PDF, saved crop, net proceeds and a nearby alert keep the selected market", async ({ page }) => {
+  const report = { ...base, market: alur, opens: "paddy", crop: { ...paddy, ...price(2461), basis: "average" },
+    titles: ["Paddy · ₹/quintal · Alur", "వరి ధర", "ಭತ್ತ ಬೆಲೆ"],
+    earlier: [{ date: day(40), price: 2245 }], side: [],
+    crops: [{ ...paddy, ...price(2461), source: "Agmarknet", basis: "average" }, { ...tomato, ...price(18, 1), source: "Agmarknet" }] };
+  await open(page, () => report);
+  await expect(page).toHaveTitle(/Paddy.*Alur/);
+  await expect(page.getByTestId("price-big")).toContainText("Average of reported modal prices");
+  await page.getByRole("button", { name: "90 days" }).click();
+  await expect(page.locator(".market-facts")).toContainText("4 of 90");
+  await page.getByRole("button", { name: /Save · Paddy/ }).click();
+  await page.reload();
+  await expect(page.getByRole("button", { name: /Saved · Paddy/ })).toHaveAttribute("aria-pressed", "true");
+  await page.getByText("Estimate net proceeds").click();
+  await page.getByLabel("Transport (₹)").fill("500");
+  await page.getByLabel("Loading (₹)").fill("100");
+  await page.getByLabel("Commission (%)").fill("10");
+  await expect(page.locator(".load-costs output")).toContainText("₹21,549");
+  await expect(page.locator(".tell-card")).toHaveAttribute("href", /alerts\?market=Alur&crop=paddy#price-alerts/);
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: /Download PDF/ }).click();
+  expect((await download).suggestedFilename()).toBe(`mana-ooru-alur-${day(0)}.pdf`);
+  expect(await page.evaluate(() => document.body.scrollWidth <= window.innerWidth)).toBeTruthy();
+});
+
+test("missing reports keep first-price opt-in and hide export", async ({ page }) => {
+  await open(page, () => ({ ...base, crop: { ...tomato, price: null }, crops: [], line: [], updated: null }));
+  await expect(page.getByTestId("price-none")).toBeVisible();
+  await expect(page.getByTestId("sheet")).toHaveCount(0);
+  await expect(page.locator(".tell-card")).toHaveAttribute("href", /market=Pattikonda&crop=tomato&first=1/);
+});
+
+test("basket quantities use only crops from the report date", async ({ page }) => {
+  const onion = { ...tomato, slug: "onion", name: ["Onion", "ఉల్లిపాయ", "ಈರುಳ್ಳಿ"] };
+  const potato = { ...tomato, slug: "potato", name: ["Potato", "బంగాళాదుంప", "ಆಲೂಗಡ್ಡೆ"] };
+  await open(page, () => ({ ...base, city: true, basket: { crops: ["tomato", "onion", "potato"], total: 60, last_week: null },
+    crops: [{ ...tomato, ...price(14) }, { ...onion, ...price(20) }, { ...potato, ...price(26) }] }));
+  await page.getByText(/Build my basket/).click();
+  await page.getByLabel(/Onion/).fill("0");
+  await page.getByLabel(/Potato/).fill("0.5");
+  await expect(page.locator(".basket-edit strong")).toContainText("₹27");
+  await expect(page.locator(".basket-edit")).not.toContainText("last week");
+});
+
+test("alert form keeps the chosen crop and market and waits for confirmation", async ({ page }) => {
+  await page.addInitScript(() => {
+    const reg = { pushManager: { getSubscription: async () => ({ endpoint: "https://example.org/sample" }) } };
+    Object.defineProperty(navigator, "serviceWorker", { configurable: true, value: {
+      getRegistration: async () => reg, register: async () => reg, ready: Promise.resolve(reg), addEventListener() {}, controller: null,
+    } });
+    Object.defineProperty(window, "PushManager", { value: class {} });
+    Object.defineProperty(window, "Notification", { value: { permission: "granted" } });
+  });
+  await page.route("**/api/push/status", (r) => r.fulfill({ json: { subscribed: true, topics: ["notices"] } }));
+  await page.route("**/api/push/price-alerts/list", (r) => r.fulfill({ json: [] }));
+  const created: object[] = [];
+  await page.route("**/api/push/price-alerts", (r) => {
+    created.push(r.request().postDataJSON());
+    return r.fulfill({ json: { id: 1 } });
+  });
+  await page.goto("/alerts?market=Alur&crop=paddy#price-alerts");
+  await expect(page.locator("#pa-market")).toHaveValue("Alur");
+  await expect(page.locator("#pa-crop")).toHaveValue("paddy");
+  await page.locator("#pa-amt").fill("2500");
+  expect(created).toHaveLength(0);
+  await page.locator(".palert-form button").click();
+  await expect.poll(() => created.length).toBe(1);
+  expect(created[0]).toMatchObject({ market: "Alur", commodity: "paddy", amount: 2500, once_available: false });
+});
