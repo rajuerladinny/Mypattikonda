@@ -13,7 +13,7 @@
 .price-head em.down, .crop-cards em.down { background:#ffe1d8; color:#96331d }
 .price-line { position:relative; margin-top:10px }
 .price-line svg { display:block; width:100%; height:auto; touch-action:pan-y; cursor:crosshair }
-.price-line polyline { fill:none; stroke:#ffd166; stroke-width:4; stroke-linejoin:round; stroke-linecap:round }
+.price-line path { fill:none; stroke:#ffd166; stroke-width:4; stroke-linejoin:round; stroke-linecap:round }
 .price-line circle { fill:#ffd166; stroke:#0f5138; stroke-width:3 }
 .price-line line { stroke:rgb(255 255 255 / .5); stroke-width:2 }
 .price-line > p { display:flex; justify-content:space-between; font-size:.875rem }
@@ -69,3 +69,17 @@
 .price-table th, .price-table td { padding:9px 6px; border-bottom:1px solid var(--line); text-align:left }
 details.page-part summary { min-height:44px; font-weight:600; cursor:pointer }
 .crop-chips a:focus-visible, .side-list a:focus-visible, .market-list a:focus-visible, .crop-cards a:focus-visible { outline:3px solid var(--focus); outline-offset:2px }
+
+.price-big .quote-detail { margin:10px 0 6px; color:#ffe298; font-size:.94rem; font-weight:700 }
+.range-days, .sheet-tools, .saved-rates { display:flex; align-items:center; flex-wrap:wrap; gap:10px; margin:16px 0 }
+.range-days button { background:transparent; color:white; font:inherit; padding:8px 16px; border:1px solid #86bda1; border-radius:24px; min-height:44px }
+.range-days button[aria-pressed="true"] { background:#fff1c2; color:#104e39 }
+.saved-rates details { flex-basis:100% }
+.saved-rates a { display:block; padding:12px 0; font-weight:700 }
+.saved-rates summary, .load-costs summary, .basket-edit summary, .lots summary { font-weight:700; cursor:pointer; padding:12px 0 }
+.basket-edit, .lots { padding:6px 18px 12px; background:#eef7f2; border-radius:18px }
+.basket-edit label, .load-costs label { display:flex; align-items:center; gap:8px; padding:6px 0 }
+.basket-edit input, .load-costs input { margin-left:auto; width:6.5rem; padding:8px; min-height:44px; background:white; font:inherit; border:1px solid #92a69c; border-radius:12px; color:#143b29 }
+.load-costs output, .basket-edit strong { display:block; font-size:1.25rem; font-weight:800; margin:10px 0; color:#104e39 }
+.lots div { padding:10px 0; border-top:1px solid #c6e0d2 }
+.lots p { margin:4px 0 }

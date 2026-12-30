@@ -19,7 +19,8 @@ def _opens(client, market):
 def test_opening_crop_rule():
     t = svc.local_today()
     assert mandi.opening_crop({}, t) is None
-    assert mandi.opening_crop({"tomato": t - timedelta(days=5), "paddy": t}, t) == "tomato"
+    assert mandi.opening_crop({"tomato": t - timedelta(days=5), "paddy": t}, t) == "paddy"
+    assert mandi.opening_crop({"tomato": t, "paddy": t}, t) == "tomato"
     assert mandi.opening_crop({"tomato": t - timedelta(days=90), "paddy": t}, t) == "paddy"
     assert mandi.opening_crop({"paddy": t}, t) == "paddy"
 
@@ -29,7 +30,7 @@ def test_a_market_without_tomato_opens_on_its_own_crop(client, site, db):
     assert _opens(client, "Pattikonda") == ["paddy"]
     page = client.get("/market-prices").text
     assert "Paddy price at Pattikonda market" in page and "Tomato rates are unavailable" not in page
-    _add(db, "Pattikonda", "tomato", days_ago=3)
+    _add(db, "Pattikonda", "tomato")
     assert _opens(client, "Pattikonda") == ["tomato"]
     assert "Tomato price at Pattikonda market" in client.get("/market-prices").text
 

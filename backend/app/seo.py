@@ -419,6 +419,7 @@ GENERIC = {
 # Only pages listed here get a Kannada address (?lang=kn) in the sitemap; the rest stay English-only.
 # To be checked by a native speaker.
 KN_PAGES: dict[str, tuple[str, str]] = {
+    "market-prices": ("ಮಾರುಕಟ್ಟೆ ಬೆಲೆಗಳು", "ತರಕಾರಿ ಮತ್ತು ಬೆಳೆಗಳ ಮಾರುಕಟ್ಟೆ ಬೆಲೆಗಳು"),
     "sankranti": ("ಸಂಕ್ರಾಂತಿ 2027: ಶುಭಾಶಯ, ರಂಗೋಲಿ ಸ್ಪರ್ಧೆ, ಪ್ರವಾಸ",
                   "ಸಂಕ್ರಾಂತಿ 15 ಜನವರಿ 2027: ನಿಮ್ಮ ಕುಟುಂಬದ ಹೆಸರಿನ ಶುಭಾಶಯ ಚಿತ್ರ, ರಂಗೋಲಿ ಫೋಟೋ ಸ್ಪರ್ಧೆ, ಕಾರ್ಯಕ್ರಮಗಳು, ಪ್ರವಾಸಗಳು."),
     "exams": ("ಪರೀಕ್ಷೆ ದಿನಾಂಕ, ಪ್ರವೇಶ ಪತ್ರ, ಫಲಿತಾಂಶ",
@@ -578,6 +579,8 @@ def kn_text(path: str) -> tuple[str, str] | None:
     if locations.here().second_lang != "kn":
         return None
     parts = [p for p in path.strip("/").split("/") if p]
+    if len(parts) == 2 and parts[0] == "market-prices":
+        return KN_PAGES.get("market-prices")
     if len(parts) == 2 and parts[0] == "journey" and parts[1] in TRIPS:
         return TRIPS[parts[1]]["kn"][:2]
     if parts == ["trips", "my"]:
@@ -875,22 +878,27 @@ def _price_sentence(p: MarketPrice, lang: str) -> str:
     when = p.price_date.strftime("%-d %b %Y")
     crop_en, crop_te, unit, _ = COMMODITIES.get(p.commodity, (p.commodity, p.commodity, "kg", ()))
     money = _rupees if unit == "kg" else (lambda v: f"₹{v:,}")  # paise per kg = rupees per quintal
-    main = money(p.modal_paise if p.modal_paise is not None else p.min_paise)
+    from .price_alerts import price_value
+    main = money(price_value(p))
     rng = f"{money(p.min_paise)}–{money(p.max_paise)}"
     market_en, market_te = MARKETS.get(p.market, (p.market, p.market))
+    if lang == "kn":
+        from .market_page import _name, LOOK
+        per = "ಕೆಜಿ" if unit == "kg" else "ಕ್ವಿಂಟಲ್"
+        return f"{_name(p.market)[2]} · {LOOK[p.commodity][1]} · {when} · {main}/{per} ({rng})"
     if lang == "te":
         per = "కిలోకు" if unit == "kg" else "క్వింటాలుకు"
         return f"{market_te} మార్కెట్‌లో {crop_te} ధర ({when}): {per} {main} (పరిధి {rng})."
     return f"{crop_en} price at {market_en} market on {when}: {main} per {unit} (range {rng})."
 
 
-def _crop_page(page: Page, db: Session, slug: str, lang: str) -> bool:
+def _crop_page(page: Page, db: Session, slug: str, lang: str, selected: str | None = None) -> bool:
     """/market-prices/<crop>: today's price, the week's change and the last few market days."""
     from . import mandi, market_page, price_trends
 
     if slug not in mandi.COMMODITIES:
         return False
-    market = market_page.shown(db)
+    market = selected if selected in mandi.MARKETS else market_page.shown(db)
     page.noindex = page.noindex or not market_page.in_town(market)  # that market's own town has this page
     rows = db.scalars(select(MarketPrice).where(MarketPrice.commodity == slug, MarketPrice.market == market,
                                              MarketPrice.price_date <= today())
@@ -898,9 +906,8 @@ def _crop_page(page: Page, db: Session, slug: str, lang: str) -> bool:
     if not rows or (today() - rows[0].price_date).days > 60:
         return False
     en, te, unit, _ = mandi.COMMODITIES[slug]
-    m_en, m_te = mandi.MARKETS.get(market, (market, market))
-    page.title = (f"{te} ధర ఈరోజు · {m_te} మార్కెట్ (₹ {'కిలోకు' if unit == 'kg' else 'క్వింటాలుకు'})" if lang == "te"
-                  else f"{en} price today at {m_en} market (₹ per {unit})")
+    day = rows[0].price_date if (today() - rows[0].price_date).days < market_page.DAYS else None
+    page.title = market_page.titles(market, slug, day)[{"te": 1, "kn": 2}.get(lang, 0)]
     sentence = _price_sentence(rows[0], lang)
     if rows[0].source:
         sentence += " · " + rows[0].source
@@ -918,7 +925,9 @@ def _crop_page(page: Page, db: Session, slug: str, lang: str) -> bool:
     head = ("<tr><th>తేదీ</th><th>పరిధి</th><th>సాధారణ ధర</th></tr>" if lang == "te"
             else "<tr><th>Date</th><th>Range</th><th>Most common</th></tr>")
     page.body = f"<p><strong>{e(page.description)}</strong></p><table>{head}{trs}</table>"
-    page.canonical_path = "/market-prices" if slug == "tomato" else f"/market-prices/{slug}"  # tomato is the main page
+    root = market_page.data(db, market) if slug == "tomato" else None
+    same = root and root["opens"] == slug and not root["basket"]
+    page.canonical_path = "/market-prices" if same else f"/market-prices/{slug}"
     page.crumbs.append((te if lang == "te" else en, f"/market-prices/{slug}"))
     return True
 
@@ -1172,7 +1181,7 @@ def empty_pages(db: Session) -> frozenset[str]:
     return frozenset(p for p, key in EMPTY_WHEN.items() if not counts.get(key) and not area.get(p))
 
 
-def build(path: str, db: Session, lang: str) -> Page:
+def build(path: str, db: Session, lang: str, *, market: str | None = None, crop: str | None = None) -> Page:
     parts = [p for p in path.strip("/").split("/") if p]
     head = parts[0] if parts else ""
     rest = len(parts) - 1 if parts else 0
@@ -1314,20 +1323,24 @@ def build(path: str, db: Session, lang: str) -> Page:
             return _not_found(lang)
         page.noindex = True
     elif head == "market-prices" and rest == 1:
-        if not _crop_page(page, db, parts[1], lang):
+        if not _crop_page(page, db, parts[1], lang, market):
             return _not_found(lang)
     elif head == "market-prices":
-        # Search engines already show these pages: the title and the listing stay, with or without a price today.
-        if p := opening_price(db):
-            dated = _price_sentence(p, lang) + (f" · {p.source}" if p.source else "")
-            page.description = dated + " " + page.description
-            page.body = f"<p><strong>{e(dated)}</strong></p>"
+        from . import market_page
+        d = market_page.data(db, market, crop)
+        i = {"te": 1, "kn": 2}.get(lang, 0)
+        page.title = d["titles"][i]
+        name = d["market"]["name"][i]
+        if d["crop"]["price"] is None:
+            page.description = [f"No recent price report for {name}. Choose another market or set an alert.",
+                                f"{name} తాజా ధరలు ఇంకా అందలేదు. మరో మార్కెట్ చూడండి లేదా అలర్ట్ పెట్టుకోండి.",
+                                f"{name} ಇತ್ತೀಚಿನ ಬೆಲೆಗಳು ಇನ್ನೂ ಲಭ್ಯವಿಲ್ಲ. ಬೇರೆ ಮಾರುಕಟ್ಟೆ ನೋಡಿ ಅಥವಾ ಸೂಚನೆ ಪಡೆಯಿರಿ."][i]
+        elif d["basket"] and not crop:
+            page.description = page.title + " · " + ", ".join(x["name"][i] for x in d["crops"] if x["slug"] in d["basket"]["crops"])
         else:
-            town = town_name(lang)
-            page.body = "<p>" + e({
-                "te": f"{town} మార్కెట్‌లో టమాటా ధర ఇంకా అందలేదు. ఇతర పంటల ధరలు చూడండి లేదా అలర్ట్ పెట్టుకోండి.",
-                "kn": f"{town} ಮಾರುಕಟ್ಟೆಯ ಟೊಮೇಟೊ ಬೆಲೆ ಇನ್ನೂ ಲಭ್ಯವಿಲ್ಲ. ಬೇರೆ ಬೆಳೆಗಳ ಬೆಲೆ ನೋಡಿ ಅಥವಾ ಸೂಚನೆ ಪಡೆಯಿರಿ.",
-            }.get(lang, f"Tomato rates are unavailable for {town}. Check other crops or set a price alert.")) + "</p>"
+            p = latest_price(db, d["crop"]["slug"], d["market"]["market"])
+            page.description = _price_sentence(p, lang)
+        page.body = f"<p><strong>{e(page.description)}</strong></p>"
     elif head == "rentals" and not rest and empty:
         page.description = {
             "te": "ప్రస్తుతం అద్దె ప్రకటనలు లేవు. మీ ఇంటిని లేదా గదిని ఉచితంగా జాబితాలో చేర్చండి.",
@@ -1563,10 +1576,12 @@ def build(path: str, db: Session, lang: str) -> Page:
         page.body += _independent(lang)
     if rest == 0 and head == "directory":
         page.body += _other_places(db, lang)
-    if rest == 0 and head in GUIDE and locations.here().second_lang == "te":
+    if rest == 0 and head in GUIDE and locations.here().second_lang == "te" and not (head == "market-prices" and market):
         page.body += _lists(head, db, lang) + _guide(head if timetable else "buses-no-times", lang, db)
     elif rest == 0 and head == "emergency":  # phone numbers matter in every town, Kannada ones too
         page.body += _lists(head, db, lang)
+    if head == "market-prices" and len(page.crumbs) > 1:
+        page.crumbs[1] = ({"te": "మార్కెట్ ధరలు", "kn": "ಮಾರುಕಟ್ಟೆ ಬೆಲೆಗಳು"}.get(lang, "Market prices"), "/market-prices")
     if page.crumbs and len(page.crumbs) > 1:
         page.jsonld.append({"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
             {"@type": "ListItem", "position": i + 1, "name": n, "item": url_for(p, lang)} for i, (n, p) in enumerate(page.crumbs)]})

@@ -1,6 +1,6 @@
 # Mana Ooru progress
 
-## New Trains page · 30 December 2026 · in review
+## New Trains page · 30 December 2026 · live (#450)
 - `/trains` in every town, from `backend/app/train_page.py`: the next train with a countdown, "Where do you want to go?", the trains to one place (left, next, not today; quickest, first, last), today, tomorrow or any day, and other stations nearby. English, Telugu and Kannada.
 - A town without a station (Pattikonda) chooses among stations within 100 km by road, and sees when to leave home: road length at 40 km an hour plus 30 minutes. Another town's trains show only once that town is published.
 - A train now keeps the main places after the station with their times, and the station it stops at (Gooty and Hyderabad have more than one). Migration 0123. Editors enter both in Admin, Trains; the pasted lines take two more parts.
@@ -2574,3 +2574,16 @@ These replace the figures first published with PR #306. That script stopped earl
 - Follow-up. Grouped historical missing URLs by cause. Tested nine exact redirects against public equivalents and the local build. When an original page exists or a destination is unavailable, drafts and unrelated paths keep their normal behaviour.
 - Seventeen old Byrasandra addresses lead to Jayanagar, whose page took its place 140 m away (`MOVED_AREAS`). The other missing addresses (demo shops, other towns' places) stay missing.
 - Open. Check Google's selected canonicals and historical soft errors after recrawl. Verify suspected duplicates and categories locally before changing any records. Check push delivery on a real subscribed device. No publication status, source data or schema changes.
+
+## 30 December 2026 · M20 market audit and release history
+
+- Added a website changelog comparing #446 and #447 and summarised earlier merges back through #443. Linked the changelog from the README and release checklist.
+- Checked the public market page API, selected-market summaries and HTML for all ten published towns. Nine returned same-day prices, including six using an alternate market. Bengaluru had none in this snapshot.
+- Documented follow-up work for coverage, metadata, alert selection and repeat use in [the market backlog](MARKET_PRICE_BACKLOG.md). No application, database or feed configuration changes.
+
+## 30 December 2026 · M20 market reliability and reader tools · in review
+
+- Added district pagination and diagnostics, a Bengaluru recovery query, source corrections, dated titles, opt-in alerts, device favourites, price sheets, basket quantities, net proceeds, like-grade comparisons and history with gaps. See [verification and release notes](MARKET_PRICE_BACKLOG.md).
+- Local PostgreSQL migration through its own step (now 0124) and frontend production build passed. The main targeted backend run passed 76 checks. A follow-up run passed 33 checks including reruns, the Gooty fallback, sitemap titles and share cards. Eight mobile checks passed, including the first-load budget and opt-in confirmation. Inspected one-page PDF exports in English, Kannada and Telugu using synthetic data.
+- Pending production import results, real-device delivery, Google recrawl and adoption measurement. No live price data, settings or keys were changed.
+- [PR #449](https://github.com/rajuerladinny/Mypattikonda/pull/449) follow-up. Reviewed editor-only access to import coverage and the shared district status table. Regenerated the access list and recorded the shared table. All 12 local permission and import checks passed. The pre-release comparison found dated prices for nine of ten towns and no Bengaluru quote.

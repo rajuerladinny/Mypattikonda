@@ -113,11 +113,12 @@ LIGHTS = {"gurugram"}
 HERO_SIZES = "(max-width: 640px) 320px, (min-width: 1200px) 1200px, 100vw"
 
 
-def render_index(index_html: str, path: str, db: Session, lang: str = "en", low_data: bool = False) -> tuple[str, int]:
+def render_index(index_html: str, path: str, db: Session, lang: str = "en", low_data: bool = False, *,
+                 market: str | None = None, crop: str | None = None) -> tuple[str, int]:
     telugu_town = locations.here().second_lang == "te"
     kannada_page = seo.kn_text(path) is not None
     lang = served_lang(path, lang)
-    page = seo.build(path, db, lang)
+    page = seo.build(path, db, lang, market=market, crop=crop) if market or crop else seo.build(path, db, lang)
     norm = "/" + path.strip("/")
     canonical_path = page.canonical_path or (norm if norm != "/" else "/")
     town = locations.here()
@@ -356,15 +357,18 @@ def _town_pages(db: Session) -> list[tuple[str, str | None]]:
     from .. import market_page
     from ..models import MarketPrice
     market = market_page.shown(db)
-    since = svc.local_today() - timedelta(days=30)
+    since = svc.local_today() - timedelta(days=market_page.DAYS - 1)
+    root = market_page.data(db, market)
+    if root["crop"]["price"] is not None:
+        urls = [(u, root["crop"]["date"] if u == "/market-prices" else d) for u, d in urls]
     for slug, last in db.execute(select(MarketPrice.commodity, func.max(MarketPrice.price_date))
                                  .where(MarketPrice.market == (market if market_page.in_town(market) else locations.here().mandi_market),
                                         MarketPrice.price_date >= since,
                                         MarketPrice.price_date <= svc.local_today())
                                  .group_by(MarketPrice.commodity)).all():
-        if slug == "tomato":  # /market-prices itself, dated by its newest price
-            urls = [(u, last.isoformat() if u == "/market-prices" else d) for u, d in urls]
-        elif slug in mandi.COMMODITIES:
+        if slug == "tomato" and root["opens"] == "tomato" and not root["basket"]:
+            continue
+        if slug in mandi.COMMODITIES:
             urls.append((f"/market-prices/{slug}", last.isoformat()))
     return urls
 
@@ -448,7 +452,7 @@ def spa(path: str, request: Request, db: Session = Depends(get_db)):
             query = f"?{request.url.query}" if request.url.query else ""
             return RedirectResponse(locations.path(f"/near/{to}{m.group(2) or ''}") + query, status_code=301)
     body, code = render_index((root / "index.html").read_text(encoding="utf-8"), path, db, request.query_params.get("lang", "en"),
-                               wants_low_data(request))
+                               wants_low_data(request), market=request.query_params.get("market"), crop=request.query_params.get("crop"))
     if code == 404 and (destination := _old_city_link(db, path.strip("/"))):
         lang = request.query_params.get("lang")
         query = f"?lang={lang}" if lang in ("en", "kn", "te") else ""

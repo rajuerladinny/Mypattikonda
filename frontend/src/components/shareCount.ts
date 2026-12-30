@@ -6,7 +6,8 @@ export type ShareCard = "prices" | "prices_text" | "morning" | "padham" | "quiz"
 export type LinkName = "home-sim" | "home-sankranti" | "home-shivaratri" | "holidays-shivaratri" | "events-shivaratri" | "home-ugadi" | "holidays-ugadi" | "events-ugadi" | "home-trips" | "holidays-sankranti" | "holidays-trips" | "events-sankranti" | "buses-trips"
   | "trains-trips" | "temples-trips" | "place-add-trip"
   | "visit-route" | "listing-route" | "listing-share"
-  | "trip-route" | "trip-share" | "listing-call" | "listing-save" | "listing-correction" | "rentals-empty";
+  | "trip-route" | "trip-share" | "listing-call" | "listing-save" | "listing-correction" | "rentals-empty"
+  | "market-open" | "market-missing" | "market-nearby" | "market-pdf" | "market-calc" | "market-alert";
 
 function send(path: string, what: object) {
   const body = JSON.stringify(what);

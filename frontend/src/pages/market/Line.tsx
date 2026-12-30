@@ -15,14 +15,16 @@ export function Line({ days, label, locale }: { days: Day[]; label: string; loca
     const box = e.currentTarget.getBoundingClientRect(), px = ((e.clientX - box.left) / box.width) * W;
     setAt(days.reduce((best, _, i) => Math.abs(x(i) - px) < Math.abs(x(best) - px) ? i : best, 0));
   };
-  const end = days.length - 1, dot = at ?? end;
+  const end = days.length - 1, dot = Math.min(at ?? end, end);
+  const points = days.map((_, i) => `${!i || t[i] - t[i - 1] > 86400000 ? "M" : "L"}${x(i)},${y(i)}`).join(" ");
   return <div className="price-line">
     <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label} onPointerMove={find} onPointerDown={find} onPointerLeave={() => setAt(null)}>
-      {at !== null && <line x1={x(at)} x2={x(at)} y1={0} y2={H} />}
-      <polyline points={days.map((_, i) => `${x(i).toFixed(1)},${y(i).toFixed(1)}`).join(" ")} />
+      {at !== null && at <= end && <line x1={x(at)} x2={x(at)} y1={0} y2={H} />}
+      <path d={points} />
+      {days.map((d, i) => <circle key={d.date} cx={x(i)} cy={y(i)} r={3} />)}
       <circle cx={x(dot)} cy={y(dot)} r={8} />
     </svg>
-    {at !== null && <span className="price-tip" style={{ left: `${Math.min(84, Math.max(16, (x(at) / W) * 100))}%` }}><b>{inr(days[at].price)}</b> {shortDate(days[at].date, locale)}</span>}
+    {at !== null && at <= end && <span className="price-tip" style={{ left: `${Math.min(84, Math.max(16, (x(at) / W) * 100))}%` }}><b>{inr(days[at].price)}</b> {shortDate(days[at].date, locale)}</span>}
     <p aria-hidden="true"><span>{shortDate(days[0].date, locale)}</span><span>{shortDate(days[end].date, locale)}</span></p>
   </div>;
 }

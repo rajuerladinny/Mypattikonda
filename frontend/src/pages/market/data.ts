@@ -1,11 +1,13 @@
 import type { T3 } from "../../components/useT3";
 
 /* What backend/app/market_page.py sends. Prices are already in the crop's own unit: rupees per kg or per quintal. */
-export type Price = { price: number; low: number; high: number; date: string; before: { price: number; date: string; pct: number } | null };
+export type Price = { basis?: "midpoint" | "modal" | "average" | "recorded"; source?: "Agmarknet" | "editor" | null; price: number; low: number; high: number; date: string; before: { price: number; date: string; pct: number } | null };
 export type Crop = { slug: string; name: T3; icon: string; unit: "kg" | "quintal" };
 export type Market = { market: string; name: T3; km: number | null; own: boolean; rythu: boolean };
 export type Day = { date: string; price: number };
 export type MarketPage = {
+  titles?: T3; earlier?: Day[];
+  lots?: { variety: string; grade: string; price: number; peers: { name: T3; price: number }[] }[];
   market: Market; town_market: Market; city: boolean; opens: string; days: number;
   crop: Crop & (Price | { price: null }); line: Day[]; highest: Day | null; lowest: Day | null;
   crops: (Crop & Price & { change: number | null; last_week: number | null })[];

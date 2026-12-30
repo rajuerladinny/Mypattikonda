@@ -1,4 +1,7 @@
 import "./market/market.css";
+import { useEffect, useState } from "react";
+import { trackTap } from "../components/shareCount";
+import { BasketEditor, PriceSheet, SavedRates } from "./market/MarketTools";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { request } from "../api";
@@ -36,10 +39,15 @@ export function MarketPrices() {
   });
   const d = q.data;
   const cropName = d ? say(d.crop.name) : "";
-  useTitle(d && d.crop.price !== null ? t("price.cropTitle", { c: cropName }) : t("price.pageTitle"));
+  useTitle(d?.titles ? say(d.titles) : "", !!d?.titles);
+  const [long, setLong] = useState(false);
+  const days = long && d?.earlier?.length ? 90 : 30;
+  const history = d ? days === 90 ? [...d.earlier!, ...d.line] : d.line : [];
+  const high = history.reduce<typeof history[number] | null>((a, x) => !a || x.price >= a.price ? x : a, null);
+  const low = history.reduce<typeof history[number] | null>((a, x) => !a || x.price <= a.price ? x : a, null);
 
   // Each crop has its own address (/market-prices/groundnut), which search engines can list; tomato is the main page.
-  const cropPath = (c: string) => (c === "tomato" && d?.opens === "tomato" ? "/market-prices" : `/market-prices/${c}`);
+  const cropPath = (c: string) => (c === "tomato" && d?.opens === "tomato" && !d?.basket ? "/market-prices" : `/market-prices/${c}`);
   const address = (crop: string, market: string) => {
     const p = new URLSearchParams();
     if (market) p.set("market", market);
@@ -47,13 +55,14 @@ export function MarketPrices() {
     return `${crop ? cropPath(crop) : "/market-prices"}${p.size ? `?${p}` : ""}`;
   };
   const go = (to: string) => { navigate(to, { replace: true }); window.scrollTo({ top: 0, behavior: "smooth" }); };
-  const toMarket = (m: string) => address(d && d.markets.find((x) => x.market === m)?.now ? askedCrop : "", m === d?.town_market.market && d.markets.find((x) => x.market === m)?.sells.length ? "" : m);
+  const toMarket = (m: string) => address(d && d.markets.find((x) => x.market === m)?.now ? d.crop.slug : "", m);
 
   const market = d ? say(d.market.name) : "";
   const day = (iso: string) => (iso === todayIST() ? say(["today", "ఈరోజు", "ಇಂದು"]) : shortDate(iso, locale));
   const time = d?.updated && new Date(d.updated).toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" });
   const updated = d?.updated && new Date(d.updated).toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
   const title: T3 = askedCrop && d ? [`${cropName} price`, `${cropName} ధర`, `${cropName} ಬೆಲೆ`]
+    : d && (d.crop.price === null || d.crop.date !== todayIST()) ? ["Market prices", "మార్కెట్ ధరలు", "ಮಾರುಕಟ್ಟೆ ಬೆಲೆಗಳು"]
     : d?.basket ? ["Vegetable prices today", "ఈరోజు కూరగాయల ధరలు", "ಇಂದಿನ ತರಕಾರಿ ಬೆಲೆ"] : ["Today's market prices", "ఈరోజు మార్కెట్ ధరలు", "ಇಂದಿನ ಮಾರುಕಟ್ಟೆ ಬೆಲೆ"];
   const place = d && (d.market.rythu ? market : say([`${market} market`, `${market} మార్కెట్`, `${market} ಮಾರುಕಟ್ಟೆ`]));
   const c = d && d.crop.price !== null ? d.crop : null;
@@ -62,6 +71,17 @@ export function MarketPrices() {
   const cheaper = d?.crops.filter((x) => x.change !== null && x.change < 0).sort((a, b) => a.change! - b.change!).slice(0, 3) ?? [];
   const others = d?.crops.filter((x) => basket || x.slug !== d.crop.slug) ?? [];
   const standIn = d && !askedMarket && !d.market.own;
+  const viewed = !q.isPlaceholderData && d ? d.market.market + "/" + d.crop.slug : "";
+  useEffect(() => {
+    if (!viewed) return;
+    trackTap("market-open");
+    if (!c) trackTap("market-missing");
+    if (standIn) trackTap("market-nearby");
+  }, [viewed, !!c, standIn]);
+  const basis = c?.basis === "midpoint" ? say(["Range midpoint", "పరిధి మధ్య విలువ", "ವ್ಯಾಪ್ತಿಯ ಮಧ್ಯಬಿಂದು"])
+    : c?.basis === "average" ? say(["Average of reported modal prices", "మోడల్ ధరల సగటు", "ಮೋಡಲ್ ಬೆಲೆಗಳ ಸರಾಸರಿ"])
+    : c?.basis === "modal" ? say(["Reported modal price", "మోడల్ ధర", "ಮೋಡಲ್ ಬೆಲೆ"])
+    : say(["Reported rate", "నమోదైన ధర", "ವರದಿಯಾದ ಬೆಲೆ"]);
 
   return <>
     <TownPageTop title={say(title)} line={line} art={<span className="market-art" aria-hidden="true">{basket ? "🧺" : d?.crop.icon ?? "🍅"}</span>}>
@@ -71,20 +91,24 @@ export function MarketPrices() {
         <div className="price-head"><h2>🧺 {say([`A basket of ${basket.crops.length} vegetables`, `${basket.crops.length} కూరగాయల సంచి`, `${basket.crops.length} ತರಕಾರಿಗಳ ಚೀಲ`])}</h2>
           {basket.last_week ? <Change pct={Math.round(((basket.total - basket.last_week) / basket.last_week) * 100)} /> : null}</div>
         <p className="price-num">{inr(basket.total)} <small>{say(["for 1 kg each", "ఒక్కోటి 1 కిలో", "ತಲಾ 1 ಕೆಜಿ"])}</small></p>
+        <p className="quote-detail">{c?.date} · {say(d.market.rythu ? ["Farmers’ market", "రైతు బజారు", "ರೈತ ಮಾರುಕಟ್ಟೆ"] : ["Wholesale", "టోకు", "ಸಗಟು"])}</p>
         <p>{basket.crops.map((x) => say(d.crops.find((y) => y.slug === x)!.name)).join(", ")}</p>
         {basket.last_week ? <p>{say([`Last week ${inr(basket.last_week)}`, `గత వారం ${inr(basket.last_week)}`, `ಕಳೆದ ವಾರ ${inr(basket.last_week)}`])}</p> : null}
       </div>}
       {d && !basket && c && <div className="price-big" data-testid="price-big">
         <div className="price-head"><h2>{c.icon} {cropName}</h2>{c.before && <Change pct={c.before.pct} />}</div>
         <p className="price-num">{inr(c.price)} <small>{say(PER[c.unit])}</small></p>
+        <p className="quote-detail">{basis} · {c.date} · {say(d.market.rythu ? ["Farmers’ market", "రైతు బజారు", "ರೈತ ಮಾರುಕಟ್ಟೆ"] : ["Wholesale", "టోకు", "ಸಗಟು"])}</p>
         <p>{c.date !== todayIST() && <b>{say([`Price of ${day(c.date)}. `, `${day(c.date)} ధర. `, `${day(c.date)} ಬೆಲೆ. `])}</b>}
           {c.high > c.low && say([`Lots sold from ${inr(c.low)} to ${inr(c.high)}. `, `${inr(c.low)} నుంచి ${inr(c.high)} వరకు పలికింది. `, `${inr(c.low)} ರಿಂದ ${inr(c.high)} ವರೆಗೆ ಮಾರಾಟವಾಯಿತು. `])}
           {c.before && say([`It was ${inr(c.before.price)} on ${day(c.before.date)}.`, `${day(c.before.date)} న ${inr(c.before.price)}.`, `${day(c.before.date)} ರಂದು ${inr(c.before.price)}.`])}</p>
-        {d.line.length > 1 ? <Line days={d.line} locale={locale} label={say([`${cropName}: the most common price on each market day of the last ${d.days} days`, `${cropName}: గత ${d.days} రోజుల మార్కెట్ ధరలు`, `${cropName}: ಕಳೆದ ${d.days} ದಿನಗಳ ಮಾರುಕಟ್ಟೆ ಬೆಲೆ`])} />
+        {!!d.earlier?.length && <div className="range-days">{[30, 90].map((n) =>
+          <button key={n} type="button" aria-pressed={days === n} onClick={() => setLong(n === 90)}>{say([`${n} days`, `${n} రోజులు`, `${n} ದಿನಗಳು`])}</button>)}</div>}
+        {history.length > 1 ? <Line key={viewed + days} days={history} locale={locale} label={say([`${cropName}: reported prices over the last ${days} days`, `${cropName}: గత ${days} రోజుల మార్కెట్ ధరలు`, `${cropName}: ಕಳೆದ ${days} ದಿನಗಳ ಮಾರುಕಟ್ಟೆ ಬೆಲೆ`])} />
           : <p className="price-soon">📈 {say(["The chart begins with the next market day's price.", "తదుపరి మార్కెట్ రోజు ధరతో చార్ట్ మొదలవుతుంది.", "ಮುಂದಿನ ಮಾರುಕಟ್ಟೆ ದಿನದ ಬೆಲೆಯೊಂದಿಗೆ ಚಾರ್ಟ್ ಆರಂಭವಾಗುತ್ತದೆ."])}</p>}
       </div>}
       {d && !basket && !c && <div className="price-big" data-testid="price-none">
-        <h2>{d.crops.length ? say([`${cropName}: no price in the last ${d.days} days`, `${cropName}: గత ${d.days} రోజుల్లో ధర రాలేదు`, `${cropName}: ಕಳೆದ ${d.days} ದಿನಗಳಲ್ಲಿ ಬೆಲೆ ಬಂದಿಲ್ಲ`])
+        <h2>{d.crops.length ? say([`${cropName}: no price in the last ${d.days} days`, `${cropName}: గత ${days} రోజుల్లో ధర రాలేదు`, `${cropName}: ಕಳೆದ ${days} ದಿನಗಳಲ್ಲಿ ಬೆಲೆ ಬಂದಿಲ್ಲ`])
           : say([`${place} has not sent any prices yet`, `${place} నుంచి ఇంకా ధరలు రాలేదు`, `${place}: ಇನ್ನೂ ಬೆಲೆ ಬಂದಿಲ್ಲ`])}</h2>
         <p>{say(["We show a price only when the market reports one. See the others below.", "మార్కెట్ ధర చెప్పినప్పుడే చూపిస్తాం. మిగతావి కింద చూడండి.", "ಮಾರುಕಟ್ಟೆ ಬೆಲೆ ತಿಳಿಸಿದಾಗ ಮಾತ್ರ ತೋರಿಸುತ್ತೇವೆ. ಉಳಿದವು ಕೆಳಗಿವೆ."])}</p>
       </div>}
@@ -99,12 +123,20 @@ export function MarketPrices() {
         const to = address(x.slug, askedMarket);
         return <a key={x.slug} href={townPath(to)} aria-current={!basket && x.slug === d.crop.slug ? "page" : undefined} onClick={(e) => { e.preventDefault(); go(to); }}>{say(x.name)}</a>;
       })}</nav>}
+      {basket && <BasketEditor key={d.market.market + c?.date} d={d} />}
+      {!basket && <SavedRates d={d} />}
+      {!basket && c && !!d.lots?.length && <details className="page-part lots"><summary>{say(["Variety and grade", "రకం, గ్రేడ్", "ತಳಿ ಮತ್ತು ದರ್ಜೆ"])} · {c.date}</summary>
+        {d.lots.map((lot) => <div key={lot.variety + "/" + lot.grade}>
+          <b>{lot.variety} · {lot.grade}</b>
+          <p>{market} · {inr(lot.price)}{say(PER_SHORT[c.unit])}</p>
+          {lot.peers.map((p) => <p key={p.name[0]}>{say(p.name)} · {inr(p.price)}{say(PER_SHORT[c.unit])}</p>)}
+        </div>)}</details>}
       {c && !basket && <div className="price-share-row">
-        <ShareButton small={false} path={address(d.crop.slug, askedMarket)}
+        <ShareButton small={false} path={address(d.crop.slug, d.market.market)}
           text={t("price.shareText", { c: cropName, m: market, d: shortDate(c.date, locale), p: `${inr(c.price)}${say(PER_SHORT[c.unit])}`, r: `${inr(c.low)}–${inr(c.high)}` })} /></div>}
 
       {!basket && d.side.length > 1 && <section className="page-part" aria-labelledby="side-h" data-testid="side">
-        <h2 id="side-h">{say([`Where is ${cropName.toLowerCase()} better today?`, `${cropName} ధర ఎక్కడ బాగుంది?`, `${cropName} ಬೆಲೆ ಎಲ್ಲಿ ಚೆನ್ನಾಗಿದೆ?`])}</h2>
+        <h2 id="side-h">{say([`Compare ${cropName.toLowerCase()} prices`, `${cropName} ధర ఎక్కడ బాగుంది?`, `${cropName} ಬೆಲೆ ಎಲ್ಲಿ ಚೆನ್ನಾಗಿದೆ?`])}</h2>
         <p className="muted">{say(["Markets nearby, highest price first", "దగ్గరి మార్కెట్లు, ఎక్కువ ధర ముందు", "ಹತ್ತಿರದ ಮಾರುಕಟ್ಟೆಗಳು, ಹೆಚ್ಚಿನ ಬೆಲೆ ಮೊದಲು"])}</p>
         <ul className="side-list">{d.side.map((x) => {
           const to = toMarket(x.market);
@@ -130,17 +162,18 @@ export function MarketPrices() {
 
       {basket && cheaper.length > 0 && <section className="page-part page-dark" aria-labelledby="cheap-h"><h2 id="cheap-h">{say(["Cheaper than last week", "గత వారం కంటే తక్కువ", "ಕಳೆದ ವಾರಕ್ಕಿಂತ ಅಗ್ಗ"])}</h2>
         <dl className="market-facts">{cheaper.map((x) => <div key={x.slug}><dt>{x.icon} {say(x.name)}</dt><dd>▼ {Math.abs(x.change!)}%</dd></div>)}</dl></section>}
-      {!basket && d.highest && d.lowest && <section className="page-part page-dark" aria-labelledby="know-h"><h2 id="know-h">{say(["Good to know", "తెలుసుకోండి", "ತಿಳಿದಿರಲಿ"])}</h2>
+      {!basket && history.length > 1 && high && low && <section className="page-part page-dark" aria-labelledby="know-h"><h2 id="know-h">{say(["Good to know", "తెలుసుకోండి", "ತಿಳಿದಿರಲಿ"])}</h2>
         <dl className="market-facts">
-          <div><dt>📈 {say([`Highest in ${d.days} days`, `${d.days} రోజుల్లో ఎక్కువ`, `${d.days} ದಿನಗಳಲ್ಲಿ ಹೆಚ್ಚು`])}</dt><dd>{inr(d.highest.price)} · {day(d.highest.date)}</dd></div>
-          <div><dt>📉 {say([`Lowest in ${d.days} days`, `${d.days} రోజుల్లో తక్కువ`, `${d.days} ದಿನಗಳಲ್ಲಿ ಕಡಿಮೆ`])}</dt><dd>{inr(d.lowest.price)} · {day(d.lowest.date)}</dd></div>
-          <div><dt>📅 {say(["Days with a price", "ధర వచ్చిన రోజులు", "ಬೆಲೆ ಬಂದ ದಿನಗಳು"])}</dt><dd>{say([`${d.line.length} of ${d.days}`, `${d.days}లో ${d.line.length}`, `${d.days}ರಲ್ಲಿ ${d.line.length}`])}</dd></div>
+          <div><dt>📈 {say([`Highest in ${days} days`, `${days} రోజుల్లో ఎక్కువ`, `${days} ದಿನಗಳಲ್ಲಿ ಹೆಚ್ಚು`])}</dt><dd>{inr(high.price)} · {day(high.date)}</dd></div>
+          <div><dt>📉 {say([`Lowest in ${days} days`, `${days} రోజుల్లో తక్కువ`, `${days} ದಿನಗಳಲ್ಲಿ ಕಡಿಮೆ`])}</dt><dd>{inr(low.price)} · {day(low.date)}</dd></div>
+          <div><dt>📅 {say(["Days with a price", "ధర వచ్చిన రోజులు", "ಬೆಲೆ ಬಂದ ದಿನಗಳು"])}</dt><dd>{say([`${history.length} of ${days}`, `${days}లో ${history.length}`, `${days}ರಲ್ಲಿ ${history.length}`])}</dd></div>
         </dl></section>}
 
+      {!q.isPlaceholderData && <PriceSheet key={viewed} d={d} />}
       <section className="page-part send-prices" aria-labelledby="send-h"><h2 id="send-h">{say(["Send today's prices to family", "ఈరోజు ధరలు ఇంటివాళ్లకు పంపండి", "ಇಂದಿನ ಬೆಲೆ ಮನೆಯವರಿಗೆ ಕಳುಹಿಸಿ"])}</h2>
-        <PriceCardButton key={d.market.market} market={d.market.own ? undefined : d.market.market} /></section>
+        <PriceCardButton key={d.market.market} market={d.market.market} /></section>
 
-      <Link className="tell-card" to="/alerts#price-alerts"><span aria-hidden="true">🔔</span>
+      <Link className="tell-card" to={`/alerts?${new URLSearchParams({ market: d.market.market, crop: d.crop.slug, ...(!c ? { first: "1" } : {}) })}#price-alerts`}><span aria-hidden="true">🔔</span>
         <span><b>{say(["Tell me when the price moves", "ధర మారితే నాకు చెప్పండి", "ಬೆಲೆ ಬದಲಾದರೆ ತಿಳಿಸಿ"])}</b>
           <small>{say(["Choose a crop and a price. The alert comes to this phone.", "పంట, ధర ఎంచుకోండి. ఈ ఫోన్‌కు అలర్ట్ వస్తుంది.", "ಬೆಳೆ, ಬೆಲೆ ಆರಿಸಿ. ಈ ಫೋನಿಗೆ ಸೂಚನೆ ಬರುತ್ತದೆ."])}</small></span><b aria-hidden="true">→</b></Link>
 
@@ -148,12 +181,12 @@ export function MarketPrices() {
 
       {!basket && d.line.length > 0 && <details className="page-part"><summary>{t("price.table")}</summary>
         <table className="price-table"><thead><tr><th>{t("price.date")}</th><th>{cropName}, {say(PER[d.crop.unit])}</th></tr></thead>
-          <tbody>{[...d.line].reverse().map((x) => <tr key={x.date}><td>{shortDate(x.date, locale)}</td><td>{inr(x.price)}</td></tr>)}</tbody></table></details>}
+          <tbody>{[...history].reverse().map((x) => <tr key={x.date}><td>{shortDate(x.date, locale)}</td><td>{inr(x.price)}</td></tr>)}</tbody></table></details>}
       <p className="small muted page-part" data-testid="price-source">{d.from_government || !c
         ? say(["Prices are from the government's Agmarknet reports, usually once a market day.", "ధరలు ప్రభుత్వ అగ్‌మార్క్‌నెట్ నివేదికల నుంచి, సాధారణంగా మార్కెట్ రోజుకు ఒకసారి.", "ಬೆಲೆಗಳು ಸರ್ಕಾರದ ಅಗ್‌ಮಾರ್ಕ್‌ನೆಟ್ ವರದಿಗಳಿಂದ, ಸಾಮಾನ್ಯವಾಗಿ ಮಾರುಕಟ್ಟೆ ದಿನಕ್ಕೊಮ್ಮೆ."])
         : say(["Prices are entered by our editors from the market committee's daily rates.", "మార్కెట్ కమిటీ రోజువారీ ధరల నుంచి మా ఎడిటర్లు నమోదు చేసినవి.", "ಮಾರುಕಟ್ಟೆ ಸಮಿತಿಯ ದಿನದ ದರಗಳಿಂದ ನಮ್ಮ ಸಂಪಾದಕರು ದಾಖಲಿಸಿದವು."])}
         {" "}{d.market.rythu ? say(["This is a farmers' market, where growers sell to households.", "ఇది రైతు బజారు, రైతులు నేరుగా అమ్మే చోటు.", "ಇದು ರೈತರು ನೇರವಾಗಿ ಮಾರುವ ಮಾರುಕಟ್ಟೆ."])
-          : say(["They are wholesale prices; shop prices are higher.", "ఇవి హోల్‌సేల్ ధరలు; దుకాణాల్లో ఎక్కువ ఉంటాయి.", "ಇವು ಸಗಟು ಬೆಲೆಗಳು; ಅಂಗಡಿಗಳಲ್ಲಿ ಹೆಚ್ಚು."])}
+          : say(["These are wholesale prices. Local shop prices may differ.", "ఇవి హోల్‌సేల్ ధరలు; దుకాణాల్లో ఎక్కువ ఉంటాయి.", "ಇವು ಸಗಟು ಬೆಲೆಗಳು; ಅಂಗಡಿಗಳಲ್ಲಿ ಹೆಚ್ಚು."])}
         {" "}{say(["Check at the market before you sell. A market without a price says so: we never fill in a guess.", "అమ్మే ముందు మార్కెట్‌లో కనుక్కోండి. ధర రాని చోట ఆ మాటే చెబుతాం, ఊహించి రాయం.", "ಮಾರುವ ಮೊದಲು ಮಾರುಕಟ್ಟೆಯಲ್ಲಿ ಕೇಳಿ. ಬೆಲೆ ಬಾರದಿದ್ದರೆ ಹಾಗೆಂದೇ ಹೇಳುತ್ತೇವೆ, ಊಹಿಸಿ ಬರೆಯುವುದಿಲ್ಲ."])}</p>
     </div>}
   </>;

@@ -2,7 +2,10 @@ import { useWords } from "../components/stockText";
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useSearchParams } from "react-router-dom";
-import { api } from "../api";
+import { api, request } from "../api";
+import { useT3 } from "../components/useT3";
+import { trackTap } from "../components/shareCount";
+import type { Market, Crop } from "./market/data";
 import { useLang } from "../i18n";
 import { useTitle } from "../util";
 import { useOoru } from "../ooru";
@@ -178,22 +181,30 @@ function TestAlert() {
 function PriceAlerts({ endpoint }: { endpoint: string }) {
   const { t, pick } = useLang();
   const qc = useQueryClient();
-  const markets = useQuery({ queryKey: ["markets"], queryFn: api.markets });
+  const [params] = useSearchParams();
+  const say = useT3();
   const { town } = useOoru();
-  const [market, setMarket] = useState(town.mandi_market ?? town.name_en);
-  const crops = useQuery({ queryKey: ["commodities", market], queryFn: () => api.commodities(market) });
+  const options = useQuery({ queryKey: ["price-options"], queryFn: () =>
+    request<{ markets: Pick<Market, "name" | "market">[]; crops: Crop[] }>("/market-prices/options") });
+  const [choice, setMarket] = useState(params.get("market"));
+  const [wanted, setCrop] = useState(params.get("crop"));
+  const [once, setOnce] = useState(params.get("first") === "1");
+  const markets = options.data?.markets ?? [];
+  const cropOptions = options.data?.crops ?? [];
+  const market = markets.find((m) => m.market === choice)?.market ?? town.mandi_market ?? town.name_en;
+  const crop = cropOptions.find((c) => c.slug === wanted)?.slug ?? "tomato";
+  const firstLabel = say(["First available price only", "ధర రాగానే ఒక్కసారి", "ಬೆಲೆ ಬಂದಾಗ ಒಮ್ಮೆ"]);
   const list = useQuery({ queryKey: ["price-alerts", endpoint], queryFn: () => api.priceAlerts(endpoint) });
-  const [crop, setCrop] = useState("tomato");
+
   const [direction, setDirection] = useState<"above" | "below">("above");
   const [amount, setAmount] = useState("");
-  const unit = crops.data?.find((c) => c.slug === crop)?.unit ?? "kg";
+  const unit = cropOptions.find((c) => c.slug === crop)?.unit ?? "kg";
   const refresh = () => qc.invalidateQueries({ queryKey: ["price-alerts", endpoint] });
   const add = useMutation({
-    mutationFn: () => api.addPriceAlert({ endpoint, commodity: crop, market, direction, amount: Number(amount) }),
-    onSuccess: () => { setAmount(""); refresh(); },
+    mutationFn: () => api.addPriceAlert({ endpoint, commodity: crop, market, direction, once_available: once, amount: once ? undefined : Number(amount) }),
+    onSuccess: () => { setAmount(""); trackTap("market-alert"); refresh(); },
   });
   const del = useMutation({ mutationFn: (id: number) => api.deletePriceAlert(id, endpoint), onSuccess: refresh });
-  const cropOptions = crops.data?.length ? crops.data : [{ slug: "tomato", name_en: "Tomato", name_te: "టమాటా", unit: "kg" as const, latest: "" }];
 
   return (
     <section className="panel" id="price-alerts" aria-labelledby="pa-h" style={{ marginTop: 24 }}>
@@ -203,7 +214,7 @@ function PriceAlerts({ endpoint }: { endpoint: string }) {
         <ul className="palert-list">
           {list.data.map((a) => (
             <li key={a.id}>
-              <span>🔔 {t(a.direction === "above" ? "palert.rowAbove" : "palert.rowBelow", {
+              <span>🔔 {a.once_available ? `${pick(a.crop_en, a.crop_te)} · ${pick(a.market, a.market_te)} · ${firstLabel}` : t(a.direction === "above" ? "palert.rowAbove" : "palert.rowBelow", {
                 c: pick(a.crop_en, a.crop_te), m: pick(a.market, a.market_te), p: pick(a.threshold_en, a.threshold_te) })}</span>
               <button type="button" className="btn btn-quiet btn-small" onClick={() => del.mutate(a.id)} disabled={del.isPending}>{t("palert.remove")}</button>
             </li>
@@ -213,22 +224,24 @@ function PriceAlerts({ endpoint }: { endpoint: string }) {
       <form className="palert-form" onSubmit={(e) => { e.preventDefault(); add.mutate(); }}>
         <div className="field"><label htmlFor="pa-crop">{t("palert.crop")}</label>
           <select id="pa-crop" value={crop} onChange={(e) => setCrop(e.target.value)}>
-            {cropOptions.map((c) => <option key={c.slug} value={c.slug}>{pick(c.name_en, c.name_te)}</option>)}
+            {cropOptions.map((c) => <option key={c.slug} value={c.slug}>{say(c.name)}</option>)}
           </select></div>
-        {markets.data && markets.data.length > 1 && (
+        {markets.length > 1 && (
           <div className="field"><label htmlFor="pa-market">{t("palert.market")}</label>
-            <select id="pa-market" value={market} onChange={(e) => { setMarket(e.target.value); setCrop("tomato"); }}>
-              {markets.data.map((m) => <option key={m.name} value={m.name}>{pick(m.name_en, m.name_te)}</option>)}
+            <select id="pa-market" value={market} onChange={(e) => { setMarket(e.target.value); }}>
+              {markets.map((m) => <option key={m.market} value={m.market}>{say(m.name)}</option>)}
             </select></div>
         )}
-        <div className="field"><label htmlFor="pa-dir">{t("palert.when")}</label>
+        <label className="check"><input type="checkbox" checked={once} onChange={(e) => setOnce(e.target.checked)} /> {firstLabel}</label>
+        {!once && <><div className="field"><label htmlFor="pa-dir">{t("palert.when")}</label>
           <select id="pa-dir" value={direction} onChange={(e) => setDirection(e.target.value as "above" | "below")}>
             <option value="above">{t("palert.above")}</option>
             <option value="below">{t("palert.below")}</option>
           </select></div>
         <div className="field"><label htmlFor="pa-amt">{unit === "kg" ? t("palert.amountKg") : t("palert.amountQuintal")}</label>
           <input id="pa-amt" className="input" type="number" inputMode="decimal" min={1} step="any" required value={amount} onChange={(e) => setAmount(e.target.value)} /></div>
-        <div><button className="btn" disabled={add.isPending}>{t("palert.add")}</button></div>
+        </>}
+        <div><button className="btn" disabled={add.isPending || !options.data || !markets.some((m) => m.market === market)}>{t("palert.add")}</button></div>
       </form>
       {add.isError && <p className="error-box" role="alert">{add.error.message}</p>}
     </section>

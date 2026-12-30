@@ -82,3 +82,55 @@ def test_a_city_opens_on_its_market_with_the_most_to_show(db):
         assert market_page.shown(db) == "Erragadda"
         _add(db, "Bowenpally", "tomato", 15)
         assert market_page.shown(db) == "Bowenpally"
+
+
+def test_titles_match_selected_market_date_unit_and_basket(client, site, db):
+    from app import seo
+    _add(db, "Vijayawada", "paddy", 25, 1)
+    with locations.using("vijayawada"):
+        d = market_page.data(db)
+        title = d["titles"][0]
+        assert "Paddy" in title and "quintal" in title and "today" not in title
+        assert seo.build("market-prices", db, "en").title == title
+    _add(db, "Alur", "cotton", 60)
+    html = client.get("/market-prices?market=Alur&crop=cotton").text
+    assert "<title>Cotton price today at Alur" in html and 'property="og:title" content="Cotton price today at Alur' in html
+    with locations.using("bengaluru"):
+        assert "today" not in seo.build("market-prices", db, "en").title
+        assert "ಬೆಂಗಳೂರು" in seo.build("market-prices", db, "kn").title
+    with locations.using("hyderabad"):
+        for crop in ("onion", "tomato", "potato"):
+            _add(db, "Mehdipatnam", crop, 14.50)
+        assert "Mehdipatnam Rythu Bazar vegetable prices" in seo.build("market-prices", db, "en").title
+        assert market_page.data(db)["basket"]["total"] == 43.5
+
+
+def test_basis_comparisons_and_history_only_on_report_days(db):
+    from sqlalchemy import select
+    _add(db, "Pattikonda", "tomato", 16, 55)
+    _add(db, "Pattikonda", "tomato", 14)
+    _add(db, "Alur", "tomato", 15)
+    for row in db.scalars(select(MarketPrice)):
+        row.observations = [{"variety": "Local", "grade": "FAQ", "modal": row.modal_paise}]
+    db.commit()
+    d = market_page.data(db)
+    assert d["crop"]["basis"] == "modal" and d["lots"][0]["peers"][0]["price"] == 15
+    assert len(d["line"]) == len(d["earlier"]) == 1
+    row = db.scalar(select(MarketPrice).where(MarketPrice.market == "Alur"))
+    row.observations = [{"variety": "Local", "grade": "A", "modal": 1500}]
+    db.commit()
+    assert not market_page.data(db)["lots"][0]["peers"]
+    row.modal_paise = None
+    db.commit()
+    assert market_page.data(db, "Alur")["crop"]["basis"] == "midpoint"
+
+
+def test_gooty_names_actual_market_and_uses_latest_report(db):
+    from app import seo
+    _add(db, "Guntakal", "tomato", 19, 2)
+    _add(db, "Guntakal", "maize", 22)
+    with locations.using("gooty"):
+        d = market_page.data(db)
+        assert d["market"]["market"] == "Guntakal"
+        assert d["titles"][0] == seo.build("market-prices", db, "en").title
+        assert "Maize" in d["titles"][0] and "Guntakal" in d["titles"][0]
