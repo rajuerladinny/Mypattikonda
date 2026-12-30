@@ -56,7 +56,7 @@ def test_one_failing_district_keeps_the_others_and_names_towns_without_prices(db
             return httpx.Response(500)
         return httpx.Response(200, json={"records": [
             {"market": "Adoni", "commodity": "Onion", "arrival_date": "22/11/2026", "min_price": "1200", "max_price": "1800", "modal_price": "1500"},
-            {"market": "Yemmiganur", "commodity": "Onion", "arrival_date": "22/11/2026", "min_price": "1", "max_price": "2", "modal_price": "1"}]})
+            {"market": "Koilkuntla", "commodity": "Onion", "arrival_date": "22/11/2026", "min_price": "1", "max_price": "2", "modal_price": "1"}]})
     with caplog.at_level(logging.WARNING, logger="pattikonda"):
         assert mandi.import_from_api(db, _client(handler))["added"] == 1
-    assert "no prices for" in caplog.text and "Pattikonda" in caplog.text and "Yemmiganur" in caplog.text
+    assert "no prices for" in caplog.text and "Pattikonda" in caplog.text and "Koilkuntla" in caplog.text

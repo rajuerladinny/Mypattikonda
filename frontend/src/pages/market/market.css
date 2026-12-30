@@ -1,0 +1,71 @@
+/* The market price page. The dark top, yellow card and dark card are in components/town-page.css. */
+.market-art { position:absolute; right:var(--gutter); top:-6px; font-size:3.5rem; line-height:1.1 }
+.page-hero:has(.market-art) h1 { padding-right:76px }
+.price-big { padding:18px; border-radius:24px; background:#0f5138; color:#fff; box-shadow:0 12px 28px rgb(4 38 28 / .26) }
+.price-big h2 { margin:0; color:#fff; font-size:1.2rem }
+.price-big p { margin:0; color:#d6eadf }
+.price-big .price-num { margin:4px 0 2px; color:#fff; font-family:var(--font-display, inherit); font-size:clamp(2.6rem,9vw + .4rem,3.8rem); font-weight:800; line-height:1.1 }
+.price-num small { font-size:1.0625rem; font-weight:600 }
+.price-big .price-soon { margin-top:10px; padding-top:10px; border-top:1px solid rgb(255 255 255 / .2) }
+.price-head { display:flex; justify-content:space-between; align-items:center; gap:10px }
+.price-head em, .crop-cards em { flex:none; padding:3px 10px; border-radius:99px; background:#eef0ea; color:#33423a; font-size:.875rem; font-style:normal; font-weight:700; white-space:nowrap }
+.price-head em.up, .crop-cards em.up { background:#dff3e7; color:#0f5138 }
+.price-head em.down, .crop-cards em.down { background:#ffe1d8; color:#96331d }
+.price-line { position:relative; margin-top:10px }
+.price-line svg { display:block; width:100%; height:auto; touch-action:pan-y; cursor:crosshair }
+.price-line polyline { fill:none; stroke:#ffd166; stroke-width:4; stroke-linejoin:round; stroke-linecap:round }
+.price-line circle { fill:#ffd166; stroke:#0f5138; stroke-width:3 }
+.price-line line { stroke:rgb(255 255 255 / .5); stroke-width:2 }
+.price-line > p { display:flex; justify-content:space-between; font-size:.875rem }
+.price-tip { position:absolute; top:-26px; transform:translateX(-50%); padding:3px 10px; border-radius:10px; background:#fff; color:#14241d; font-size:.9375rem; white-space:nowrap; pointer-events:none }
+
+.market-note { margin:16px 0 0; padding:12px 14px; border-radius:16px; background:#fff6dd; border:1px solid #f2d68a }
+.crop-chips { display:flex; gap:8px; margin:16px calc(var(--gutter) * -1) 0; padding:2px var(--gutter) 6px; overflow-x:auto; scrollbar-width:none }
+.crop-chips a { flex:none; display:inline-flex; align-items:center; min-height:44px; padding:0 16px; border:1px solid #cfe0d6; border-radius:99px; background:#fff; color:var(--ink); font-weight:600; text-decoration:none }
+.crop-chips a:hover { background:#f1f8f4 }
+.crop-chips a[aria-current] { border-color:#04261c; background:#04261c; color:#fff }
+.price-share-row { display:flex; flex-wrap:wrap; gap:10px; margin-top:12px }
+
+.send-prices:not(:has(.price-share)) { display:none } /* no price from today to send */
+.send-prices .price-share, .load-card { margin-top:12px }
+
+.side-list, .market-list, .crop-cards { margin:0; padding:0; list-style:none }
+.side-list, .market-list { display:grid; gap:9px }
+@media (min-width:760px) { .side-list, .market-list { grid-template-columns:1fr 1fr } }
+.side-list a, .market-list a, .crop-cards a { display:block; height:100%; padding:12px 14px; border:1px solid #dcebe3; border-radius:18px; background:#fff; color:var(--ink); text-decoration:none }
+.side-list a:hover, .market-list a:hover, .crop-cards a:hover { background:#f1f8f4 }
+.side-list b, .market-list b { font-size:1.125rem }
+.side-list strong, .market-list strong, .crop-cards strong { color:#146145; font-family:var(--font-display, inherit); font-size:1.45rem; font-weight:800; white-space:nowrap }
+.side-list small, .market-list small, .crop-cards small { color:var(--ink-2); font-size:.9375rem; font-weight:500 }
+.side-list i { display:block; height:8px; margin:6px 0; border-radius:9px; background:#eaf3ee }
+.side-list i span { display:block; height:100%; border-radius:9px; background:#2f8a5f }
+.market-list a { display:flex; align-items:center; gap:10px }
+.market-list a > span { flex:1; min-width:0 }
+.market-list b, .market-list span small { display:block }
+.market-list a[aria-current] { border:2px solid #0f5138; background:#eef7f2 }
+.market-find { width:100%; min-height:50px; margin:0 0 12px; padding:0 18px; border:1.5px solid #cfe0d7; border-radius:99px; background:#fff; color:var(--ink); font:inherit }
+.market-list + .btn { margin-top:12px }
+
+.crop-cards { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin-top:12px }
+@media (min-width:760px) { .crop-cards { grid-template-columns:repeat(4,minmax(0,1fr)) } }
+.crop-cards a > span { font-size:1.7rem; line-height:1.2 }
+.crop-cards b, .crop-cards strong { display:block; overflow-wrap:anywhere }
+.crop-cards em { display:inline-block; margin-left:8px }
+
+.load-card { padding:18px; border:1px solid #f2d68a; border-radius:24px; background:#fff6dd }
+.load-row { display:flex; align-items:center; gap:10px; margin-bottom:12px }
+.load-row label { flex:1; display:flex; align-items:center; justify-content:space-between; gap:10px; min-width:0; font-weight:600 }
+.load-row input { width:84px; min-height:44px; border:1px solid #d9b95a; border-radius:14px; background:#fff; color:var(--ink); font:inherit; font-weight:800; text-align:center; appearance:textfield }
+.load-row input::-webkit-inner-spin-button { appearance:none }
+.load-row button { flex:none; width:46px; height:46px; border:0; border-radius:50%; background:#04261c; color:#fff; font-size:1.4rem; line-height:1; cursor:pointer }
+.load-card p { margin:0; padding-top:12px; border-top:1px dashed #d9b95a }
+.load-card p span, .load-card p strong { display:block }
+.load-card p strong { color:#0f5138; font-family:var(--font-display, inherit); font-size:2.5rem; font-weight:800; line-height:1.2 }
+
+.market-facts { margin:6px 0 0 }
+.market-facts div { display:flex; justify-content:space-between; gap:12px; padding:11px 0; border-top:1px solid rgb(255 255 255 / .16) }
+.market-facts dd { margin:0; color:#ffd98a; font-weight:700; text-align:right }
+.price-table { width:100%; max-width:420px; border-collapse:collapse }
+.price-table th, .price-table td { padding:9px 6px; border-bottom:1px solid var(--line); text-align:left }
+details.page-part summary { min-height:44px; font-weight:600; cursor:pointer }
+.crop-chips a:focus-visible, .side-list a:focus-visible, .market-list a:focus-visible, .crop-cards a:focus-visible { outline:3px solid var(--focus); outline-offset:2px }

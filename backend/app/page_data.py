@@ -22,7 +22,7 @@ from fastapi.encoders import jsonable_encoder
 from pydantic import TypeAdapter
 from sqlalchemy.orm import Session
 
-from . import bus_page, locations, visit_list
+from . import bus_page, locations, market_page, visit_list
 from . import schemas as s
 from .routers import ads, bot, community, deadlines, directory, holidays, live, local, panchang, positions, public, safety, site
 from .routers import ooru
@@ -131,6 +131,10 @@ def of_page(db: Session, path: str) -> list:
         asked = [(["place", slug], f"/places/{slug}", lambda db: public.get_place(slug, db), s.PlaceDetail),
                  (["visit-place", slug], f"/visit/places/{slug}", lambda db: public.visit_place_data(slug, db), None)]
         return [[item[0], found] for item in asked if (found := _answer(db, item)) is not None]
+    if m := re.fullmatch(r"/?market-prices(?:/([a-z-]{1,40}))?/?", path):
+        crop = m[1] or ""
+        found = _answer(db, (["market-page", "", crop], "/market-prices/page", lambda db: market_page.data(db, None, crop), None))
+        return [] if found is None else [[["market-page", "", crop], found]]
     if path.strip("/") == "shops":
         found = _answer(db, (["shops-page"], "/nearby/shops", lambda db: positions.shops_near(None, None, db), None))
         return [] if found is None else [[["shops-page"], found]]

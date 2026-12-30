@@ -14,7 +14,7 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from .. import exam_timetables, locations, page_facts, usage
+from .. import exam_timetables, locations, market_page, page_facts, usage
 from .. import services as svc
 from ..area_places import SEO_AREA, section_counts
 from ..weather import cache_key as weather_key
@@ -96,7 +96,7 @@ def sections(db: Session = Depends(get_db)):
         "exams": count(select(func.count()).select_from(Notice).where(Notice.kind == "exam", Notice.status == "published",
                                                                        Notice.starts_at >= now - timedelta(days=60))) + exam_timetables.listed(today),
         "prices": count(select(func.count()).select_from(MarketPrice).where(
-            MarketPrice.market == locations.here().mandi_market, MarketPrice.price_date.between(today - timedelta(days=7), today))),
+            MarketPrice.market == market_page.shown(db), MarketPrice.price_date.between(today - timedelta(days=7), today))),
         "cricket": news.get("cricket", 0),
         "cinema": news.get("cinema", 0),
         "tech_news": news.get("tech", 0),

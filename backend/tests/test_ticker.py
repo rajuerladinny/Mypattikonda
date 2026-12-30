@@ -61,7 +61,7 @@ def test_ticker_collects_todays_town_items(client, db):
     for gone in ("Draft", "Old notice", "Far holiday", "Far deadline"):
         assert gone not in texts
     assert by_kind["weather"][0]["text_en"] == "Today 22–31°C, rain likely (70%)"
-    assert by_kind["price"][0]["text_en"] == "Tomato ₹18/kg ▲" and by_kind["price"][0]["icon"] == "🍅"
+    assert by_kind["price"][0]["text_en"] == "Tomato ₹18/kg ▲20%" and by_kind["price"][0]["icon"] == "🍅"
     assert by_kind["holiday"][0]["text_en"] == "Holiday tomorrow: Test Day" and by_kind["holiday"][0]["text_te"] == "రేపు సెలవు: టెస్ట్ దినం"
     assert by_kind["deadline"][0]["url"] == "/deadlines" and by_kind["deadline"][0]["text_en"].startswith("Last date ")
     assert by_kind["tirumala"][0]["text_en"].startswith("₹300 darshan for March: booking opens ")

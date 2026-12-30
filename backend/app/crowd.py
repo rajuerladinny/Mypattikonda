@@ -39,7 +39,7 @@ FREE = ("/assets/", "/media/", "/api/health")  # files and the health check don'
 # counts a view stays out. (Ads change places every KEEP_S seconds instead of at every visit.)
 SHARED_API = re.compile(
     r"^/api/(?:live|news|notices|towns|locations|history|sections|site-config|weather|ticker|slides|categories|places|market-prices"
-    r"|market-prices/(?:summary|week)|property/summary|bus-routes|buses/(?:board|status|tips)|nearby|nearby/(?:summary|close)|ads|brand/[a-z0-9-]+/[a-z0-9.-]+)$")
+    r"|market-prices/(?:summary|week|page)|property/summary|bus-routes|buses/(?:board|status|tips)|nearby|nearby/(?:summary|close)|ads|brand/[a-z0-9-]+/[a-z0-9.-]+)$")
 PRIVATE_PAGE = re.compile(r"^/(?:admin|owner|society|clinic-token|ad-report|search)(?:/|$)")
 PAGE = re.compile(r"^/[^.]*$")  # files (sw.js, robots.txt, sitemaps) have a dot
 PERSONAL = {b"authorization", b"range"}

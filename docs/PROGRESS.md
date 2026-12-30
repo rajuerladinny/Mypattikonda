@@ -1,6 +1,22 @@
 # Mana Ooru progress
 
-## Price page opens on a crop with a price · 30 December 2026 · in review
+## New market price pages · 30 December 2026 · in review
+
+One page design for every town, from one answer (`backend/app/market_page.py`, `/api/market-prices/page`).
+- Top: the crop's price, its change since the last market day and a 30-day line that starts with the second market day.
+- "Where is tomato better today?": markets within 100 km by road, highest first, only prices from the last three days.
+- "What will my load fetch?": crates or bags times kilos at the most common price; nothing taken off, and it says so.
+- Cities: "Vegetable prices today" with a basket of up to five vegetables and what is cheaper than last week.
+- "Choose a market": every market with prices, nearest first. A market without the crop says what it does sell.
+- A town whose own market sends nothing opens on another market in the same city, or the nearest one, and says so. Its crop
+  pages stay out of Google unless that market is in the same city.
+- Stored now: 44 markets (`data/markets.json`) and six more vegetables: potato, brinjal, green chilli, okra, carrot, cabbage.
+  Road lengths are kept only where two route planners agree (`scripts/market_roads.py`); three were not agreed and are left out.
+  Positions: Overture Maps divisions. Twelve more districts are asked for; the names of some are not confirmed yet, and one the
+  government doesn't know simply returns nothing.
+- The moving line on the home page says how much a price moved ("▲12%").
+
+## Price page opens on a crop with a price · 30 December 2026 · live (#446)
 
 - **Opening crop:** a market without a recent tomato price (Vijayawada) opened on "No prices" although paddy had one. `mandi.opening_crop` now chooses for the page and for what search engines read: tomato within 30 days, else the newest crop. Titles and addresses are unchanged.
 - **Crop names:** goods that only contain a crop's name (Green Chilli, Turmeric, Cotton Seed, dals) are no longer stored as that crop.

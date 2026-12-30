@@ -819,7 +819,8 @@ function HistoryForm({ entry, onDone }: { entry?: AdminHistory; onDone: () => vo
 
 // Same crops as backend/app/mandi.py COMMODITIES.
 const CROPS: [string, string, "kg" | "quintal"][] = [
-  ["tomato", "Tomato", "kg"], ["onion", "Onion", "kg"], ["groundnut", "Groundnut", "quintal"], ["cotton", "Cotton", "quintal"],
+  ["tomato", "Tomato", "kg"], ["onion", "Onion", "kg"], ["potato", "Potato", "kg"], ["brinjal", "Brinjal", "kg"],
+  ["green-chilli", "Green chilli", "kg"], ["okra", "Okra (bhendi)", "kg"], ["carrot", "Carrot", "kg"], ["cabbage", "Cabbage", "kg"], ["groundnut", "Groundnut", "quintal"], ["cotton", "Cotton", "quintal"],
   ["redgram", "Red gram (tur)", "quintal"], ["bengalgram", "Bengal gram", "quintal"], ["chillies", "Dry chillies", "quintal"],
   ["jowar", "Jowar", "quintal"], ["maize", "Maize", "quintal"], ["paddy", "Paddy", "quintal"], ["sunflower", "Sunflower", "quintal"],
   ["castor", "Castor seed", "quintal"],

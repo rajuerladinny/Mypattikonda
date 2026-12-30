@@ -854,18 +854,19 @@ def _places(db: Session, *, group: str | None = None, category: str | None = Non
     return list(db.scalars(q.order_by(Place.name_en).limit(limit)).unique().all())
 
 
-def latest_price(db: Session, commodity: str = "tomato") -> MarketPrice | None:
-    return db.scalar(select(MarketPrice).where(MarketPrice.commodity == commodity, MarketPrice.market == locations.here().mandi_market,
+def latest_price(db: Session, commodity: str = "tomato", market: str | None = None) -> MarketPrice | None:
+    return db.scalar(select(MarketPrice).where(MarketPrice.commodity == commodity, MarketPrice.market == (market or locations.here().mandi_market),
                                         MarketPrice.price_date <= today())
                      .order_by(MarketPrice.price_date.desc()).limit(1))
 
 
 def opening_price(db: Session) -> MarketPrice | None:
-    """The newest price of the crop the town's price page opens on."""
-    from . import mandi
+    """The newest price of the crop the town's price page opens on, at the market it opens on."""
+    from . import mandi, market_page
 
-    crop = mandi.opening_crop(mandi.newest_dates(db, locations.here().mandi_market, today()), today())
-    return latest_price(db, crop) if crop else None
+    market = market_page.shown(db)
+    crop = mandi.opening_crop(mandi.newest_dates(db, market, today()), today())
+    return latest_price(db, crop, market) if crop else None
 
 
 def _price_sentence(p: MarketPrice, lang: str) -> str:
@@ -885,11 +886,12 @@ def _price_sentence(p: MarketPrice, lang: str) -> str:
 
 def _crop_page(page: Page, db: Session, slug: str, lang: str) -> bool:
     """/market-prices/<crop>: today's price, the week's change and the last few market days."""
-    from . import mandi, price_trends
+    from . import mandi, market_page, price_trends
 
     if slug not in mandi.COMMODITIES:
         return False
-    market = locations.here().mandi_market
+    market = market_page.shown(db)
+    page.noindex = page.noindex or not market_page.in_town(market)  # that market's own town has this page
     rows = db.scalars(select(MarketPrice).where(MarketPrice.commodity == slug, MarketPrice.market == market,
                                              MarketPrice.price_date <= today())
                       .order_by(MarketPrice.price_date.desc()).limit(10)).all()
@@ -926,12 +928,11 @@ def _crop_page(page: Page, db: Session, slug: str, lang: str) -> bool:
 # {town} and {town_te} are filled in for the current town. Only what the site itself does is described.
 GUIDE: dict[str, tuple[tuple[str, str], tuple[str, str]]] = {
     "market-prices": (
-        ("Prices here are the wholesale rates at the {town} market yard, taken from the government's Agmarknet "
-         "price reports. The most common price is what most lots sold for that day; the range shows the lowest "
-         "and highest lots. Tomato and onion are shown per kg, field crops per quintal (100 kg), as farmers quote them.",
-         "ఇక్కడి ధరలు {town_te} మార్కెట్ యార్డులోని టోకు ధరలు. ఇవి ప్రభుత్వ అగ్‌మార్క్‌నెట్ ధరల నివేదికల నుండి తీసుకున్నవి. "
+        ("Prices here are from the government's Agmarknet price reports for the {town} market. Shop prices are usually higher. The most common price is what most lots sold for that day; the range shows the lowest "
+         "and highest lots. Vegetables are shown per kg, field crops per quintal (100 kg), as farmers quote them.",
+         "ఇక్కడి ధరలు {town_te} మార్కెట్‌వి, ప్రభుత్వ అగ్‌మార్క్‌నెట్ ధరల నివేదికల నుండి తీసుకున్నవి. దుకాణాల్లో ధరలు సాధారణంగా ఎక్కువ. "
          "సాధారణ ధర అంటే ఆ రోజు ఎక్కువ లాట్లు అమ్ముడైన ధర; పరిధి అంటే ఆ రోజు అతి తక్కువ, అతి ఎక్కువ ధరలు. "
-         "టమాటా, ఉల్లిపాయ కిలోకు, మిగతా పంటలు రైతులు చెప్పుకునే విధంగా క్వింటాలుకు (100 కిలోలు) చూపిస్తాం."),
+         "కూరగాయలు కిలోకు, మిగతా పంటలు రైతులు చెప్పుకునే విధంగా క్వింటాలుకు (100 కిలోలు) చూపిస్తాం."),
         ("Before taking a load to market, compare today's price with the 30-day chart. Tap a crop to see its last "
          "few market days, and turn on price alerts to get the price on your phone.",
          "సరుకు మార్కెట్‌కు తీసుకెళ్లే ముందు నేటి ధరను 30 రోజుల చార్ట్‌తో పోల్చి చూడండి. ఒక పంటపై నొక్కితే గత కొన్ని "
@@ -1093,14 +1094,19 @@ def _other_places(db: Session, lang: str) -> str:
     return f"<h2>{e(_pick(lang, 'Places', 'ప్రదేశాలు'))}</h2>{_place_list(places, lang)}" if places else ""
 
 
-def _guide(head: str, lang: str) -> str:
+def _guide(head: str, lang: str, db: Session) -> str:
     """The GUIDE text for a section page in English or Telugu (nothing for Kannada pages)."""
     g = GUIDE.get(head)
     if not g or lang not in ("en", "te"):
         return ""
     h = locations.here()
     i = 1 if lang == "te" else 0
-    about, use = (p[i].format(town=h.name_en, town_te=h.name_te) for p in g)
+    en, te = h.name_en, h.name_te
+    if head == "market-prices":  # another market's prices when the town's own sends none
+        from . import mandi, market_page
+        market = market_page.shown(db)
+        en, te = (en, te) if market == h.mandi_market else mandi.MARKETS[market]
+    about, use = (p[i].format(town=en, town_te=te) for p in g)
     return (f"<section><h2>{e(_pick(lang, 'About this page', 'ఈ పేజీ గురించి'))}</h2><p>{e(about)}</p>"
             f"<h2>{e(_pick(lang, 'How to use it', 'ఎలా ఉపయోగించాలి'))}</h2><p>{e(use)}</p></section>")
 
@@ -1109,10 +1115,11 @@ def _lists(head: str, db: Session, lang: str) -> str:
     """Real data for a section page in the reader's language: other crops' prices, bus routes, phone numbers."""
     te = lang == "te"
     if head == "market-prices":
+        from . import market_page
         from .mandi import COMMODITIES
-        items = []
+        items, market = [], market_page.shown(db)
         for slug, (en, te_name, _, _) in COMMODITIES.items():
-            p = latest_price(db, slug)
+            p = latest_price(db, slug, market)
             if p and (today() - p.price_date).days <= 60:
                 items.append(f"<li>{_link('/market-prices/' + slug, te_name if te else en, lang)}: {e(_price_sentence(p, lang))}</li>")
         return (f"<h2>{e(_pick(lang, 'Latest price of each crop', 'ఒక్కో పంట తాజా ధర'))}</h2><ul>{''.join(items)}</ul>") if items else ""
@@ -1555,7 +1562,7 @@ def build(path: str, db: Session, lang: str) -> Page:
     if rest == 0 and head == "directory":
         page.body += _other_places(db, lang)
     if rest == 0 and head in GUIDE and locations.here().second_lang == "te":
-        page.body += _lists(head, db, lang) + _guide(head if timetable else "buses-no-times", lang)
+        page.body += _lists(head, db, lang) + _guide(head if timetable else "buses-no-times", lang, db)
     elif rest == 0 and head == "emergency":  # phone numbers matter in every town, Kannada ones too
         page.body += _lists(head, db, lang)
     if page.crumbs and len(page.crumbs) > 1:

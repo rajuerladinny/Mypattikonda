@@ -15,7 +15,7 @@ import secrets
 from datetime import date, datetime, timedelta, timezone
 from typing import Literal
 
-from fastapi import APIRouter, Depends, HTTPException, status, Response
+from fastapi import APIRouter, Depends, HTTPException, Query, status, Response
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
@@ -796,6 +796,13 @@ def price_week(market: str | None = None, db: Session = Depends(get_db)):
         raise HTTPException(404, "Unknown market.")
     en, te = mandi.MARKETS.get(market, (market, None))
     return {"market": market, "market_en": en, "market_te": te, "items": price_trends.week(db, market, svc.local_today())}
+
+
+@router.get("/market-prices/page")
+def price_page(market: str | None = Query(None, max_length=80), crop: str | None = Query(None, max_length=40), db: Session = Depends(get_db)):
+    """Everything the market price page shows for one market and crop (market_page.py)."""
+    from .. import market_page
+    return market_page.data(db, market, crop)
 
 
 @router.get("/market-prices/summary")

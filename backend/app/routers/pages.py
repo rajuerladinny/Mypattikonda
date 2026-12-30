@@ -353,10 +353,13 @@ def _town_pages(db: Session) -> list[tuple[str, str | None]]:
     for t in db.scalars(select(Town).where(Town.status == "published")).all():
         urls.append((f"/towns/{t.slug}", t.updated_at.date().isoformat()))
     # a page per crop that has had a price at the town's market in the last 30 days
+    from .. import market_page
     from ..models import MarketPrice
+    market = market_page.shown(db)
     since = svc.local_today() - timedelta(days=30)
     for slug, last in db.execute(select(MarketPrice.commodity, func.max(MarketPrice.price_date))
-                                 .where(MarketPrice.market == locations.here().mandi_market, MarketPrice.price_date >= since,
+                                 .where(MarketPrice.market == (market if market_page.in_town(market) else locations.here().mandi_market),
+                                        MarketPrice.price_date >= since,
                                         MarketPrice.price_date <= svc.local_today())
                                  .group_by(MarketPrice.commodity)).all():
         if slug == "tomato":  # /market-prices itself, dated by its newest price
