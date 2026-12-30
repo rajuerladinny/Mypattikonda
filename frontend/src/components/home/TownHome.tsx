@@ -14,7 +14,7 @@ import { SearchBox } from "../SearchBox";
 import { useGlance } from "../TownGlance";
 import { TownPicker } from "../TownPicker";
 import { WeatherWarnings } from "../Weather";
-import { TownTitle, useGallery } from "./parts";
+import { TownTitle, useHeroSlides } from "./parts";
 import { everySection, NEED } from "./sections";
 import { TodayRow } from "./TodayRow";
 import "./town-home.css";
@@ -48,7 +48,7 @@ export function TownHome() {
 function TownHero() {
   const { t, lang, pick } = useLang();
   const { town } = useOoru();
-  const photo = useGallery()[0]?.photo;
+  const photo = useHeroSlides()[0]?.photo;
   const shown = usePhotos(!!photo);
   const glance = useGlance();
   const words = glance?.tagline_en ? pick(glance.tagline_en, glance.tagline_te) : "";

@@ -6,6 +6,7 @@ import { useLang } from "../../i18n";
 import { appCut, appWords } from "../../inApp";
 import { DEFAULT_OORU, useOoru } from "../../ooru";
 import type { HeroSlide } from "../HeroSlides";
+import { useGlance } from "../TownGlance";
 import { TownPicker } from "../TownPicker";
 
 /* Pieces every home page is made of, whatever its design. */
@@ -116,4 +117,15 @@ export function useGallery(): HeroSlide[] {
   });
   const gallery = [...heritage, ...destinations];
   return town.slug === DEFAULT_OORU && gallery.length ? [MARKET_SLIDE, OLD_TOWN_SLIDE, ...gallery] : gallery;
+}
+
+/** What the top of a home page shows: the town's photos or, while the places in them are still drafts, the town's own
+ *  picture, as on its About page. That one links to About, never to a draft's page. */
+export function useHeroSlides(): HeroSlide[] {
+  const gallery = useGallery();
+  const cover = useGlance()?.cover;
+  // Known only when both have answered: otherwise the picture would show for a moment and then change.
+  const waiting = [useQuery({ queryKey: ["slides"], queryFn: api.slides }), useQuery({ queryKey: ["history"], queryFn: api.history })].some((q) => q.isPending);
+  if (gallery.length || waiting || !cover) return gallery;
+  return [{ title_en: cover.title_en, title_te: cover.title_te, photo: cover.photo, caption: null, place_path: "/about" }];
 }
