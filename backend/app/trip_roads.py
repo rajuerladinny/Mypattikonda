@@ -46,6 +46,19 @@ def _names(title: str, lang: str) -> str:
     return re.sub(r"^(?:(?:Half-day|Day) trip|Trip) to ", "", title)
 
 
+def name(title: str, days: int, lang: str) -> str:
+    """The trip's own title; from a town so far away that it takes two days, "Day trip to Lepakshi" is "Trip to Lepakshi"."""
+    to = _names(title, lang)
+    return title if days < 2 or to == title else f"{to} యాత్ర" if lang == "te" else f"Trip to {to}"
+
+
+def total(stops: list[str]) -> int | None:
+    """There and back by road, when every leg has been measured."""
+    here = locations.here().slug
+    legs = [leg(a, b) for a, b in zip([here, *stops], [*stops, here])]
+    return None if None in legs else round(sum(legs))
+
+
 def _bare(name: str) -> str:
     return re.sub(r" \([^)]*\)", "", name)
 

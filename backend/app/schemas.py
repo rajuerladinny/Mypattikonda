@@ -143,6 +143,7 @@ class PlaceCard(Schema):
     distance_km: float | None = None
     # Straight-line distance from the centre of Pattikonda (approximate).
     town_km: float | None = None
+    road_km: float | None = None  # places to visit: by road from the town, where two route planners agree
     featured: bool = False
     id: int | None = None  # used to count taps on Call / WhatsApp for the shop's report
     area: dict | None = None  # {slug, name_en, name_te}: the village or city area it's in

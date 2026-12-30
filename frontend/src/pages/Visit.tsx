@@ -1,5 +1,6 @@
 import { trackTap } from "../components/shareCount";
-import { CityDayPlan } from "./CityDayPlan";
+import { kmBetween } from "./visit/km";
+import { TownVisit } from "./visit/TownVisit";
 import { useLowData } from "../components/lowData";
 import { Suspense, lazy, useEffect, useRef } from "react";
 import { ReadAloud } from "../components/ReadAloud";
@@ -24,15 +25,9 @@ const RoadDistances = lazy(() => import("./distance/List"));
 const TOWN = { lat: 15.39542, lng: 77.5014 };
 const roundKm = (k: number) => (k < 9.5 ? Math.max(1, Math.round(k)) : Math.round(k / 5) * 5); // inside a city every kilometre counts
 
-function kmBetween(a: { lat: number; lng: number }, b: { lat: number; lng: number }) {
-  const r = (d: number) => (d * Math.PI) / 180;
-  const h = Math.sin(r(b.lat - a.lat) / 2) ** 2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(r(b.lng - a.lng) / 2) ** 2;
-  return 2 * 6371 * Math.asin(Math.sqrt(h));
-}
-
 export function DistanceLabel({ place, long = false }: { place: Place | PlaceDetail; long?: boolean }) {
   const { t } = useLang();
-  const road = (place as PlaceDetail).travel?.road_km;
+  const road = place.road_km ?? (place as PlaceDetail).travel?.road_km;
   if (road) return <span>{t("visit.road", { k: road })}</span>;
   if (place.town_km == null) return null;
   return <span>{t(long ? "visit.straight" : "visit.about", { k: roundKm(place.town_km) })}</span>;
@@ -50,7 +45,7 @@ export function VisitCard({ place }: { place: Place }) {
         {other && other !== name && <p className="te" lang={lang === "te" ? "en" : "te"}>{other}</p>}
         {place.summary && <p className="small" style={{ margin: "4px 0 0" }}>{pick(place.summary, place.summary_te)}</p>}
         <OpenBadge status={place.open_status} compact />
-        {place.town_km != null && <div className="meta"><span className="visit-km">🧭 <DistanceLabel place={place} /></span></div>}
+        {(place.road_km ?? place.town_km) != null && <div className="meta"><span className="visit-km">🧭 <DistanceLabel place={place} /></span></div>}
       </div>
     </article>
   );
@@ -82,48 +77,9 @@ function useGuideFont() {
 }
 
 export function Visit() {
-  const { town } = useOoru();
-  return LIGHTS.has(town.slug) ? <Suspense fallback={<div className="min-h-[90svh] bg-[#04201a]" aria-busy="true" />}><LightsVisit /></Suspense> : <TownVisit />;
-}
-
-function TownVisit() {
   useGuideFont();
   const { town } = useOoru();
-  const { t, pick } = useLang();
-  useTitle(t("visit.title"));
-  const places = useQuery({ queryKey: ["places", { group: "visit", sort: "distance" }], queryFn: () => api.places({ group: "visit", sort: "distance", limit: 60 }) });
-  const trips = useQuery({ queryKey: ["trips"], queryFn: api.trips });
-  return (
-    <div className="wrap">
-      <nav className="crumbs" aria-label="Breadcrumb"><Link to="/">{t("nav.home")}</Link> / {t("nav.visit")}</nav>
-      <h1>{t("visit.title")}</h1>
-      <p style={{ fontSize: "1.0625rem", maxWidth: 760 }}>{town.slug === "hyderabad"
-        ? <Link to="/journey/hyderabad">{pick("Plan four days in Hyderabad →", "హైదరాబాద్‌లో నాలుగు రోజుల పర్యటన ప్లాన్ చేయండి →")}</Link>
-        : town.slug === "visakhapatnam"
-          ? <Link to="/journey/visakhapatnam">{pick("Plan four days in Visakhapatnam and Araku →", "విశాఖపట్నం, అరకులో నాలుగు రోజుల పర్యటన ప్లాన్ చేయండి →")}</Link>
-          : town.slug === "bengaluru"
-            ? <Link to="/journey/bengaluru">{pick("Plan four days in Bengaluru and Mysuru →", "ಬೆಂಗಳೂರು, ಮೈಸೂರಿನಲ್ಲಿ ನಾಲ್ಕು ದಿನಗಳ ಪ್ರವಾಸ ಯೋಜಿಸಿ →")}</Link>
-            : town.slug === "vijayawada"
-              ? <Link to="/journey/vijayawada">{pick("Plan three days in Vijayawada and Amaravati →", "విజయవాడ, అమరావతిలో మూడు రోజుల పర్యటన ప్లాన్ చేయండి →")}</Link>
-              : t("visit.intro")}</p>
-      <p><Link to="/trips">🧳 {t("nav.trips")} →</Link></p>
-      {places.data?.items.length && ["hyderabad", "visakhapatnam", "vijayawada"].includes(town.slug)
-        ? <CityDayPlan key={town.slug} places={places.data.items} /> : null}
-      {places.isLoading && <div className="skeleton" style={{ height: 240 }} aria-hidden="true" />}
-      <ul className="cards-grid grid-3" style={{ marginTop: 16 }}>
-        {places.data?.items.map((p) => <li key={p.slug}><VisitCard place={p} /></li>)}
-      </ul>
-      {trips.data && trips.data.length > 0 && (
-        <section className="section" aria-labelledby="trips-h">
-          <h2 id="trips-h">{t("visit.trips")}</h2>
-          <ul className="cards-grid grid-3">{trips.data.map((tr) => <li key={tr.slug}><TripCard trip={tr} /></li>)}</ul>
-        </section>
-      )}
-      <Suspense fallback={null}><RoadDistances /></Suspense>
-      <AdSlot placement="visit" />
-      <p className="small muted">{t("visit.timingsNote")} <Link to="/map?group=visit">{t("cat.map")}</Link> · <Link to="/events">{t("visit.events")}</Link></p>
-    </div>
-  );
+  return LIGHTS.has(town.slug) ? <Suspense fallback={<div className="min-h-[90svh] bg-[#04201a]" aria-busy="true" />}><LightsVisit /></Suspense> : <TownVisit />;
 }
 
 export function VisitPlace() {
@@ -216,7 +172,7 @@ export function VisitPlace() {
           <dl>
             {tr.deity_en && <div><dt>{t("visit.deity")}</dt><dd>{pick(tr.deity_en, tr.deity_te)}</dd></div>}
             {tr.district && <div><dt>{t("visit.district")}</dt><dd>{t("visit.state", { d: tr.district, s: tr.state ?? "" })}</dd></div>}
-            <div><dt>{t("visit.directions")}</dt><dd>{p.town_km == null && !tr.road_km ? t("visit.noLocation") : <DistanceLabel place={p} long />}</dd></div>
+            <div><dt>{t("visit.directions")}</dt><dd>{p.town_km == null && !p.road_km && !tr.road_km ? t("visit.noLocation") : <DistanceLabel place={p} long />}</dd></div>
           </dl>
           <div className="btn-row">
             <Link className="btn btn-secondary" to="/buses">{t("visit.buses")}</Link>

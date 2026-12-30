@@ -20,7 +20,7 @@ from datetime import date
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from . import area_answers, bus_page, city_days, distances, exam_timetables, locations, metro_map, metro_stations, news_page, page_facts, police, shivaratri, shop_page, sim_rule, town_facts, trip_roads, trip_text, ugadi, visit_page
+from . import area_answers, bus_page, city_days, distances, exam_timetables, locations, metro_map, metro_stations, news_page, page_facts, police, shivaratri, shop_page, sim_rule, town_facts, trip_roads, trip_text, ugadi, visit_list, visit_page
 from . import services as svc
 from .config import get_settings
 from .models import Article, BusDeparture, BusRoute, Category, Doctor, HistoryEntry, MarketPrice, Place
@@ -1258,8 +1258,13 @@ def build(path: str, db: Session, lang: str) -> Page:
         from .buses import regional_types
         TYPES = regional_types()
         deps = r.departures
-        page.title = (f"{locations.here().name_en} to {r.destination} bus timings" if lang != "te"
-                      else f"{locations.here().name_te} నుండి {r.destination_te or r.destination} బస్సు సమయాలు")
+        pair = distances.get(r.slug)
+        here_en, here_te, to_te = locations.here().name_en, locations.here().name_te, r.destination_te or r.destination
+        if deps:
+            page.title = f"{here_te} నుండి {to_te} బస్సు సమయాలు" if lang == "te" else f"{here_en} to {r.destination} bus timings"
+        else:  # no times yet: the title promises only what the page has
+            km = f"{pair['km']} {'కి.మీ.' if lang == 'te' else 'km'}, " if pair and pair.get("km") else ""
+            page.title = f"{here_te} నుండి {to_te} బస్సు: {km}ఎక్కే చోటు" if lang == "te" else f"{here_en} to {r.destination} bus: {km}where to board"
         times = ", ".join(d.departs.strftime("%H:%M") for d in deps[:12])
         if lang == "te":
             page.description = (f"{locations.here().name_te} నుండి {r.destination_te or r.destination} బస్సులు: {times}. {r.boarding_point} లో ఎక్కండి."
@@ -1270,8 +1275,11 @@ def build(path: str, db: Session, lang: str) -> Page:
         rows = "".join(f"<li>{d.departs:%H:%M} · {e(TYPES.get(d.bus_type, TYPES['other'])[1 if lang == 'te' else 0])}"
                        + (f" · via {e(d.via)}" if d.via else "") + "</li>" for d in deps)
         page.body = f"<p>{e(page.description)}</p>" + (f"<ul>{rows}</ul>" if rows else "")
-        if pair := distances.get(r.slug):
+        if pair:
             page.description += " " + distances.answer(pair, lang)
+        if not deps:
+            page.description += " బస్సు సమయాలు ఇంకా చేర్చలేదు." if lang == "te" else " Bus times are not added yet."
+        if pair:
             page.body += distances.links([pair], lang)
         page.crumbs.append((r.destination, "/" + path.strip("/")))
     elif head == "learn" and rest == 1:
@@ -1301,7 +1309,9 @@ def build(path: str, db: Session, lang: str) -> Page:
             trips = db.scalars(select(TripPlan).where(TripPlan.status == "published").order_by(TripPlan.id)).all()
             if trips:
                 page.body += (f"<h2>{e(_pick(lang, 'Suggested trips', 'సూచించిన యాత్రలు'))}</h2><ul>"
-                              + "".join(f"<li>{_link('/visit/trips/' + t.slug, _pick(lang, t.title_en, t.title_te), lang)}</li>" for t in trips) + "</ul>")
+                              + "".join(f"<li>{_link('/visit/trips/' + t.slug, trip_roads.name(_pick(lang, t.title_en, t.title_te), t.days, lang), lang)}</li>" for t in trips) + "</ul>")
+            if locations.here().second_lang != "hi" and (own := visit_list.words(visit_list.data(db), lang, page.title)):
+                page.title, page.description = own if ":" not in page.title else (page.title, own[1])  # a title that says more stays
             page.body += distances.links(distances.of_town(locations.here().slug), lang)
     elif head in ("shops", "education", "cinemas", "services"):
         group = {"cinemas": "movies"}.get(head, head)

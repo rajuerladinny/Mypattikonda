@@ -1,6 +1,17 @@
 # Mana Ooru progress
 
-## Hyderabad: the last must-haves before publishing · 29 December 2026 · in review
+## A better "Places to visit" page for every town · 30 December 2026 · in review
+
+- The best-known place comes first with its photo, then what is close by as cards, the ready-made trips with their road kilometres, and the places farther away. A search box (English, Telugu or Kannada names), quick choices by kind and "Near me", which sorts on the phone and never sends the position. Gurugram keeps its own design.
+- `backend/app/visit_list.py` makes it from the town's own places (`/api/visit/page`, also written into the page). The first place is the one on the town's first slide, or a better-known one named in `BEST_KNOWN`; otherwise the nearest with a photo, without the words "Best known".
+- Distances by road from each town to its places, measured by two route planners (`scripts/trip_roads.py`, `data/trip-roads.json`). Where they differ (Pattikonda and Adoni to Tadipatri, some city sights) or a map point is far from a road, the page says "straight line"; Urukunda has no map point and says "Distance not measured yet".
+- A place's photo is used in every town that lists the same place (same address, within 1 km), with its credit. Places without a photo get a drawing. "Open now" only where the hours are official.
+- For search engines: the description names the real places with their distance, and a plain title gets as many names as fit. Pattikonda's title is unchanged; no address changed.
+- A trip that takes two days from a town is no longer called a "Day trip" there (Hyderabad to Mantralayam).
+- Bus route pages without times: "Pattikonda to Gooty bus: 37 km, where to board" instead of "bus timings"; the old title comes back with the first time. No migration.
+- Telugu and Kannada words need a native reader. Tests: `test_visit_list.py`, `visit-page.spec.ts`.
+
+## Hyderabad: the last must-haves before publishing · 29 December 2026 · live as a draft (#439)
 
 - Hyderabad is still a draft; only the owner publishes it. Both must-haves that need a code change are done (checked phone numbers and ten checked shops are still for the owner): its own introduction (with population, main railway stations and a five-step history, each with its source) and a town photo (Charminar, already used in the trip planner, CC BY-SA 4.0; a detailed photo can ask for lighter copies with "quality" in `photos.json`, so the home page stays within its budget).
 - Ten measured roads of its own: Secunderabad station, Shamshabad airport, Yadagirigutta, Mahbubnagar, Nalgonda, Warangal, Karimnagar, Nizamabad, Khammam and Srisailam. Nampally and Kacheguda have no "station to bus stand" page: one-way streets make the two directions differ. While the city is a draft, the open towns' sitemaps and links leave its roads out.

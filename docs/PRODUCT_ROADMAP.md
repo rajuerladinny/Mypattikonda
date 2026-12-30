@@ -269,9 +269,13 @@ Search first, then the kinds of shops with their number and the nearest by name;
 
 A page for each pair of our towns and for the places people go to from the big cities, measured by two route planners. Live (#438).
 
+### M42 · A better Places to visit page for every town
+
+The best-known place first, close places as photo cards, ready-made trips, farther places, search and "Near me"; road distances from every town. In review.
+
 ### M23 · Hyderabad ready to publish
 
-Introduction, photo, stations and its own road distances. In review; the owner publishes. Next: train times after the January 2027 timetable.
+Introduction, photo, stations and its own road distances. Live as a draft (#439); the owner publishes. Next: train times after the January 2027 timetable.
 
 ### City, engagement and Android milestones
 

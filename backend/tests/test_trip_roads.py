@@ -53,10 +53,10 @@ def test_a_leg_nobody_measured_keeps_the_straight_line(client, db, monkeypatch):
 
 
 def test_the_roads_are_longer_than_the_straight_line(client, db):
-    """Measured both ways by two planners; a road is never shorter, and never several times longer."""
+    """Measured both ways by two planners (within 5%, before rounding to 100 m); a road is never shorter, and never several times longer."""
     for slug in db.query(TripPlan.slug).filter_by(status="published", location_id=locations.default().id):
         for s in client.get(f"/api/trips/{slug[0]}").json()["stops"]:
             if s["road_km"] and s["km_from_previous"] and s["road_km"] > 3:
                 assert s["km_from_previous"] * 0.97 <= s["road_km"] <= s["km_from_previous"] * 2.6, (slug[0], s["place"]["slug"])
     data = json.loads((trip_roads.Path(trip_roads.__file__).resolve().parents[2] / "data" / "trip-roads.json").read_text())
-    assert all(abs(a - b) <= 0.06 * min(a, b) for a, b in (v["checks"] for v in data["legs"].values()))
+    assert all(abs(a - b) <= 0.05 * min(a, b) + 0.1 for a, b in (v["checks"] for v in data["legs"].values()))

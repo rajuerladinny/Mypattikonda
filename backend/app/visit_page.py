@@ -9,7 +9,7 @@ import html
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from . import city_days, distances, locations
+from . import city_days, distances, locations, trip_roads
 from .models import Place, TripPlan
 from .titles import ROOM, width
 from .visit_checked import from_government
@@ -105,7 +105,7 @@ def road_km(place: Place) -> int | float | None:
     for p in distances.touching([place.slug], town):
         if town in (p["a"], p["b"]) and not distances.is_station(p) and p.get("km"):
             return p["km"]
-    if km := city_days.road_km(place.slug):
+    if km := city_days.road_km(place.slug) or trip_roads.leg(town, place.slug):
         return km
     return (place.travel or {}).get("road_km") if town == locations.DEFAULT_SLUG else None
 
@@ -131,7 +131,7 @@ def title(place: Place, lang: str) -> str | None:
         plain += " temple"
     if known and (at := _short_hours(place.opening_hours)) and width(full := f"{plain} timings: {at}") <= ROOM:
         return full
-    return f"{plain}: timings and " + ("phone" if place.phone and not known else "distance" if far else "route")
+    return f"{plain}: timings and " + ("phone" if place.phone and not known else "distance" if far and width(f"{plain}: timings and distance") <= ROOM else "route")
 
 
 def _source(place: Place, lang: str) -> str:

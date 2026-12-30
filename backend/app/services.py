@@ -170,6 +170,7 @@ def place_card(place: Place, *, include_drafts: bool = False) -> s.PlaceCard:
         latitude=place.latitude,
         longitude=place.longitude,
         town_km=town_km(place),
+        road_km=visit_page.road_km(place) if place.category.group_key == "visit" else None,
         featured=bool(place.featured_until and place.featured_until >= local_today()),
         id=place.id,
         area={"slug": place.town.slug, "name_en": place.town.name_en, "name_te": place.town.name_te}
@@ -534,7 +535,8 @@ def trip_out(db, trip) -> s.TripOut:
         legs.append(s.TripLeg(place=place_card(p), km_from_previous=km, road_km=road, buses=buses_to(p, ends)))
     if prev and complete:
         total += haversine_km(prev[0], prev[1], centre.latitude, centre.longitude)
-    out = s.TripOut(slug=trip.slug, title_en=trip.title_en, title_te=trip.title_te, summary_en=trip.summary_en,
+    out = s.TripOut(slug=trip.slug, title_en=trip_roads.name(trip.title_en, trip.days, "en"),
+                    title_te=trip.title_te and trip_roads.name(trip.title_te, trip.days, "te"), summary_en=trip.summary_en,
                     summary_te=trip.summary_te, days=trip.days, notes_en=trip.notes_en, notes_te=trip.notes_te,
                     stops=legs, total_km=round(total) if legs and complete else None, maps_url=google_maps_route(points))
     trip_roads.add(out)
