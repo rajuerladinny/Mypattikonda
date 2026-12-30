@@ -9,7 +9,8 @@ const forecast = (fetched_at: string, symbol: string) => ({ current: { temp_c: 2
 
 test("in the evening today's row gives only the night's low, not a high the day has passed", async ({ page }) => {
   await askForEverything(page);
-  let body = forecast("2026-12-28T20:00:00+05:30", "clearsky_night");
+  const late = forecast("2026-12-28T20:00:00+05:30", "clearsky_night");
+  let body = { ...late, days: late.days.map((d, n) => (n ? d : { ...d, rest: true })) }; // only the hours left (backend weather.py)
   await page.clock.setFixedTime(new Date("2026-12-28T20:05:00+05:30"));
   await page.route("**/api/weather*", (r) => r.fulfill({ json: body }));
   await page.goto("/weather?lang=en");

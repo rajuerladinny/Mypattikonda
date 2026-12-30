@@ -36,9 +36,7 @@ export function TownPicker({ onHome = false }: { onHome?: boolean }) {
     return () => window.removeEventListener("mana:find-town", go);
   }, [onHome]);
   if (towns.length < 2 && towns.some((t) => t.slug === town.slug)) return null;
-  const label = onHome
-    ? lang === "kn" ? "ಊರು ಬದಲಿಸಿ" : pick(town.kind === "city" ? "Change city" : "Change town", "ఊరు మార్చండి")
-    : pick("Change town", "ఊరు మార్చండి");
+  const label = lang === "kn" ? "ಊರು ಬದಲಿಸಿ" : pick(onHome && town.kind === "city" ? "Change city" : "Change town", "ఊరు మార్చండి");
   return (
     <div className={onHome ? "shrink-0" : "relative"} ref={ref}>
       <button ref={trigger} type="button" className={onHome

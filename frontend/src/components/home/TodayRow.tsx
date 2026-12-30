@@ -34,7 +34,7 @@ export function TodayRow() {
   const line = (x: (typeof ticks)[number]): Tile => ({ id: x.id, to: x.url, icon: x.icon, small: "", big: pick(x.text_en, x.text_te), wide: true });
   const tiles: Tile[] = [
     ...ticks.filter((x) => x.kind === "notice").map((x): Tile => ({ ...line(x), small: say("Notice", "ప్రకటన", "ಸೂಚನೆ"), look: "alert" })),
-    ...(now ? [{ id: "weather", to: "/weather", icon: weatherLook(now.symbol).icon, small: t("wx.today"), big: `${Math.round(now.min_c)}–${Math.round(now.max_c)}°C`,
+    ...(now ? [{ id: "weather", to: "/weather", icon: weatherLook(now.symbol).icon, small: t(now.rest ? "wx.now" : "wx.today"), big: now.rest ? `${Math.round(wx!.current.temp_c ?? now.max_c)}°C` : `${Math.round(now.min_c)}–${Math.round(now.max_c)}°C`,
       sub: wx!.rain_alert ? say("Rain likely", "వాన పడవచ్చు", "ಮಳೆ ಸಾಧ್ಯತೆ") : t(weatherLook(now.symbol).key) }] : []),
     ...seasons.map((s): Tile => {
       const n = daysBetween(today, s.day);

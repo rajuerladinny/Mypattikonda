@@ -27,6 +27,7 @@ log = logging.getLogger("pattikonda.weather")
 URL = "https://api.met.no/weatherapi/locationforecast/2.0/complete"
 CACHE_KEY = "weather_cache"
 FRESH_FOR = timedelta(minutes=30)
+LATE_HOUR = 15  # from three in the afternoon the hottest hours are behind us
 RAIN_ALERT_MM = 10.0
 RAIN_ALERT_PROB = 70.0
 ATTRIBUTION = "Weather data from MET Norway (api.met.no), CC BY 4.0"
@@ -94,6 +95,7 @@ def summarise(raw: dict, tz: str = "Asia/Kolkata") -> dict:
             d["symbols"].append(six.get("summary", {}).get("symbol_code"))
         elif one and not d["symbols"]:
             d["symbols"].append(one.get("summary", {}).get("symbol_code"))
+    started = datetime.fromisoformat(series[0]["time"].replace("Z", "+00:00")).astimezone(zone)
     out_days = []
     for day in sorted(days)[:7]:
         d = days[day]
@@ -105,8 +107,20 @@ def summarise(raw: dict, tz: str = "Asia/Kolkata") -> dict:
             "rain_prob": round(d["rain_prob"]) if d["rain_prob"] is not None else None,
             "symbol": next((x for x in d["symbols"] if x), None),
         })
+    if out_days and out_days[0]["date"] == started.date().isoformat() and started.hour >= LATE_HOUR:
+        out_days[0]["rest"] = True  # only the hours that are left: today's high is no longer in the forecast
     alert = next((d for d in out_days if d["rain_mm"] >= RAIN_ALERT_MM or (d["rain_prob"] or 0) >= RAIN_ALERT_PROB), None)
     return {"current": current, "days": out_days, "rain_alert": alert["date"] if alert else None}
+
+
+def _whole_day(new: dict, old: dict | None) -> dict:
+    """A forecast only holds the hours still to come. The day's low and high keep what an earlier one said about today."""
+    today = new["days"][0] if new["days"] else None
+    before = next((d for d in (old or {}).get("days", []) if today and d["date"] == today["date"]), None)
+    if before and not before.get("rest"):
+        today.update(min_c=min(today["min_c"], before["min_c"]), max_c=max(today["max_c"], before["max_c"]))
+        today.pop("rest", None)
+    return new
 
 
 def point_key(lat: float, lng: float) -> str:
@@ -135,7 +149,7 @@ def _cached(db: Session, key: str, now: datetime | None, fetch) -> dict | None:
         if now - fetched < FRESH_FOR:
             return {**cached, "stale": False}
     try:
-        summary = summarise(fetch(), get_settings().timezone)
+        summary = _whole_day(summarise(fetch(), get_settings().timezone), cached)
     except Exception as exc:  # noqa: BLE001 - network, HTTP or format errors
         log.warning("weather fetch failed: %s", exc)
         return {**cached, "stale": True} if cached else None

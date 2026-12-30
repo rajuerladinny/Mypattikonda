@@ -366,6 +366,11 @@ def _tick_weather(db: Session, today: date) -> list[dict]:
     if not day:  # no fresh forecast: say nothing rather than something old
         return []
     en, te = f"Today {day['min_c']}–{day['max_c']}°C", f"ఈరోజు {day['min_c']}–{day['max_c']}°C"
+    if day.get("rest"):  # today's high is no longer known
+        now = (row.value.get("current") or {}).get("temp_c")
+        if now is None:
+            return []
+        en, te = f"Now {round(now)}°C", f"ఇప్పుడు {round(now)}°C"
     prob = day.get("rain_prob")
     if (day.get("rain_mm") or 0) >= 1 or (prob or 0) >= 50:
         en += f", rain likely ({prob}%)" if prob is not None else ", rain likely"

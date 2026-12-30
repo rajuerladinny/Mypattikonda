@@ -45,9 +45,8 @@ export function TempleTop({ place, route, children }: { place: PlaceDetail; rout
         {!h.value.match(RANGE) && <strong>{h.value}</strong>}
       </div>) : <p>{say("We don't have confirmed timings yet.", "నిర్ధారించిన సమయాలు మా దగ్గర ఇంకా లేవు.", "ಖಚಿತ ಸಮಯ ನಮ್ಮಲ್ಲಿ ಇನ್ನೂ ಇಲ್ಲ.")} <Link to={`/contact?type=correction&place=${place.slug}`}>{say("Do you know them? Tell us.", "మీకు తెలుసా? మాకు చెప్పండి.", "ನಿಮಗೆ ಗೊತ್ತೇ? ನಮಗೆ ತಿಳಿಸಿ.")}</Link></p>}
       {place.hours.length > 0 && (sure ? state && <span className={`day-state ${st?.is_open ? "is-open" : "is-over"}`}>{state}</span>
-        : <span className="day-state">{place.phone
-          ? say("Not confirmed by the temple. Call before you go.", "ఆలయం నిర్ధారించలేదు. వెళ్లే ముందు ఫోన్ చేయండి.", "ದೇವಸ್ಥಾನ ಖಚಿತಪಡಿಸಿಲ್ಲ. ಹೋಗುವ ಮೊದಲು ಕರೆ ಮಾಡಿ.")
-          : say("Not confirmed by the temple. Check before you go.", "ఆలయం నిర్ధారించలేదు. వెళ్లే ముందు కనుక్కోండి.", "ದೇವಸ್ಥಾನ ಖಚಿತಪಡಿಸಿಲ್ಲ. ಹೋಗುವ ಮೊದಲು ವಿಚಾರಿಸಿ.")}</span>)}
+        : <span className="day-state">{temple ? say("Not confirmed by the temple.", "ఆలయం నిర్ధారించలేదు.", "ದೇವಸ್ಥಾನ ಖಚಿತಪಡಿಸಿಲ್ಲ.") : say("Not confirmed by the place itself.", "నిర్వాహకులు నిర్ధారించలేదు.", "ನಿರ್ವಾಹಕರು ಖಚಿತಪಡಿಸಿಲ್ಲ.")}{" "}
+          {place.phone ? say("Call before you go.", "వెళ్లే ముందు ఫోన్ చేయండి.", "ಹೋಗುವ ಮೊದಲು ಕರೆ ಮಾಡಿ.") : say("Check before you go.", "వెళ్లే ముందు కనుక్కోండి.", "ಹೋಗುವ ಮೊದಲು ವಿಚಾರಿಸಿ.")}</span>)}
       <div className="temple-do">
         <a href={route} onClick={() => trackTap("visit-route")} target="_blank" rel="noopener noreferrer"><b>🗺️ {say("Open the route", "దారి చూడండి", "ದಾರಿ ನೋಡಿ")}</b>
           {road && <small>{say(`about ${road} km by road from ${town.name_en}`, `${town.name_te} నుండి రోడ్డు మార్గంలో సుమారు ${road} కి.మీ.`, `${town.name_te}ನಿಂದ ರಸ್ತೆಯಲ್ಲಿ ಸುಮಾರು ${road} ಕಿ.ಮೀ.`)}</small>}

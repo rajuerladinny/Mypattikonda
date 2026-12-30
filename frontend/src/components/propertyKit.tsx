@@ -140,5 +140,5 @@ export function ListingCard({ p, compact = false }: { p: Listing; compact?: bool
 export const SAFETY: T3 = [
   "Never pay a token advance before you have seen the place, met the owner and checked the documents (sale deed, EC, pass book for land, approved plan for plots). Details are given by the poster; Mana Ooru does not check them.",
   "స్థలం చూడకముందు, యజమానిని కలవకముందు, పత్రాలు (సేల్ డీడ్, ఈసీ, భూమికి పాస్ పుస్తకం, ప్లాట్లకు ఆమోదిత ప్లాన్) చూడకముందు టోకెన్ అడ్వాన్స్ ఇవ్వకండి. వివరాలు పెట్టినవారు ఇచ్చినవి; మన ఊరు వాటిని తనిఖీ చేయదు.",
-  "ಸ್ಥಳ ನೋಡುವ, ಮಾಲೀಕರನ್ನು ಭೇಟಿಯಾಗುವ ಮತ್ತು ದಾಖಲೆಗಳನ್ನು ಪರಿಶೀಲಿಸುವ ಮೊದಲು ಟೋಕನ್ ಮುಂಗಡ ನೀಡಬೇಡಿ. ವಿವರಗಳನ್ನು ಹಾಕಿದವರು ನೀಡಿದ್ದಾರೆ; ಮನ ಊರು ಅವುಗಳನ್ನು ಪರಿಶೀಲಿಸುವುದಿಲ್ಲ.",
+  "ಸ್ಥಳ ನೋಡುವ, ಮಾಲೀಕರನ್ನು ಭೇಟಿಯಾಗುವ ಮತ್ತು ದಾಖಲೆಗಳನ್ನು ಪರಿಶೀಲಿಸುವ ಮೊದಲು ಟೋಕನ್ ಮುಂಗಡ ನೀಡಬೇಡಿ. ವಿವರಗಳನ್ನು ಹಾಕಿದವರು ನೀಡಿದ್ದಾರೆ; ನಮ್ಮ ಊರು ಅವುಗಳನ್ನು ಪರಿಶೀಲಿಸುವುದಿಲ್ಲ.",
 ];

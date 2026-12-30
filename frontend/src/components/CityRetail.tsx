@@ -86,7 +86,7 @@ export function CityRetail({ category, term, radius, home, kn, hero, labels, onl
       {picker}
       {(!part || part === "first") && <p className="city-note" data-testid="city-note">{t(
         `${city.name_en}-wide list from OpenStreetMap and Overture map data. Not visited by Mana Ooru yet, so check before you go.`,
-        "OpenStreetMap ಮತ್ತು Overture ನಕ್ಷೆ ಮಾಹಿತಿಯಿಂದ ಬೆಂಗಳೂರಿನಾದ್ಯಂತದ ಪಟ್ಟಿ. ಮನ ಊರು ಇನ್ನೂ ಭೇಟಿ ನೀಡಿಲ್ಲ, ಹೋಗುವ ಮೊದಲು ಖಚಿತಪಡಿಸಿಕೊಳ್ಳಿ.",
+        "OpenStreetMap ಮತ್ತು Overture ನಕ್ಷೆ ಮಾಹಿತಿಯಿಂದ ಬೆಂಗಳೂರಿನಾದ್ಯಂತದ ಪಟ್ಟಿ. ನಮ್ಮ ಊರು ಇನ್ನೂ ಭೇಟಿ ನೀಡಿಲ್ಲ, ಹೋಗುವ ಮೊದಲು ಖಚಿತಪಡಿಸಿಕೊಳ್ಳಿ.",
         `OpenStreetMap, Overture మ్యాప్ సమాచారం నుంచి ${city.name_te} మొత్తం జాబితా. మన ఊరు ఇంకా ఈ స్థలాలను చూడలేదు, వెళ్లే ముందు నిర్ధారించుకోండి.`)}</p>}
       {noTypes ? null : types.length > 6 ? <label className="retail-origin">{t("Place type", "ಸ್ಥಳದ ಪ್ರಕಾರ", "స్థలం రకం")}
         <select className="input" value={chosen ?? ""} onChange={(e) => { setKind(e.target.value); setExpanded(false); }}>
@@ -137,7 +137,7 @@ export function CityRetail({ category, term, radius, home, kn, hero, labels, onl
         {t("Shop missing? Add it", "ಅಂಗಡಿ ಕಾಣೆಯಾಗಿದೆಯೇ? ಸೇರಿಸಿ", "దుకాణం లేదా? చేర్చండి")}</Link>}<Link to="/contact?type=correction">{t("Report a correction", "ತಿದ್ದುಪಡಿ ಸೂಚಿಸಿ", "సవరణ చెప్పండి")}</Link></footer>
       {(!part || part === "last") && <div className="near-credits" data-testid="near-credits">
         <p>{t("Straight-line distance from your starting point. Places and hours haven’t been verified by Mana Ooru.",
-          "ನಿಮ್ಮ ಆರಂಭದ ಸ್ಥಳದಿಂದ ನೇರ ದೂರ. ಸ್ಥಳ ಮತ್ತು ಸಮಯವನ್ನು ಮನ ಊರು ಪರಿಶೀಲಿಸಿಲ್ಲ.",
+          "ನಿಮ್ಮ ಆರಂಭದ ಸ್ಥಳದಿಂದ ನೇರ ದೂರ. ಸ್ಥಳ ಮತ್ತು ಸಮಯವನ್ನು ನಮ್ಮ ಊರು ಪರಿಶೀಲಿಸಿಲ್ಲ.",
           "మీరు ఎంచుకున్న చోటు నుంచి నేరుగా దూరం. స్థలాలు, సమయాలను మన ఊరు సరిచూడలేదు.")}</p>
         <p className="small muted">{t("Places: ", "ಸ್ಥಳಗಳು: ", "స్థలాలు: ")}<a href="https://overturemaps.org" target="_blank" rel="noreferrer">Overture Maps Foundation</a> (CDLA-Permissive-2.0)
           {" · "}<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors</a></p>
