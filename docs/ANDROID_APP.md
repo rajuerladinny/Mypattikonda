@@ -29,6 +29,16 @@ Google asks that people [accept the posting rules before they post, and can repo
 | Delete data | https://mana-ooru.com/delete-my-data |
 | Contact email | Shown publicly. The owner chooses it in Play Console; use a separate address, not a personal one |
 
+## Government source checks
+
+On 30 December 2026, Google flagged a broken or inaccessible source in the English (India) full description and in the app. The reviewer image shows HTTP 403 without an address. Check both old portal links. The rejection does not establish which host refused access.
+
+1. After deployment, check the production site and the separate reviewer site. On both, open the pension and national scholarship pages from the app. Verify the visible source, disclaimer, destination and language. Check the other public information pages too, including market reports.
+2. In a fresh signed-out phone browser, open every source in each localized full description over mobile data and Wi-Fi. Verify the relevant content loads without a login, blocked region, challenge or error page. A successful HTTP status alone is insufficient. Replace inaccessible links with accessible primary sources and test again.
+3. Compare the three descriptions in Play Console with the drafts under `android/store`. Review the app access instructions, declarations, testing track and pending edits before sending for review. A Git merge does not submit a Play listing.
+
+The startup seed updates individual fields only when they still match the original starter text. Custom edits and verification dates stay intact. Only the unmodified national scholarship guide is also corrected for scope if it inherited Andhra Pradesh. Verify it in Bengaluru and Hyderabad, and check that Andhra Pradesh pensions remain local. No schema change is required. Reverting code does not revert existing records. If necessary, correct the affected records in Editor → Schemes with newly checked sources.
+
 ## App content
 
 | Question | Answer |

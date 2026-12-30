@@ -44,6 +44,8 @@ test("one crop's price, the markets around and what a load fetches", async ({ pa
   await expect(page).toHaveURL(/market=Alur/);
   await expect(page.getByTestId("price-big")).toContainText("₹17");
   await expect(page.getByTestId("price-source")).toContainText("Agmarknet");
+  await expect(page.getByTestId("price-source").getByRole("link")).toHaveAttribute("href",
+    "https://www.data.gov.in/resource/current-daily-price-various-commodities-various-markets-mandi");
 });
 
 test("a market without tomato opens on a crop it has, and tomato says there is no price", async ({ page }) => {

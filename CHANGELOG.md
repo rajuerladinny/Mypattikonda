@@ -4,6 +4,8 @@ This log tracks website changes on the main branch in merge order. Use the compa
 
 ## Unreleased
 
+- Scheme pages explain who runs Mana Ooru and show the source beside the scheme name. Pension and scholarship links open the relevant government pages. The standard national scholarship guide also opens outside Andhra Pradesh. Government market reports link to the Agmarknet dataset. The three Android listing drafts include the same sources.
+
 - Market pages open on the newest reported crop and show its market, date, unit and price basis. Search and sharing titles follow the selection. A missing report no longer promises today's price.
 - Readers can save crop and market pairs on their device, download a dated PDF, adjust a vegetable basket, estimate proceeds after costs and opt in to one alert when a price arrives. Longer charts and like-grade comparisons appear when reports support them.
 - Editors can see district import results. The feed checks additional Karnataka records for missing Bengaluru rates, reads multiple pages and accepts provider revisions while preserving manual corrections.
