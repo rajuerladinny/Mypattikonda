@@ -12,7 +12,7 @@ from sqlalchemy import case, func, select
 from sqlalchemy.orm import Session, selectinload
 
 from .. import schemas as s
-from .. import locations, news_page, police, seo, trip_roads
+from .. import locations, news_page, police, seo, trip_roads, visit_list
 from .. import services as svc
 from .. import mandi
 from .. import big_story
@@ -135,6 +135,12 @@ def list_places(
     return result
 
 
+@router.get("/visit/page")
+def visit_page_data(db: Session = Depends(get_db)) -> dict:
+    """A town's "Places to visit" page: its places nearest first, the one to start with, and the trips in short."""
+    return visit_list.data(db)
+
+
 @router.get("/places/{slug}", response_model=s.PlaceDetail)
 def get_place(slug: str, db: Session = Depends(get_db)):
     place = db.scalar(
@@ -147,6 +153,9 @@ def get_place(slug: str, db: Session = Depends(get_db)):
     from .confirm import confirmed_by_residents
 
     out = svc.place_detail(place)
+    if not out.photos and place.category.group_key == "visit" and (photo := visit_list.shared_photos(db, [place]).get(slug)):
+        out.cover = svc.photo_out(photo)
+        out.photos = [out.cover]
     out.confirmed_by_residents = confirmed_by_residents(db, place)
     from .autofill import phone_fixable
 

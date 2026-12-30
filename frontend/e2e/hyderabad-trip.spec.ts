@@ -206,13 +206,13 @@ test("Friday skips the closed palace in plan order without checking location",as
 test("draft city guides include sightseeing and local directions",async({page})=>{
   await page.goto("/hyderabad/visit?lang=en");
   await expect(page.locator('a[href="/hyderabad/journey/hyderabad"]').first()).toBeVisible();
-  await expect(page.locator(".visit-card").filter({hasText:"NTR Gardens"})).toBeVisible();
-  await page.locator('.visit-card a[href="/hyderabad/visit/charminar"]').click();
+  await expect(page.locator('.visit-grid a[href$="/ntr-gardens"]')).toBeVisible();
+  await page.locator('.visit-lead[href="/hyderabad/visit/charminar"]').click();
   const url=page.locator('.temple-do a[href^="https://www.google.com/maps/dir/"]').first();
   await expect(url).toHaveAttribute("href",/destination=17\.36\d*%2C78\.47/); // Charminar's own map position
   await page.goto("/visakhapatnam/visit?lang=en");
-  await expect(page.locator(".visit-card").filter({hasText:"Ramakrishna Beach"})).toBeVisible();
-  await expect(page.locator(".visit-card").filter({hasText:"Charminar"})).toHaveCount(0);
+  await expect(page.locator(".visit-grid").filter({hasText:"Ramakrishna Beach"})).toBeVisible();
+  await expect(page.getByText("Charminar")).toHaveCount(0);
   await page.evaluate(async()=>{await document.fonts.ready;window.scrollTo({top:0,behavior:"instant"});});
   await expect.poll(()=>page.evaluate(async()=>
     (await document.fonts.load('16px "Noto Sans Telugu Variable"', "కైలాసగిరి")).length

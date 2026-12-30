@@ -12,6 +12,7 @@ Bengaluru pilot: Kodigehalli, measured from Sowmya Sankalp (13.004874, 77.730565
 - Home page: `frontend/src/components/home/`, `TownHome.tsx` for every town by default, `CityPage.tsx` for the big cities (list in `pages/Home.tsx`).
 - Buses page: `frontend/src/pages/buses/BusTop.tsx` (stand, roads, trains) from `backend/app/bus_page.py`; the timetable is in `pages/Buses.tsx`.
 - Shops page: `frontend/src/pages/Shops.tsx` (search, filters, lists) opens with `pages/shops/ShopsHome.tsx` from `backend/app/shop_page.py`.
+- Places to visit: `frontend/src/pages/visit/TownVisit.tsx` from `backend/app/visit_list.py`; one place's page is in `pages/Visit.tsx`.
   Shared look of town pages: `components/TownPageTop.tsx` + `town-page.css`.
 - Road distances: `data/distances.json` (measured by `scripts/road_distances.py`, never by hand), `backend/app/distances.py`, `frontend/src/pages/distance/`.
 - `data/places/<area>.json` area lists (bundled by the frontend, synced to `area_places` at bootstrap).

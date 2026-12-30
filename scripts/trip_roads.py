@@ -1,6 +1,7 @@
-"""Road distances for the legs of the suggested trips (town -> first stop -> ... -> home), into data/trip-roads.json.
+"""Road distances for the legs of the suggested trips (town -> first stop -> ... -> home) and from each town to its places
+to visit, into data/trip-roads.json.
 
-The trips and their stops come from the live site, so an editor's trip is measured too. Every leg is measured by two
+The trips, stops and places come from the live site, so an editor's trip or place is measured too. Every leg is measured by two
 route planners and kept only when both agree (see road_distances.py); a distance page's own number is used where there is
 one. The trip page keeps the straight line for a leg that isn't here. Run by hand after changing a trip (two or three
 minutes; legs already in the file are kept, unless --all):
@@ -19,15 +20,15 @@ from pathlib import Path
 
 import road_distances as roads
 
-SITE = "https://mana-ooru.com/api/trips"
+SITE = "https://mana-ooru.com/api"
 FILE = roads.FILE.with_name("trip-roads.json")
 START = {"bengaluru": [12.9778, 77.57225]}  # Kempegowda bus station (Majestic); other towns: the bus stand in distances.json
 
 VIA = {"srisailam": "dornala"}  # the main road; the planners would take a forest track that is closed to visitors
 
 
-def _trips(town: str) -> list[dict]:
-    req = urllib.request.Request(SITE, headers={"User-Agent": "town-list-tool/1.0", "X-Location": town})
+def _live(town: str, path: str):
+    req = urllib.request.Request(SITE + path, headers={"User-Agent": "town-list-tool/1.0", "X-Location": town})
     with urllib.request.urlopen(req, timeout=30) as r:
         return json.load(r)
 
@@ -52,12 +53,13 @@ def main() -> int:
     old = json.loads(FILE.read_text(encoding="utf-8"))["legs"] if FILE.exists() and "--all" not in sys.argv else {}
     legs, wanted = {}, {}
     for town, start in towns.items():
-        for trip in _trips(town):
-            stops = [s["place"] for s in trip["stops"]]
+        ways = [([s["place"] for s in trip["stops"]], [town]) for trip in _live(town, "/trips")]
+        ways += [([place], []) for place in _live(town, "/places?group=visit&limit=100")["items"]]  # there, not back
+        for stops, home in ways:
             for p in stops:
                 if p["slug"] not in points and p.get("latitude") is not None:
                     points[p["slug"]] = [p["latitude"], p["longitude"]]
-            names = [town, *(p["slug"] for p in stops), town]
+            names = [town, *(p["slug"] for p in stops), *home]
             for a, b in zip(names, names[1:]):
                 if frozenset((own.get(a, a), own.get(b, b))) in paged or a == b:
                     continue

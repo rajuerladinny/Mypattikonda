@@ -29,7 +29,7 @@ export interface OpenStatus {
   closes: string | null;
   next_open: { in_days: number; weekday: number; time: string } | null;
 }
-export interface PlaceCardGeo { latitude?: number | null; longitude?: number | null; distance_km?: number | null; town_km?: number | null }
+export interface PlaceCardGeo { latitude?: number | null; longitude?: number | null; distance_km?: number | null; town_km?: number | null; road_km?: number | null }
 export interface Festival { name_en: string; name_te?: string | null; when?: string | null }
 export interface TravelInfo {
   deity_en?: string | null; deity_te?: string | null; district?: string | null; state?: string | null;
