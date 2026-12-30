@@ -126,6 +126,11 @@ def of_page(db: Session, path: str) -> list:
     if path.strip("/") == "visit":
         found = _answer(db, (["visit-page"], "/visit/page", visit_list.data, None))
         return [] if found is None else [[["visit-page"], found]]
+    if m := re.fullmatch(r"/?visit/([a-z0-9-]{1,120})/?", path):
+        slug = m[1]
+        asked = [(["place", slug], f"/places/{slug}", lambda db: public.get_place(slug, db), s.PlaceDetail),
+                 (["visit-place", slug], f"/visit/places/{slug}", lambda db: public.visit_place_data(slug, db), None)]
+        return [[item[0], found] for item in asked if (found := _answer(db, item)) is not None]
     if path.strip("/") == "shops":
         found = _answer(db, (["shops-page"], "/nearby/shops", lambda db: positions.shops_near(None, None, db), None))
         return [] if found is None else [[["shops-page"], found]]

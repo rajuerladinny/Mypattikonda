@@ -27,6 +27,6 @@ test("no hours: says so and asks; Telugu pages have a Telugu summary", async ({ 
   await page.goto("/visit/tadipatri-bugga-ramalingeswara?lang=en");
   await expect(page.locator(".temple-top")).toContainText("We don't have confirmed timings yet.");
   await page.goto("/visit/mantralayam?lang=te");
-  await expect(page.locator(".place-head")).toContainText("రాఘవేంద్ర స్వామి బృందావనం");
+  await expect(page.locator(".place-about")).toContainText("రాఘవేంద్ర స్వామి బృందావనం");
   await expect(page.locator(".temple-top")).toContainText("ప్రతి రోజూ");
 });

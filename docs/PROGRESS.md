@@ -1,6 +1,15 @@
 # Mana Ooru progress
 
-## A better "Places to visit" page for every town · 30 December 2026 · in review
+## A better page for each temple and place to visit · 30 December 2026 · in review
+
+- One page for temples, forts, museums and parks in every town: photo (or a drawing), timings and "Open the route" first, then "How far from your town", "Where to go next", the trips that stop there with their kilometres, and "Good to know". Gurugram keeps its own page (`LightsPlace.tsx`).
+- "How far from your town" gives the measured road from each published town, the visitor's own first; each leads to its distance page or, without one, to the route. The description for search engines names the nearest three. Titles and addresses are unchanged.
+- `backend/app/visit_near.py` works it out for the page and for search engines (`/api/visit/places/{slug}`). The answers travel inside the page, so it opens even when the server is too busy to answer again.
+- `scripts/trip_roads.py` also measures each place to the ones closest to it: 217 roads instead of 93, the older ones unchanged. Where the planners differ or a map point is far from a road, the page says "straight line".
+- Hours rule unchanged: hours only a travel website gives say "Not confirmed by the temple" and never "Open now".
+- Urukunda still has no map point: no distances, and its route opens by name. No migration. Telugu and Kannada words need a native reader. Tests: `test_visit_near.py`, `place-page.spec.ts`.
+
+## A better "Places to visit" page for every town · 30 December 2026 · live (#440)
 
 - The best-known place comes first with its photo, then what is close by as cards, the ready-made trips with their road kilometres, and the places farther away. A search box (English, Telugu or Kannada names), quick choices by kind and "Near me", which sorts on the phone and never sends the position. Gurugram keeps its own design.
 - `backend/app/visit_list.py` makes it from the town's own places (`/api/visit/page`, also written into the page). The first place is the one on the town's first slide, or a better-known one named in `BEST_KNOWN`; otherwise the nearest with a photo, without the words "Best known".

@@ -6,11 +6,10 @@ from __future__ import annotations
 
 import html
 
-from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from . import city_days, distances, locations, trip_roads
-from .models import Place, TripPlan
+from .models import Place
 from .titles import ROOM, width
 from .visit_checked import from_government
 from .visit_te import SUMMARY
@@ -145,12 +144,22 @@ def _source(place: Place, lang: str) -> str:
     return _t(lang, ", from a government website", " (ప్రభుత్వ వెబ్‌సైట్ నుండి)", " (ಸರ್ಕಾರಿ ಜಾಲತಾಣದಿಂದ)")
 
 
-def distance_line(place: Place, lang: str) -> str:
-    km, h = road_km(place), locations.here()
-    if not km:
+def distance_line(place: Place, lang: str, most: int = 3) -> str:
+    """How far it is from the town being looked at, then from the nearest others: "gooty to kasapuram distance" is asked
+    of every town's page."""
+    from .visit_near import towns
+
+    h = locations.here()
+    rows = towns(place)[:most]
+    if not rows:
         return ""
-    return _t(lang, f"About {km:g} km by road from {h.name_en}.", f"{h.name_te} నుండి రోడ్డు మార్గంలో సుమారు {km:g} కి.మీ.",
-              f"{h.name_te}ನಿಂದ ರಸ್ತೆಯಲ್ಲಿ ಸುಮಾರು {km:g} ಕಿ.ಮೀ.")
+    far = [((r["name_te"] if lang in ("te", "kn") else None) or r["name_en"], f"{r['km']:g}") for r in rows]
+    if lang == "te":
+        return ", ".join(f"{n} నుండి " + ("రోడ్డు మార్గంలో సుమారు " if i == 0 else "") + f"{km} కి.మీ." for i, (n, km) in enumerate(far))
+    if lang == "kn":
+        first = f"{far[0][0]}ನಿಂದ ರಸ್ತೆಯಲ್ಲಿ ಸುಮಾರು {far[0][1]} ಕಿ.ಮೀ." if rows[0]["slug"] == h.slug else f"ರಸ್ತೆಯಲ್ಲಿ {far[0][0]}: {far[0][1]} ಕಿ.ಮೀ."
+        return ", ".join([first, *(f"{n}: {km} ಕಿ.ಮೀ." for n, km in far[1:])])
+    return "About " + _and([f"{km} km " + ("by road " if i == 0 else "") + f"from {n}" for i, (n, km) in enumerate(far)], lang) + "."
 
 
 def hours_line(place: Place, lang: str) -> str:
@@ -177,25 +186,25 @@ def description(place: Place, lang: str) -> str:
 
 
 def more(db: Session, place: Place, lang: str) -> str:
-    """The trips that stop here and the sights closest to it, as links."""
-    from . import services as svc
+    """The way from every town, the closest places and the trips that stop here, with links: what the page shows."""
+    from . import visit_near
     from .seo import _link
 
-    te = lang == "te"
-    trips = db.scalars(select(TripPlan).where(TripPlan.status == "published", TripPlan.stops.any(place.slug)).order_by(TripPlan.id)).all()
-    out = ""
-    if trips:
+    out, km = "", _t(lang, "km", "కి.మీ.", "ಕಿ.ಮೀ.")
+    own = lang == locations.here().second_lang
+    if len(rows := visit_near.towns(place)) > 1:
+        out += f"<h2>{_t(lang, 'How far from your town', 'మీ ఊరి నుండి ఎంత దూరం', 'ನಿಮ್ಮ ಊರಿನಿಂದ ಎಷ್ಟು ದೂರ')}</h2><ul>" + "".join(
+            f"<li>{e((r['name_te'] if own else None) or r['name_en'])}: {_t(lang, f'{r["km"]:g} km by road', f'రోడ్డు మార్గంలో {r["km"]:g} {km}', f'ರಸ್ತೆಯಲ್ಲಿ {r["km"]:g} {km}')}</li>"
+            for r in rows) + "</ul>"
+    if near := visit_near.closest(db, place):
+        out += f"<h2>{_t(lang, 'Where to go next', 'తర్వాత ఎక్కడికి వెళ్లవచ్చు', 'ಮುಂದೆ ಎಲ್ಲಿಗೆ ಹೋಗಬಹುದು')}</h2><ul>" + "".join(
+            f"<li>{_link('/visit/' + p.slug, _name(p, lang), lang)}: "
+            + (_t(lang, f"{road:g} km by road", f"రోడ్డు మార్గంలో {road:g} {km}", f"ರಸ್ತೆಯಲ್ಲಿ {road:g} {km}") if road else
+               _t(lang, f"{max(1, round(far))} km in a straight line", f"నేరుగా {max(1, round(far))} {km}", f"ನೇರವಾಗಿ {max(1, round(far))} {km}"))
+            + "</li>" for far, road, p in near) + "</ul>"
+    if trips := visit_near.trips(db, place):
         out += f"<h2>{_t(lang, 'Trips that stop here', 'ఈ స్థలం ఉన్న యాత్రలు', 'ಇಲ್ಲಿ ನಿಲ್ಲುವ ಪ್ರವಾಸಗಳು')}</h2><ul>" + "".join(
-            f"<li>{_link('/visit/trips/' + t.slug, (t.title_te if te else None) or t.title_en, lang)}</li>" for t in trips) + "</ul>"
-    if place.latitude is None or place.longitude is None:
-        return out
-    near = []
-    for p in db.scalars(svc.public_places_query().where(Place.slug != place.slug, Place.latitude.is_not(None), Place.longitude.is_not(None))):
-        if p.category.group_key == "visit":
-            near.append((svc.haversine_km(place.latitude, place.longitude, p.latitude, p.longitude), p))
-    near = sorted(near, key=lambda x: x[0])[:3]
-    if near:
-        out += f"<h2>{_t(lang, 'Other sights close by', 'దగ్గరలోని ఇతర స్థలాలు', 'ಹತ್ತಿರದ ಇತರ ಸ್ಥಳಗಳು')}</h2><ul>" + "".join(
-            f"<li>{_link('/visit/' + p.slug, _name(p, lang), lang)} ({_t(lang, 'about', 'సుమారు', 'ಸುಮಾರು')} {max(1, round(km))} "
-            f"{_t(lang, 'km in a straight line', 'కి.మీ., నేరుగా', 'ಕಿ.ಮೀ., ನೇರವಾಗಿ')})</li>" for km, p in near) + "</ul>"
+            f"<li>{_link('/visit/trips/' + t['slug'], (t['title_te'] if own else None) or t['title_en'], lang)}"
+            + (f" ({_t(lang, f'{t["km"]} km by road in all', f'రోడ్డు మార్గంలో మొత్తం {t["km"]} {km}', f'ರಸ್ತೆಯಲ್ಲಿ ಒಟ್ಟು {t["km"]} {km}')})" if t["km"] else "")
+            + "</li>" for t in trips) + "</ul>"
     return out

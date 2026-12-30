@@ -23,9 +23,9 @@ import { kmBetween } from "./km";
 
 const RoadDistances = lazy(() => import("../distance/List"));
 
-interface VisitRow { slug: string; name_en: string; name_te: string | null; kind: string; km: number | null; road_km: number | null; lat: number | null; lon: number | null;
+export interface VisitRow { slug: string; name_en: string; name_te: string | null; kind: string; km: number | null; road_km: number | null; lat: number | null; lon: number | null;
   photo: Photo | null; summary?: string | null; summary_te?: string | null; open?: OpenStatus }
-interface VisitTrip { slug: string; title_en: string; title_te: string | null; days: number; km: number | null; stops: { name_en: string; name_te: string | null }[] }
+export interface VisitTrip { slug: string; title_en: string; title_te: string | null; days: number; km: number | null; stops: { name_en: string; name_te: string | null }[] }
 interface VisitPage { places: VisitRow[]; lead: string | null; best: boolean; trips: VisitTrip[] }
 type Spot = { lat: number; lng: number };
 

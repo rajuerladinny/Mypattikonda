@@ -271,7 +271,11 @@ A page for each pair of our towns and for the places people go to from the big c
 
 ### M42 · A better Places to visit page for every town
 
-The best-known place first, close places as photo cards, ready-made trips, farther places, search and "Near me"; road distances from every town. In review.
+The best-known place first, close places as photo cards, ready-made trips, farther places, search and "Near me"; road distances from every town. Live (#440).
+
+### M43 · A better page for each temple and place to visit
+
+Timings and the route first, the road from each of our towns, the closest places and the trips that stop there. In review. Next: a map point for Urukunda.
 
 ### M23 · Hyderabad ready to publish
 

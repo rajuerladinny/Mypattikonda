@@ -12,7 +12,7 @@ from sqlalchemy import case, func, select
 from sqlalchemy.orm import Session, selectinload
 
 from .. import schemas as s
-from .. import locations, news_page, police, seo, trip_roads, visit_list
+from .. import locations, news_page, police, seo, trip_roads, visit_list, visit_near
 from .. import services as svc
 from .. import mandi
 from .. import big_story
@@ -139,6 +139,15 @@ def list_places(
 def visit_page_data(db: Session = Depends(get_db)) -> dict:
     """A town's "Places to visit" page: its places nearest first, the one to start with, and the trips in short."""
     return visit_list.data(db)
+
+
+@router.get("/visit/places/{slug}")
+def visit_place_data(slug: str, db: Session = Depends(get_db)) -> dict:
+    """The way to one place to visit from each town, the closest other places and the trips that stop there."""
+    place = db.scalar(svc.public_places_query().where(Place.slug == slug, Category.group_key == "visit"))
+    if not place:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Place not found.")
+    return visit_near.data(db, place)
 
 
 @router.get("/places/{slug}", response_model=s.PlaceDetail)
