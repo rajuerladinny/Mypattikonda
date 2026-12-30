@@ -78,7 +78,7 @@ def test_crop_page_for_search(client, db, tmp_path, monkeypatch):
     r = client.get("/market-prices/groundnut")
     assert r.status_code == 200
     yesterday = (svc.local_today() - timedelta(days=1)).strftime("%-d %b %Y")
-    assert f"<title>Groundnut · ₹/quintal · Pattikonda · {yesterday}" in r.text
+    assert f"<title>Groundnut price at Pattikonda market · {yesterday}" in r.text
     assert "Groundnut price at Pattikonda market on" in r.text and "₹6,500 per quintal" in r.text
     assert "9% lower than last week" in r.text
     assert 'rel="canonical" href="https://pattikonda.example/market-prices/groundnut"' in r.text

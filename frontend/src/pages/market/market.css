@@ -26,7 +26,7 @@
 .crop-chips a[aria-current] { border-color:#04261c; background:#04261c; color:#fff }
 .price-share-row { display:flex; flex-wrap:wrap; gap:10px; margin-top:12px }
 
-.send-prices:not(:has(.price-share)) { display:none } /* no price from today to send */
+.send-prices:not(:has(.price-share, .sheet-tools)) { display:none } /* nothing recent to send */
 .send-prices .price-share, .load-card { margin-top:12px }
 
 .side-list, .market-list, .crop-cards { margin:0; padding:0; list-style:none }

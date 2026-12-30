@@ -7,6 +7,7 @@ This log tracks website changes on the main branch in merge order. Use the compa
 - Market pages open on the newest reported crop and show its market, date, unit and price basis. Search and sharing titles follow the selection. A missing report no longer promises today's price.
 - Readers can save crop and market pairs on their device, download a dated PDF, adjust a vegetable basket, estimate proceeds after costs and opt in to one alert when a price arrives. Longer charts and like-grade comparisons appear when reports support them.
 - Editors can see district import results. The feed checks additional Karnataka records for missing Bengaluru rates, reads multiple pages and accepts provider revisions while preserving manual corrections.
+- Price page titles keep the words "price" and "market" on every day. The page has fewer share buttons and plainer words. The home page strip and cards show the nearest market that sends prices, with its name.
 
 Add a short entry here for each user-visible change, with a pull request link. At release, move the entries under the date and include a comparison with the previous release.
 

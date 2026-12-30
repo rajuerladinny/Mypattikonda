@@ -1,5 +1,10 @@
 # Mana Ooru progress
 
+## Market page wording and prices on every home page · 30 December 2026 · in review
+- Follow-up to #449. English titles say "Groundnut price at Adoni market · 29 Dec 2026" when the newest report is older than today; "today" stays only for today's report.
+- The cities' moving strip and the towns' cards use the market page's own choice of market (`market_page.shown`): a town whose market sends nothing shows the nearest one that does, named.
+- One row of share buttons, the PDF beside the picture and text, dates as "29 Dec", and "Most common price" instead of "modal price".
+
 ## New Trains page · 30 December 2026 · live (#450)
 - `/trains` in every town, from `backend/app/train_page.py`: the next train with a countdown, "Where do you want to go?", the trains to one place (left, next, not today; quickest, first, last), today, tomorrow or any day, and other stations nearby. English, Telugu and Kannada.
 - A town without a station (Pattikonda) chooses among stations within 100 km by road, and sees when to leave home: road length at 40 km an hour plus 30 minutes. Another town's trains show only once that town is published.

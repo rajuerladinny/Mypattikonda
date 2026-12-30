@@ -90,7 +90,7 @@ def test_titles_match_selected_market_date_unit_and_basket(client, site, db):
     with locations.using("vijayawada"):
         d = market_page.data(db)
         title = d["titles"][0]
-        assert "Paddy" in title and "quintal" in title and "today" not in title
+        assert title.startswith("Paddy price at Vijayawada market · ") and "today" not in title
         assert seo.build("market-prices", db, "en").title == title
     _add(db, "Alur", "cotton", 60)
     html = client.get("/market-prices?market=Alur&crop=cotton").text
@@ -134,3 +134,13 @@ def test_gooty_names_actual_market_and_uses_latest_report(db):
         assert d["market"]["market"] == "Guntakal"
         assert d["titles"][0] == seo.build("market-prices", db, "en").title
         assert "Maize" in d["titles"][0] and "Guntakal" in d["titles"][0]
+
+
+def test_the_home_strip_shows_the_nearest_market_that_sends_prices(client, db):
+    _add(db, "Guntakal", "maize", 22)
+    strip = lambda town: [i["text_en"] for i in client.get("/api/ticker", headers={"X-Location": town}).json()["items"] if i["kind"] == "price"]
+    assert strip("gooty") == ["Maize ₹2,200/quintal · Guntakal"]  # Gooty's own market sends none: the other one is named
+    assert strip("guntakal") == ["Maize ₹2,200/quintal"]
+    _add(db, "Gooty", "groundnut", 60)
+    assert strip("gooty") == ["Groundnut ₹6,000/quintal"]
+    assert strip("bengaluru") == []

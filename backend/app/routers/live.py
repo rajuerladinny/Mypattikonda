@@ -73,12 +73,12 @@ def _rain(db: Session, now: datetime) -> list[dict]:
                   body_te=detail_te, url="/weather", pinned=True, tag="rain")]
 
 
-def _price_rows(db: Session) -> list[tuple[str, str, str, str, datetime]]:
+def _price_rows(db: Session, market: str | None = None) -> list[tuple[str, str, str, str, datetime]]:
     """(name_en, name_te, price_en, price_te) with "▲12%" or "▼5%" against the previous market day, for each crop priced in the last 2 days."""
     from ..price_alerts import display, price_value
 
     since = svc.local_today() - timedelta(days=2)
-    market = locations.here().mandi_market
+    market = market or locations.here().mandi_market
     rows = db.scalars(select(MarketPrice).where(MarketPrice.market == market, MarketPrice.price_date >= since - timedelta(days=7))
                       .order_by(MarketPrice.price_date.desc())).all()
     by_crop: dict[str, list[MarketPrice]] = {}
@@ -522,8 +522,12 @@ def ticker(response: Response, db: Session = Depends(get_db)):
     now = svc.local_now()
     today = now.date()
     icons = {"tomato": "🍅", "onion": "🧅", "groundnut": "🥜", "chilli": "🌶️", "cotton": "☁️"}
-    prices = [_tick(f"p{i}", next((v for k, v in icons.items() if k in en.lower()), "🌾"), "price", f"{en} {p_en}", f"{te} {p_te}", "/market-prices")
-              for i, (en, te, p_en, p_te, _) in enumerate(_price_rows(db))]
+    from .. import market_page
+    market = market_page.shown(db)  # the market page's own choice: another market when the town's sends nothing, and then it is named
+    m_en, m_te, _ = market_page._name(market)
+    at_en, at_te = ("", "") if market == locations.here().mandi_market else (f" · {m_en}", f" · {m_te}")
+    prices = [_tick(f"p{i}", next((v for k, v in icons.items() if k in en.lower()), "🌾"), "price", f"{en} {p_en}{at_en}", f"{te} {p_te}{at_te}", "/market-prices")
+              for i, (en, te, p_en, p_te, _) in enumerate(_price_rows(db, market))]
     health = _tick_health(db, now)
     items = (health + _tick_big_story(db, health) + _tick_notices(db, now) + _tick_weather(db, today) + prices[:6] + _tick_holidays(db, today) + _tick_tirumala(db, now)
              + _tick_new_shops(db, now) + _tick_offers(db) + _tick_deadlines(db, today) + _tick_doctors(db, today))

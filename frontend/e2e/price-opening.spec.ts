@@ -71,12 +71,12 @@ test("a town without prices says whose they are, and a city adds up a basket", a
 
 test("dated PDF, saved crop, net proceeds and a nearby alert keep the selected market", async ({ page }) => {
   const report = { ...base, market: alur, opens: "paddy", crop: { ...paddy, ...price(2461), basis: "average" },
-    titles: ["Paddy · ₹/quintal · Alur", "వరి ధర", "ಭತ್ತ ಬೆಲೆ"],
+    titles: ["Paddy price at Alur market · 29 Dec 2026", "వరి ధర", "ಭತ್ತ ಬೆಲೆ"],
     earlier: [{ date: day(40), price: 2245 }], side: [],
     crops: [{ ...paddy, ...price(2461), source: "Agmarknet", basis: "average" }, { ...tomato, ...price(18, 1), source: "Agmarknet" }] };
   await open(page, () => report);
   await expect(page).toHaveTitle(/Paddy.*Alur/);
-  await expect(page.getByTestId("price-big")).toContainText("Average of reported modal prices");
+  await expect(page.getByTestId("price-big")).toContainText("Average of the most common prices");
   await page.getByRole("button", { name: "90 days" }).click();
   await expect(page.locator(".market-facts")).toContainText("4 of 90");
   await page.getByRole("button", { name: /Save · Paddy/ }).click();
