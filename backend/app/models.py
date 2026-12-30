@@ -1716,6 +1716,9 @@ class Train(LocationScoped, TimestampMixin, Base):
     departs: Mapped[time | None] = mapped_column(Time)
     days: Mapped[list[int]] = mapped_column(ARRAY(Integer), default=list)
     platform: Mapped[str | None] = mapped_column(String(10))
+    # Main places after this station: [{"place": "Hyderabad", "at": "23:55", "day": 0}], day 1 is the next day
+    calls: Mapped[list[dict]] = mapped_column(JSONB, default=list, server_default="[]")
+    station: Mapped[str | None] = mapped_column(String(8))  # its code, in a town with more than one
     note: Mapped[str | None] = mapped_column(String(200))
     source: Mapped[str] = mapped_column(String(300))
     verified_at: Mapped[date | None] = mapped_column(Date)

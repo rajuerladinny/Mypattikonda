@@ -111,6 +111,19 @@ test("the banner names where the phone is in every town, and a tap goes to the l
   }
 });
 
+test("a tap before the lower half of the page has come still goes to the list", async ({ page, context }) => {
+  await context.grantPermissions(["geolocation"]);
+  await context.setGeolocation({ latitude: 15.63, longitude: 77.28 });
+  let send = () => {};
+  const held = new Promise<void>((r) => { send = r; });
+  await page.route(/assets\/TownMore-.*\.js/, async (r) => { await held; await r.continue(); });
+  await page.goto("/adoni?lang=en");
+  await page.getByRole("button", { name: /Near \S/ }).click();
+  await expect(page.locator("#around-you")).toHaveCount(0);
+  send();
+  await expect(page.getByTestId("near-card").getByTestId("city-where")).toBeInViewport();
+});
+
 test("without a location the banner offers to look, and points to the areas when it can't", async ({ page }) => {
   await page.addInitScript(() => Object.defineProperty(navigator, "geolocation", { value: { getCurrentPosition: (_: unknown, no: (e: object) => void) => no({ code: 1 }) } }));
   await page.goto("/vijayawada?lang=en");
