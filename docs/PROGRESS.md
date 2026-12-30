@@ -2567,3 +2567,9 @@ These replace the figures first published with PR #306. That script stopped earl
 - Follow-up. Grouped historical missing URLs by cause. Tested nine exact redirects against public equivalents and the local build. When an original page exists or a destination is unavailable, drafts and unrelated paths keep their normal behaviour.
 - Seventeen old Byrasandra addresses lead to Jayanagar, whose page took its place 140 m away (`MOVED_AREAS`). The other missing addresses (demo shops, other towns' places) stay missing.
 - Open. Check Google's selected canonicals and historical soft errors after recrawl. Verify suspected duplicates and categories locally before changing any records. Check push delivery on a real subscribed device. No publication status, source data or schema changes.
+
+## 30 December 2026 · M20 market audit and release history
+
+- Added a website changelog comparing #446 and #447 and summarised earlier merges back through #443. Linked the changelog from the README and release checklist.
+- Checked the public market page API, selected-market summaries and HTML for all ten published towns. Nine returned same-day prices, including six using an alternate market. Bengaluru had none in this snapshot.
+- Documented follow-up work for coverage, metadata, alert selection and repeat use in [the market backlog](MARKET_PRICE_BACKLOG.md). No application, database or feed configuration changes.

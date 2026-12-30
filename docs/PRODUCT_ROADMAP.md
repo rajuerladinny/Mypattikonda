@@ -185,7 +185,8 @@ Exit when each open town's Shops, Doctors, Education and Services pages show its
 - [x] **Part 1** Temples, churches, mosques and dargahs, bus stands and railway stations from each town's open map list (released, #341).
 - [x] **Part 2** Petrol bunks, post offices, police stations and cinemas from the open map (released, #342).
 - [ ] **Part 3** Bring shop owners in: a ready WhatsApp message and a printable card that open a shop's "Is this your shop?" page. (invite screen, message and cards released, #343; tracking and count released, #345)
-- [ ] **Part 4** Daily market prices, once an official source we may use is confirmed.
+- [x] **Part 4** Daily Agmarknet prices via data.gov.in and comparisons with nearby markets ([#447](https://github.com/rajuerladinny/Mypattikonda/pull/447)). The public API returned dated prices on 30 December 2026.
+- [ ] **Part 5** Check district coverage, beginning with Bengaluru. Align page titles, alerts and shared cards with the displayed crop, date and market. See the [market backlog](MARKET_PRICE_BACKLOG.md).
 
 Exit when parts 1 and 2 are live in each open town and market prices either show from a named source or stay out of the menus.
 
