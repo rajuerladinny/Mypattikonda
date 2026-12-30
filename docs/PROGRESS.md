@@ -1,6 +1,6 @@
 # Mana Ooru progress
 
-## A better list page for each area and kind of place · 30 December 2026 · in review
+## A better list page for each area and kind of place · 30 December 2026 · live (#443)
 
 - `/near/<area>/<kind>` ("Hospitals near Indiranagar") in every city: the closest place with its route and a WhatsApp share, a small map of dots drawn on the page (no map tiles; a tap names a dot), the places nearest first, "Also near" and the same kind in nearby areas. "All N" opens the whole list with 1, 3 and 5 km.
 - Hospitals are shown in groups worked out from each place's own name: hospitals, clinics and others, dentists, labs and scans, doctors, animal hospitals. Hospitals come first even when a dental clinic is closer, and 108 is on the page. Medical shops the map files under hospitals are left out, so some counts are a little lower.

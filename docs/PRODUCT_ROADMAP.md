@@ -281,7 +281,7 @@ Timings and the route first, the road from each of our towns, the closest places
 
 ### M44 · More taps from Google
 
-One kind of page at a time; titles that already get taps and all addresses stay. Part 1, area lists for every city (closest place, small map, groups), in review. Next: trip pages linked with their distance and temple pages, police stations with checked numbers, vegetable rates, then a comparison after four weeks.
+One kind of page at a time; titles that already get taps and all addresses stay. Part 1, area lists for every city (closest place, small map, groups), live (#443). Next: police stations with checked numbers, vegetable rates when the price key is saved, then a comparison in mid January, which also shows how the trip pages of 28 December do.
 
 ### M23 · Hyderabad ready to publish
 
