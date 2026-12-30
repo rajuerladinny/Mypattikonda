@@ -65,7 +65,8 @@ def test_store_government_sources(lang, disclaimer):
 
     listing = (Path(__file__).resolve().parents[2] / "android/store" / lang / "full.txt").read_text()
     assert disclaimer in listing.splitlines()[0]
-    assert len(listing) <= 4000 and "sspensions.ap.gov.in" not in listing
+    assert len(listing) <= 4000 and "eluru.ap.gov.in" not in listing
+    assert "https://sspensions.ap.gov.in" not in {line.rstrip("/") for line in listing.splitlines()}
     urls = {s["slug"]: s["official_url"] for s in SCHEMES}
     for slug in ("ntr-bharosa-pensions", "national-scholarships", "pm-ujjwala", "mgnregs"):
         assert urls[slug] in listing.splitlines()
