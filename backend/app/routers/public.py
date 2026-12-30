@@ -558,11 +558,11 @@ def markets(db: Session = Depends(get_db)):
 
 @router.get("/commodities")
 def commodities(market: str | None = None, db: Session = Depends(get_db)):
-    """Crops with at least one price at this market, and the date of their latest price."""
-    market = market or locations.here().mandi_market
-    latest = dict(db.execute(select(MarketPrice.commodity, func.max(MarketPrice.price_date))
-                             .where(MarketPrice.market == market).group_by(MarketPrice.commodity)).all())
-    return [{"slug": slug, "name_en": en, "name_te": te, "unit": unit, "latest": latest[slug].isoformat()}
+    """Crops with at least one price at this market, the date of their latest price, and which one the page opens on."""
+    today = svc.local_today()
+    latest = mandi.newest_dates(db, market or locations.here().mandi_market, today)
+    opens = mandi.opening_crop(latest, today)
+    return [{"slug": slug, "name_en": en, "name_te": te, "unit": unit, "latest": latest[slug].isoformat(), "opens": slug == opens}
             for slug, (en, te, unit, _) in mandi.COMMODITIES.items() if slug in latest]
 
 
