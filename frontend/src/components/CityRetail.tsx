@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import { Link } from "react-router-dom";
+import { CARE } from "./care";
 import { CategoryHero } from "./CategoryHero";
 import { ShopIcon, Pin, shopTint } from "./ShopIcon";
 import { localMapUrl, shopKey } from "./localRetail";
@@ -109,7 +110,7 @@ export function CityRetail({ category, term, radius, home, kn, hero, labels, onl
           <article className={flash === s.id ? "is-flash" : undefined} data-place={s.id} data-near={s.band <= 500 ? "near" : s.band <= 1500 ? "mid" : "far"}
             style={{ "--tint": tint.bg, "--ink": tint.ink } as CSSProperties}>
             <ShopIcon kind={s.type} />
-            <div className="shop-info"><small>{typeText(s.type)}</small>
+            <div className="shop-info"><small>{s.kind && s.kind !== "clinic" && CARE[s.kind] ? CARE[s.kind].one[kn ? 1 : te ? 2 : 0] : typeText(s.type)}</small>
               {s.curated && <i className="pilot-local">{t("Local list", "ಸ್ಥಳೀಯ ಪಟ್ಟಿ", "స్థానిక జాబితా")}</i>}
               <strong>{s.name}</strong>{s.area && <span>{s.area}</span>}
               {open && <em className={"shop-open" + (open.open ? " is-open" : "")} data-testid="open-now">{open.text}</em>}

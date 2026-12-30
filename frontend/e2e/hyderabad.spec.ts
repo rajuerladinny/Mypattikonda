@@ -45,7 +45,8 @@ test("on a phone the home page's categories are one row to swipe, in the big cit
 test("hyderabad area pages and All areas, in English and Telugu", async ({ page }) => {
   await page.goto("/hyderabad/near/madhapur/pharmacies?lang=en");
   await expect(page.getByTestId("near-title")).toHaveText("Pharmacies near Madhapur");
-  await expect(page.locator(".near-retail article").first()).toBeVisible();
+  await expect(page.getByTestId("near-first").getByRole("link", { name: "Open the route" })).toBeVisible();
+  await expect(page.locator(".area-group li").first()).toBeVisible();
   await page.goto("/hyderabad/near/madhapur?lang=te");
   await expect(page.getByTestId("near-title")).toHaveText("మాదాపూర్ దగ్గర");
   await page.goto("/hyderabad/near?lang=te");

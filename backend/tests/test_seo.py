@@ -402,12 +402,14 @@ def test_area_pages_for_hyderabad_in_telugu(client, site, db, monkeypatch):
         assert re.search(r"<title>(.*?)</title>", page).group(1).startswith("Pharmacies and medical stores near Madhapur, Hyderabad")
         assert "Hitec Medicals 0" in page and "Telugu and English" in client.get("/hyderabad/near/madhapur").text
         description = re.search(r'<meta name="description" content="(.*?)"', page).group(1)
-        assert "nearest first: Hitec Medicals 0 (" in description and len(description) <= 160  # search results cut longer ones
+        assert description.startswith("12 pharmacies and medical stores within 3 km of Madhapur. Close by: Hitec Medicals 0 (") and len(description) <= 160  # search results cut longer ones
+        other = client.get("/hyderabad/near/madhapur/restaurants").text  # the counted words are tried on hospitals and pharmacies first
+        assert "near Madhapur, nearest first: " in re.search(r'<meta name="description" content="(.*?)"', other).group(1)
         item = [d for d in _jsonld(page) if d["@type"] == "ItemList"][0]["itemListElement"][0]["item"]
         assert item["address"]["addressRegion"] == "Telangana"
         te = client.get("/hyderabad/near/madhapur/pharmacies?lang=te").text
         assert "మాదాపూర్ దగ్గరి మందుల షాపులు" in te and "ಬಳಿಯ" not in te
-        assert re.search(r'name="description" content="మాదాపూర్ దగ్గరి [^"]*దగ్గరివి ముందు: Hitec Medicals 0 \(\d+ మీ\.\)[^"]*ఇంకా చాలా', te)
+        assert re.search(r'name="description" content="మాదాపూర్ నుంచి 3 కి.మీ. లోపు 12 [^"]*దగ్గర్లో: Hitec Medicals 0 \(\d+ మీ\.\)[^"]*దారి', te)
         assert "మాదాపూర్ దగ్గరి దుకాణాలు" in client.get("/hyderabad/near/madhapur?lang=te").text
         index = client.get("/hyderabad/near").text
         assert "<title>All areas of Hyderabad" in index and "/hyderabad/near/madhapur" in index

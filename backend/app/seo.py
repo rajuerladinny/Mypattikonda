@@ -1705,11 +1705,19 @@ def _town_lists(page: Page, db: Session, head: str, lang: str) -> None:
                         "itemListElement": [{"@type": "ListItem", "position": i + 1, "item": t} for i, t in enumerate(items)]})
 
 
+# The lists whose description starts with how many there are (tried on these two first; the others keep theirs).
+COUNTED_LISTS = ("hospitals", "pharmacies")
+# The groups of hospitals (area_answers.CARE) in English, Kannada and Telugu; the same words as frontend near/AreaList.tsx.
+CARE_TEXT = {"hospital": ("Hospitals", "ಆಸ್ಪತ್ರೆಗಳು", "ఆసుపత్రులు"), "clinic": ("Clinics and others", "ಕ್ಲಿನಿಕ್ ಮತ್ತು ಇತರೆ", "క్లినిక్‌లు, ఇతరాలు"),
+             "dental": ("Dentists", "ದಂತ ಚಿಕಿತ್ಸೆ", "దంత వైద్యం"), "lab": ("Labs and scans", "ಲ್ಯಾಬ್ ಮತ್ತು ಸ್ಕ್ಯಾನ್", "ల్యాబ్, స్కాన్"),
+             "doctor": ("Doctors", "ವೈದ್ಯರು", "డాక్టర్లు"), "animal": ("Animal hospitals", "ಪಶು ಆಸ್ಪತ್ರೆ", "పశువుల ఆసుపత్రులు")}
+
+
 def _near(page: Page, db: Session, rest: list[str], lang: str) -> bool:
     """An area page of the city list (B3): "Pharmacies near Hoodi". The nearest real places as text, with links to
     the area's other categories and to nearby areas; a schema.org ItemList. Only pages area_places.near_pages allows.
     In English, or in the city's own language (Kannada for Bengaluru, Telugu for Hyderabad)."""
-    from .area_places import NEAR_RADIUS_M, category_label, near_detail, near_list, near_neighbours, near_page
+    from .area_places import NEAR_RADIUS_M, category_label, near_category, near_detail, near_neighbours, near_page
 
     if not rest:
         return _near_index(page, db, lang)
@@ -1770,7 +1778,8 @@ def _near(page: Page, db: Session, rest: list[str], lang: str) -> bool:
                             f"<p>{_link(base + '/' + c, more, lang)}</p></section>")
         body = "".join(sections)
     else:
-        places = near_list(db, area, cat)
+        found = near_category(db, area, cat)
+        places = found["list"]
         if not local:
             page.title = f"{label(cat)} near {name}, {city}"
             page.description = area_answers.listing(f"{label(cat)} near {name}, nearest first", places, " and more.")[0]
@@ -1778,13 +1787,20 @@ def _near(page: Page, db: Session, rest: list[str], lang: str) -> bool:
             page.title, page.description = near_kn(rest, local) or (page.title, page.description)
             named, n = area_answers.listing(t["cat_names"].format(area=name, what=label(cat)), places, t["more"], local, room=135)
             page.description = named if n else page.description
+        if cat in COUNTED_LISTS and (says := area_answers.counted(label(cat), name, km, found["total"], found["sure"], local or "en")):
+            page.description = says
         if not places:  # a page search engines have stays when its last place goes, and says so
             page.description = (t["cat_none"].format(area=name, km=km, what=label(cat)) if local else
                                 f"Our list has no {label(cat).lower()} within {km} km of {name}, {city} now. See the nearby areas.")
         page.crumbs.append((label(cat), base + "/" + cat))
         others = [c for c in area["counts"] if c != cat]
-        body = (f"<ul>{''.join(li(p) for p in places)}</ul>"
-                + f"<h2>{e(t['also'].format(area=name) if local else 'Also near ' + name)}</h2><ul>"
+        if found["grouped"]:  # hospitals, then clinics, dentists …, each nearest first
+            body = "".join(f"<h2>{e(CARE_TEXT[k['kind']][area_answers._n(local or 'en')])} ({k['count']})</h2><ul>"
+                           + "".join(li(p) for p in places + [r for r in found["rows"] if r not in places] if p["kind"] == k["kind"]) + "</ul>"
+                           for k in found["kinds"])
+        else:
+            body = f"<ul>{''.join(li(p) for p in places)}</ul>"
+        body = (body + f"<h2>{e(t['also'].format(area=name) if local else 'Also near ' + name)}</h2><ul>"
                 + "".join(f"<li>{_link(base + '/' + c, label(c), lang)}</li>" for c in others) + "</ul>")
         items = [{"@type": AREA_TYPES.get(cat, "LocalBusiness"), "name": p["name"],
                   "address": {"@type": "PostalAddress", "addressLocality": p["area"] or area["name"], "addressRegion": here.state,

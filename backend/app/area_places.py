@@ -586,6 +586,8 @@ def _around(db: Session, lat: float, lon: float, radius_m: int, categories: list
     rows.update({r.id: r for r in db.execute(q.join(S, saved).where(in_box(S)))})
     found = []
     for r in rows.values():
+        if r.area.endswith("-city") and area_answers.misfiled(r.category, r.name):
+            continue
         plat, plon, pos, acc = ((r.slat, r.slon, r.ssource, SAVED_ACCURACY.get(r.ssource, 30)) if r.ssource
                                 else (r.lat, r.lon, r.pos_source, r.pos_accuracy))
         d = _metres(lat, lon, plat, plon)
@@ -621,7 +623,8 @@ def _public(t: tuple) -> dict:
         label = nearest_locality(locations.here().slug, plat, plon) or label
     return {"id": r.ref_id, "name": r.name, "category": r.category, "type": r.type, "list": r.list,
             "area": label, "lat": round(plat, 6), "lon": round(plon, 6), "pos": pos, "acc": acc,
-            "dist": int(d), "band": 100 if d <= 100 else int(math.ceil(d / 250) * 250), "curated": curated}
+            "dist": int(d), "band": 100 if d <= 100 else int(math.ceil(d / 250) * 250), "curated": curated,
+            **({"kind": area_answers.kind(r.category, r.type, r.name)} if r.category == "hospitals" else {})}
 
 
 def nearby(db: Session, lat: float, lon: float, radius_m: int, category: str | list[str] | None = None,
@@ -941,9 +944,43 @@ def near_detail(db: Session, page: dict) -> dict:
     return _keep(db, (page["slug"],), work)
 
 
+NEAR_CLOSE_M = 1000  # the small map of a list page; the whole list's radius where fewer than NEAR_FEW are this close
+NEAR_FEW, NEAR_DOTS = 5, 100
+NEAR_ROWS = {"hospital": 4}  # rows shown of each group of hospitals; the others get two
+NEAR_FIRST = 8  # rows shown of a list without groups
+
+
+def near_category(db: Session, page: dict, category: str) -> dict:
+    """One category's own page ("Hospitals near X"): how many, the closest one by name, the first of each group, the
+    dots of the small map, and the 40 nearest ("list", for search engines). Shared between requests: don't change it."""
+    def work() -> dict:
+        found = nearby(db, page["lat"], page["lon"], NEAR_RADIUS_M, category, None)
+        for p in found:
+            p["kind"] = area_answers.kind(category, p["type"], p["name"])
+        counts: dict[str, int] = {}
+        for p in found:
+            counts[p["kind"]] = counts.get(p["kind"], 0) + 1
+        care = category == "hospitals"
+        kinds = [k for k in area_answers.CARE if k in counts] if care else sorted(counts, key=lambda k: -counts[k])
+        # Only a place whose own name says what it is stands at the top (area_answers.RULES), where the category has such a rule.
+        sure = [p for p in found if category not in area_answers.RULES or area_answers.says_so(category, p["name"])]
+        first = sure[0] if sure else None
+        rows = ([p for k in kinds for p in [x for x in found if x["kind"] == k][:NEAR_ROWS.get(k, 2)]] if care else found[:NEAR_FIRST])
+        close = [p for p in found if p["dist"] <= NEAR_CLOSE_M]
+        reach = NEAR_CLOSE_M if len(close) >= NEAR_FEW else NEAR_RADIUS_M
+        dots = [p for p in found if p["dist"] <= reach]
+        return {"total": len(found), "close": len(close), "kinds": [{"kind": k, "count": counts[k]} for k in kinds], "grouped": care,
+                "first": first, "nearest": first is not None and all(p["dist"] >= first["dist"] for p in found
+                                                                      if not care or p["kind"] == "hospital"),
+                "rows": rows, "reach": reach, "dots_total": len(dots),
+                "dots": [[p["name"], round(p["lat"], 5), round(p["lon"], 5), p["kind"], p["dist"]] for p in dots[:NEAR_DOTS]],
+                "sure": sure[:3], "list": found[:40]}
+    return _keep(db, (page["slug"], category), work)
+
+
 def near_list(db: Session, page: dict, category: str) -> list[dict]:
     """The 40 nearest places of one category, for its own page. Shared between requests: don't change it."""
-    return _keep(db, (page["slug"], category), lambda: nearby(db, page["lat"], page["lon"], NEAR_RADIUS_M, category, 40))
+    return near_category(db, page, category)["list"]
 
 
 def near_neighbours(db: Session, page: dict, n: int = 8, category: str | None = None) -> list[dict]:

@@ -1,6 +1,15 @@
 # Mana Ooru progress
 
-## A better page for each temple and place to visit · 30 December 2026 · in review
+## A better list page for each area and kind of place · 30 December 2026 · in review
+
+- `/near/<area>/<kind>` ("Hospitals near Indiranagar") in every city: the closest place with its route and a WhatsApp share, a small map of dots drawn on the page (no map tiles; a tap names a dot), the places nearest first, "Also near" and the same kind in nearby areas. "All N" opens the whole list with 1, 3 and 5 km.
+- Hospitals are shown in groups worked out from each place's own name: hospitals, clinics and others, dentists, labs and scans, doctors, animal hospitals. Hospitals come first even when a dental clinic is closer, and 108 is on the page. Medical shops the map files under hospitals are left out, so some counts are a little lower.
+- "Nearest … on our list" is used only when the place's name says what it is and nothing of that kind is closer; otherwise "close by". Distances are straight lines; no hours or phone numbers are added.
+- `area_places.near_category` works it out for the page (`/api/near/{area}/{kind}`, also written into the page) and for search engines.
+- For search engines: titles and addresses are unchanged. The new description ("363 hospitals and clinics within 3 km of …") is on hospitals and pharmacies only (`COUNTED_LISTS` in `seo.py`), to compare taps with the other lists in late January.
+- Also: the Share button on a Kannada place page no longer breaks. No migration. Telugu and Kannada words need a native reader. Tests: `test_area_list.py`, `area-list.spec.ts`.
+
+## A better page for each temple and place to visit · 30 December 2026 · live (#441)
 
 - One page for temples, forts, museums and parks in every town: photo (or a drawing), timings and "Open the route" first, then "How far from your town", "Where to go next", the trips that stop there with their kilometres, and "Good to know". Gurugram keeps its own page (`LightsPlace.tsx`).
 - "How far from your town" gives the measured road from each published town, the visitor's own first; each leads to its distance page or, without one, to the route. The description for search engines names the nearest three. Titles and addresses are unchanged.
@@ -20,7 +29,7 @@
 - Bus route pages without times: "Pattikonda to Gooty bus: 37 km, where to board" instead of "bus timings"; the old title comes back with the first time. No migration.
 - Telugu and Kannada words need a native reader. Tests: `test_visit_list.py`, `visit-page.spec.ts`.
 
-## Hyderabad: the last must-haves before publishing · 29 December 2026 · live as a draft (#439)
+## Hyderabad: the last must-haves before publishing · 29 December 2026 · live (#439), published by the owner 30 December
 
 - Hyderabad is still a draft; only the owner publishes it. Both must-haves that need a code change are done (checked phone numbers and ten checked shops are still for the owner): its own introduction (with population, main railway stations and a five-step history, each with its source) and a town photo (Charminar, already used in the trip planner, CC BY-SA 4.0; a detailed photo can ask for lighter copies with "quality" in `photos.json`, so the home page stays within its budget).
 - Ten measured roads of its own: Secunderabad station, Shamshabad airport, Yadagirigutta, Mahbubnagar, Nalgonda, Warangal, Karimnagar, Nizamabad, Khammam and Srisailam. Nampally and Kacheguda have no "station to bus stand" page: one-way streets make the two directions differ. While the city is a draft, the open towns' sitemaps and links leave its roads out.

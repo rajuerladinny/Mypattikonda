@@ -66,6 +66,39 @@ def says_so(category: str, name: str) -> bool:
     return bool(yes.search(name)) and not no.search(name) and len(name) <= 60
 
 
+# "Hospitals" in the maps holds hospitals, clinics, dentists, laboratories, single doctors and animal hospitals. The area
+# lists show each on its own, by what the place's own name says, else by the map's kind.
+CARE = ("hospital", "clinic", "dental", "lab", "doctor", "animal")
+_HOSPITAL = re.compile(r"\bhospitals?\b|hospitals?$|nursing home", _I)
+_NO_WARD = re.compile(r"canteen|parking|\bgate\b|equipment|supplier|bus stop|college|academy", _I)
+_DENTAL = re.compile(r"\bdent(?:al|ist|ists|istry)\b|\boral\b|orthodont|\btooth\b|\bteeth\b", _I)
+_ANIMAL = re.compile(r"veterinary|\bvet\b|\bpets?\b|\banimals?\b|poultry|cattle", _I)
+_LAB = re.compile(r"diagnos|\blabs?\b|laborator|\bscans?\b|imaging|patholog", _I)
+_DOCTOR = re.compile(r"^dr\b", _I)
+_PRACTICE = re.compile(r"clinic|cent(?:re|er)\b|\bcare\b", _I)
+_PHARMACY = re.compile(r"\bpharmacy\b", _I)
+
+
+def kind(category: str, type_: str, name: str) -> str:
+    """The group a place is shown in: one of CARE for hospitals, else the map's own kind."""
+    if category != "hospitals":
+        return type_
+    if _ANIMAL.search(name):
+        return "animal"
+    if type_ == "dental" or _DENTAL.search(name):
+        return "dental"
+    if _HOSPITAL.search(name) and not _NO_WARD.search(name):
+        return "hospital"
+    if _DOCTOR.search(name) and not _PRACTICE.search(name) and not _LAB.search(name):
+        return "doctor"
+    return "lab" if type_ == "lab" or _LAB.search(name) else "clinic"
+
+
+def misfiled(category: str, name: str) -> bool:
+    """A medical shop the map files under hospitals ("Apollo Pharmacy"): not shown among them."""
+    return category == "hospitals" and bool(_PHARMACY.search(name)) and not (_HOSPITAL.search(name) or _PRACTICE.search(name))
+
+
 def named(near: dict[str, list[tuple]]) -> list[tuple]:
     """For each everyday kind, the first place whose own name says what it is. ``near`` holds each category's
     (…, …, place) rows, nearest first (area_places)."""
@@ -166,6 +199,22 @@ def listing(lead: str, places: list[dict], end: str, lang: str = "en", room: int
             break
         text, n = longer, n + 1
     return text + end, n
+
+
+COUNTED = {  # {n} places, then the closest by name
+    "en": ("{n} {what} within {km} km of {area}. Close by", ". Map, distance and route."),
+    "kn": ("{area} ಇಂದ {km} ಕಿಮೀ ಒಳಗೆ {n} {what}. ಹತ್ತಿರದಲ್ಲಿ", ". ನಕ್ಷೆ, ದೂರ ಮತ್ತು ದಾರಿ."),
+    "te": ("{area} నుంచి {km} కి.మీ. లోపు {n} {what}. దగ్గర్లో", ". మ్యాప్, దూరం, దారి."),
+}
+
+
+def counted(what: str, area: str, km: int, total: int, places: list[dict], lang: str = "en") -> str | None:
+    """"118 pharmacies within 3 km of X. Close by: A (250 m), B (300 m). Map, distance and route." None without a name."""
+    lead, end = COUNTED[lang]
+    if lang == "en":
+        what = what[:1].lower() + what[1:]
+    text, n = listing(lead.format(n=total, what=what, km=km, area=area), places, end, lang, room=130)
+    return text if n else None
 
 
 def block(area: str, answers: list[dict], rides: list[dict], lang: str, link, station=None) -> str:

@@ -134,10 +134,16 @@ def of_page(db: Session, path: str) -> list:
     if path.strip("/") == "shops":
         found = _answer(db, (["shops-page"], "/nearby/shops", lambda db: positions.shops_near(None, None, db), None))
         return [] if found is None else [[["shops-page"], found]]
-    if (m := re.fullmatch(r"/?near/([a-z0-9-]{1,80})(?:/[a-z-]{1,40})?/?", path)) is None:
+    if (m := re.fullmatch(r"/?near/([a-z0-9-]{1,80})(?:/([a-z-]{1,40}))?/?", path)) is None:
         return []
     value = _answer(db, (["near", m[1]], f"/near/{m[1]}", lambda db: positions.near_area(m[1], db), None))
-    return [] if value is None else [[["near", m[1]], value]]
+    if value is None:
+        return []
+    out = [[["near", m[1]], value]]
+    if m[2] and (rows := _answer(db, (["near-list", m[1], m[2]], f"/near/{m[1]}/{m[2]}",
+                                      lambda db: positions.near_kind_list(m[1], m[2], db), None))) is not None:
+        out.append([["near-list", m[1], m[2]], rows])
+    return out
 
 
 def script(found: list) -> str:

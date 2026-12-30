@@ -1,0 +1,71 @@
+/* One kind of place around an area (AreaList.tsx). */
+.area-list-top { background:linear-gradient(#0d4a2e,#17704a); color:#fff; padding:14px 0 64px; border-radius:0 0 26px 26px }
+.area-list-top .wrap, .area-list-body { max-width:960px }
+.area-list-top .crumbs, .area-list-top .crumbs a { color:#e3f3ea }
+.area-list-top h1 { margin:8px 0; color:#fff; font-size:clamp(1.75rem,5vw + .6rem,2.75rem); line-height:1.15; padding:0; overflow-wrap:break-word }
+.area-list-top h1::after { display:none }
+.area-list-top p { margin:0; color:#e3f3ea }
+.area-list-top a:focus-visible { outline:3px solid #ffd36b; outline-offset:2px }
+.area-list-body { margin-top:-46px }
+.area-list-body > .city-km:first-child, .area-list-body > .skeleton { position:relative }
+.area-first { padding:16px; border-radius:22px; background:#fff; box-shadow:0 10px 26px rgb(13 74 46 / .18) }
+.area-first > p { margin:0; color:var(--ink-2) }
+.area-first > p:first-child { color:#0f5138; font-size:.875rem; font-weight:700 }
+.area-first h2 { margin:2px 0 4px; font-size:1.5rem; line-height:1.2; overflow-wrap:break-word }
+.area-first > div { display:flex; gap:8px; margin-top:12px }
+.area-first > div a { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:48px; padding:0 18px; border-radius:99px; background:#e9f6ef; color:#0f5138; font-weight:700; text-decoration:none; white-space:nowrap }
+.area-first > div .go { flex:1; background:#146145; color:#fff }
+.area-first > div .go:hover { background:#0f5138 }
+@media (min-width:760px) { .area-first > div .go { flex:0 1 300px } }
+.area-108 { display:block; margin-top:14px; padding:11px 15px; border-radius:16px; background:#fdecea; color:#8c1d14; line-height:1.35; text-decoration:none }
+.area-108 b, .area-108 small { display:block }
+.area-108 b { font-size:1.0625rem; text-decoration:underline; text-underline-offset:3px }
+.area-kinds { display:flex; gap:8px; margin:14px calc(-1*var(--gutter)) 0; padding:2px var(--gutter); overflow-x:auto; scrollbar-width:none; scroll-margin-top:90px }
+.area-kinds::-webkit-scrollbar { display:none }
+.area-kinds button { flex:none; display:inline-flex; align-items:center; gap:7px; min-height:44px; padding:0 14px; border:1.5px solid #cfe5d9; border-radius:99px; background:#fff; color:var(--ink); font:inherit; font-size:.9375rem; font-weight:600; cursor:pointer }
+.area-kinds button[aria-pressed=true] { background:#0f5138; border-color:#0f5138; color:#fff }
+.area-kinds i { font-style:normal; font-weight:500; opacity:.8 }
+.area-kinds u, .area-group h2 u { flex:none; display:inline-block; width:10px; height:10px; border-radius:50%; text-decoration:none }
+.area-kinds [aria-pressed=true] u { box-shadow:0 0 0 2px #fff }
+
+.dot-map { margin-top:14px }
+.dot-map svg { display:block; width:100%; max-height:340px; border:1px solid #d5e5dc; border-radius:20px; background:#eaf4ee; cursor:pointer }
+.dot-map .ring { fill:none; stroke:#aecbbb; stroke-dasharray:4 5 }
+.dot-map text { font-size:10px; font-weight:700; text-anchor:middle; fill:#3f5f50; paint-order:stroke; stroke:#eaf4ee; stroke-width:4px }
+.dot-map .middle { fill:#0d4a2e; stroke:#fff; stroke-width:3 }
+.dot-map .pin { stroke:#fff; stroke-width:2 }
+.dot-map > p { min-height:44px; margin:6px 2px 0; color:var(--ink-2); font-size:.9375rem }
+.dot-map .dot-pick { display:flex; align-items:center; gap:10px; color:var(--ink) }
+.dot-pick > span { flex:1; min-width:0 }
+.dot-pick b, .dot-pick small { display:block }
+.dot-pick a { display:inline-flex; align-items:center; gap:6px; min-height:44px; padding:0 14px; border-radius:99px; background:#e9f6ef; color:#0f5138; font-weight:700; text-decoration:none }
+
+.area-group { margin-top:20px }
+.dot-map + .area-group { margin-top:4px }
+.area-group header { display:flex; align-items:center; justify-content:space-between; gap:10px }
+.area-group h2 { display:flex; align-items:center; gap:9px; margin:0; font-size:1.25rem }
+.area-group header button { min-height:44px; padding:0 4px; border:0; background:none; color:#0f5138; font:inherit; font-weight:700; white-space:nowrap; cursor:pointer }
+.area-group header button:hover { text-decoration:underline }
+.area-group ol { margin:2px 0 0; padding:0; list-style:none; border:1px solid #dcebe3; border-radius:20px; background:#fff }
+.area-group li { display:flex; align-items:center; gap:10px; padding:10px 12px }
+.area-group li + li { border-top:1px solid #eaf2ee }
+.area-group li > div { flex:1; min-width:0; line-height:1.3 }
+.area-group li b, .area-group li small { display:block; overflow-wrap:anywhere }
+.area-group li small { color:var(--ink-2); font-size:.875rem }
+.area-group li em { font-style:normal; font-weight:700; font-size:.9375rem; white-space:nowrap }
+.area-group li .shop-icon, .care-icon { flex:none; width:40px; height:40px }
+.care-icon { display:grid; place-items:center; border-radius:13px; background:color-mix(in srgb,var(--ink-kind) 10%,#fff); color:var(--ink-kind) }
+.area-group li > a { flex:none; display:grid; place-items:center; width:44px; height:44px; border-radius:50%; background:#e9f6ef; color:#0f5138; text-decoration:none }
+.area-group li > a:hover { background:#d8eee2 }
+@media (min-width:860px) { .area-group ol { display:grid; grid-template-columns:1fr 1fr } .area-group li:nth-child(2) { border-top:0 } .area-group li:nth-child(even) { border-left:1px solid #eaf2ee } }
+.area-list-body :is(a,button):focus-visible { outline:3px solid var(--focus); outline-offset:2px }
+.area-note { margin:14px 2px 0; color:var(--ink-2); font-size:.875rem }
+.area-note a { color:#0f5138 }
+.area-whole { scroll-margin-top:90px }
+.area-also { margin-top:26px }
+.area-also h2 { margin:0 0 10px; font-size:1.25rem }
+.area-also > div { display:grid; grid-template-columns:repeat(auto-fill,minmax(148px,1fr)); gap:8px }
+.area-also a { padding:11px 14px; border:1px solid #dcebe3; border-radius:16px; background:#fff; color:var(--ink); line-height:1.3; text-decoration:none }
+.area-also a:hover { background:#f1f8f4 }
+.area-also b, .area-also small { display:block }
+.area-also small { color:var(--ink-2) }

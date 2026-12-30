@@ -1343,11 +1343,12 @@ test("area pages: Pharmacies near Indiranagar measures from Indiranagar and link
   await page.route("**/api/near/indiranagar", r => r.fulfill({ json: { slug: "indiranagar", name: "Indiranagar", name_local: "ಇಂದಿರಾನಗರ",
     lat: 12.9784, lon: 77.6408, radius: 3000, total: 900, counts: { pharmacies: 17, restaurants: 228 },
     neighbours: [{ slug: "domlur", name: "Domlur", name_local: "ದೊಮ್ಮಲೂರು" }] } }));
+  await page.route("**/api/near/indiranagar/*", r => r.fulfill({ status: 500, json: {} })); // without it, the plain list
   await page.route("**/api/near/nowhere", r => r.fulfill({ status: 404, json: { detail: "No page for this area." } }));
   await page.goto("/bengaluru/near/indiranagar/pharmacies?lang=en");
   await expect(page.getByTestId("near-title")).toHaveText("Pharmacies near Indiranagar");
-  await expect(page.getByTestId("near-start")).toContainText("Indiranagar"); // distances now start from the area
   const list = page.locator(".near-retail").first();
+  await expect(list).toContainText("Around Indiranagar"); // distances now start from the area
   await expect(list).toHaveAttribute("data-source", "city");
   await expect(list.locator("article").first()).toContainText("Test Pharmacy 100 Feet Road");
   await expect(page.getByTestId("near-areas").getByRole("link", { name: "Domlur" })).toHaveAttribute("href", "/bengaluru/near/domlur/pharmacies");
