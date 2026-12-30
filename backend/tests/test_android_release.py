@@ -53,3 +53,19 @@ def test_malformed_certificate_container_is_not_a_match():
                "package_name": package, "sha256_cert_fingerprints": value}}
         with pytest.raises(ValueError, match="list of signing fingerprints"):
             checks["verify"]([row], package, cert)
+
+
+@pytest.mark.parametrize("lang,disclaimer", [
+    ("en-IN", "does not represent any government body"),
+    ("te-IN", "ఏ ప్రభుత్వ సంస్థకూ ప్రతినిధి కాదు"),
+    ("kn-IN", "ಯಾವುದೇ ಸರ್ಕಾರಿ ಸಂಸ್ಥೆಯನ್ನು ಪ್ರತಿನಿಧಿಸುವುದಿಲ್ಲ"),
+])
+def test_store_government_sources(lang, disclaimer):
+    from app.round8_content import SCHEMES
+
+    listing = (Path(__file__).resolve().parents[2] / "android/store" / lang / "full.txt").read_text()
+    assert disclaimer in listing.splitlines()[0]
+    assert len(listing) <= 4000 and "sspensions.ap.gov.in" not in listing
+    urls = {s["slug"]: s["official_url"] for s in SCHEMES}
+    for slug in ("ntr-bharosa-pensions", "national-scholarships", "pm-ujjwala", "mgnregs"):
+        assert urls[slug] in listing.splitlines()

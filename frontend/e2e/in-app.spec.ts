@@ -115,3 +115,20 @@ test("the website keeps its health pages, also beside the app on the same phone"
     await expect(web.getByRole("heading", { level: 1 })).toContainText(title);
   }
 });
+
+test("scheme pages identify the independent guide and link directly to public sources in the app", async ({ page }) => {
+  await page.goto(asApp("/schemes?lang=en"));
+  await expect(page.getByRole("note").filter({ hasText: "does not represent any government body" })).toBeVisible();
+  for (const [path, label, url] of [
+    ["/schemes/ntr-bharosa-pensions?lang=en", "Official source", "https://eluru.ap.gov.in/scheme/ntr-bharosa-pension-scheme/"],
+    ["/schemes/national-scholarships?lang=te", "అధికారిక మూలం", "https://scholarships.gov.in/Students"],
+    ["/bengaluru/schemes/national-scholarships?lang=kn", "ಅಧಿಕೃತ ಮೂಲ", "https://scholarships.gov.in/Students"],
+  ]) {
+    await page.goto(asApp(path));
+    const source = page.getByRole("note").getByRole("link", { name: label });
+    await expect(source).toBeVisible();
+    await expect(source).toHaveAttribute("href", url);
+    await expect(source).toContainText(new URL(url).hostname);
+    expect((await read(page)).inApp).toBe(true);
+  }
+});

@@ -1,3 +1,4 @@
+import { useT3 } from "../components/useT3";
 import { forApp } from "../inApp";
 import { agreeFirst } from "../components/posting";
 import { OwnerPhotos, type OwnerPhoto } from "../components/OwnerPhotos";
@@ -329,6 +330,20 @@ interface Scheme {
 const TOPICS = forApp<[string, string, string]>([["farmers", "Farmers", "రైతులు"], ["women", "Women", "మహిళలు"], ["students", "Students", "విద్యార్థులు"],
   ["health", "Health", "ఆరోగ్యం"], ["pensions", "Pensions", "పింఛన్లు"], ["housing", "Housing", "ఇళ్లు"], ["jobs", "Work", "ఉపాధి"]]);
 
+function SchemeNotice({ url }: { url?: string }) {
+  const say = useT3();
+  return <div className="notice" role="note">
+    {say([
+      "Mana Ooru is an independent guide and does not represent any government body. Confirm the rules and amounts with the issuing department before applying.",
+      "మన ఊరు స్వతంత్ర సమాచార యాప్. ఇది ఏ ప్రభుత్వ సంస్థకూ ప్రతినిధి కాదు. దరఖాస్తు చేసే ముందు సంబంధిత శాఖ వద్ద నియమాలు, మొత్తాలు నిర్ధారించుకోండి.",
+      "ನಮ್ಮ ಊರು ಸ್ವತಂತ್ರ ಮಾಹಿತಿ ಆ್ಯಪ್. ಇದು ಯಾವುದೇ ಸರ್ಕಾರಿ ಸಂಸ್ಥೆಯನ್ನು ಪ್ರತಿನಿಧಿಸುವುದಿಲ್ಲ. ಅರ್ಜಿ ಸಲ್ಲಿಸುವ ಮೊದಲು ಸಂಬಂಧಿಸಿದ ಇಲಾಖೆಯಲ್ಲಿ ನಿಯಮ ಮತ್ತು ಮೊತ್ತವನ್ನು ಖಚಿತಪಡಿಸಿಕೊಳ್ಳಿ.",
+    ])}
+    {url && <div><a href={url} target="_blank" rel="noopener noreferrer" style={{ overflowWrap: "anywhere" }}>
+      {say(["Official source", "అధికారిక మూలం", "ಅಧಿಕೃತ ಮೂಲ"])} · {url.split("/")[2]}
+    </a></div>}
+  </div>;
+}
+
 export function Schemes() {
   const { pick } = useLang();
   const title = pick("Government schemes", "ప్రభుత్వ పథకాలు");
@@ -342,8 +357,7 @@ export function Schemes() {
       <h1>{title}</h1>
       <p className="lead">{pick("What each scheme gives, who can get it and how to apply, in plain words, with the official website.",
         "ప్రతి పథకం ఏమిస్తుంది, ఎవరు అర్హులు, ఎలా దరఖాస్తు చేయాలి — సులభమైన మాటల్లో, అధికారిక వెబ్‌సైట్‌తో.")}</p>
-      <p className="notice" role="note">{pick("Amounts and rules change. Always confirm at your village/ward secretariat. Never pay anyone to 'get' a scheme: applying is free.",
-        "మొత్తాలు, నియమాలు మారుతుంటాయి. ఎప్పుడూ గ్రామ/వార్డు సచివాలయంలో నిర్ధారించుకోండి. పథకం 'ఇప్పిస్తామని' ఎవరికీ డబ్బు ఇవ్వకండి — దరఖాస్తు ఉచితం.")}</p>
+      <SchemeNotice />
       <div className="seg" style={{ flexWrap: "wrap", marginBottom: 16 }}>
         <button type="button" aria-pressed={!topic} onClick={() => setTopic(null)}>{pick("All", "అన్నీ")}</button>
         {TOPICS.map(([k, en, te]) => <button key={k} type="button" aria-pressed={topic === k} onClick={() => setTopic(k)}>{pick(en, te)}</button>)}
@@ -374,6 +388,7 @@ export function SchemePage() {
     <div className="wrap" style={{ maxWidth: 760 }}>
       <Crumbs><Link to="/schemes">{pick("Government schemes", "ప్రభుత్వ పథకాలు")}</Link> / {pick(s.name_en, s.name_te)}</Crumbs>
       <h1>{pick(s.name_en, s.name_te)}</h1>
+      <SchemeNotice url={s.official_url} />
       <section className="panel"><h2>{pick("What you get", "ఏమి లభిస్తుంది")}</h2><p>{pick(s.benefit_en, s.benefit_te)}</p></section>
       <section className="panel"><h2>{pick("Who can get it", "ఎవరు అర్హులు")}</h2><p>{pick(s.who_en, s.who_te)}</p></section>
       <section className="panel"><h2>{pick("How to apply", "ఎలా దరఖాస్తు చేయాలి")}</h2><p>{pick(s.how_en, s.how_te)}</p>
@@ -381,10 +396,9 @@ export function SchemePage() {
           <ul>{s.documents.map((d) => <li key={d}>{d}</li>)}</ul></>}
       </section>
       <div className="btn-row">
-        <a className="btn" href={s.official_url} target="_blank" rel="noopener noreferrer">{pick("Official website", "అధికారిక వెబ్‌సైట్")} ↗</a>
         <ShareButton small={false} text={`${pick(s.name_en, s.name_te)}: ${pick(s.benefit_en, s.benefit_te)}`} />
       </div>
-      <p className="small muted" style={{ marginTop: 16 }}>{pick("Checked on", "పరిశీలించిన తేదీ")} {formatDate(s.checked_on, locale)}. {pick("Confirm at your village/ward secretariat before applying.", "దరఖాస్తు చేసే ముందు గ్రామ/వార్డు సచివాలయంలో నిర్ధారించుకోండి.")}</p>
+      <p className="small muted" style={{ marginTop: 16 }}>{pick("Checked on", "పరిశీలించిన తేదీ")} {formatDate(s.checked_on, locale)}.</p>
     </div>
   );
 }

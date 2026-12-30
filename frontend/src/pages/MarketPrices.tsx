@@ -184,6 +184,8 @@ export function MarketPrices() {
       <p className="small muted page-part" data-testid="price-source">{d.from_government || !c
         ? say(["Prices are from the government's Agmarknet reports, usually once a market day.", "ధరలు ప్రభుత్వ అగ్‌మార్క్‌నెట్ నివేదికల నుంచి, సాధారణంగా మార్కెట్ రోజుకు ఒకసారి.", "ಬೆಲೆಗಳು ಸರ್ಕಾರದ ಅಗ್‌ಮಾರ್ಕ್‌ನೆಟ್ ವರದಿಗಳಿಂದ, ಸಾಮಾನ್ಯವಾಗಿ ಮಾರುಕಟ್ಟೆ ದಿನಕ್ಕೊಮ್ಮೆ."])
         : say(["Prices are entered by our editors from the market committee's daily rates.", "మార్కెట్ కమిటీ రోజువారీ ధరల నుంచి మా ఎడిటర్లు నమోదు చేసినవి.", "ಮಾರುಕಟ್ಟೆ ಸಮಿತಿಯ ದಿನದ ದರಗಳಿಂದ ನಮ್ಮ ಸಂಪಾದಕರು ದಾಖಲಿಸಿದವು."])}
+        {d.from_government && <>{" "}<a href="https://www.data.gov.in/resource/current-daily-price-various-commodities-various-markets-mandi"
+          target="_blank" rel="noopener noreferrer">Agmarknet · data.gov.in</a></>}
         {" "}{d.market.rythu ? say(["This is a farmers' market, where growers sell to households.", "ఇది రైతు బజారు, రైతులు నేరుగా అమ్మే చోటు.", "ಇದು ರೈತರು ನೇರವಾಗಿ ಮಾರುವ ಮಾರುಕಟ್ಟೆ."])
           : say(["These are wholesale prices. Local shop prices may differ.", "ఇవి హోల్‌సేల్ ధరలు; దుకాణాల్లో ఎక్కువ ఉంటాయి.", "ಇವು ಸಗಟು ಬೆಲೆಗಳು; ಅಂಗಡಿಗಳಲ್ಲಿ ಹೆಚ್ಚು."])}
         {" "}{say(["Check at the market before you sell. A market without a price says so: we never fill in a guess.", "అమ్మే ముందు మార్కెట్‌లో కనుక్కోండి. ధర రాని చోట ఆ మాటే చెబుతాం, ఊహించి రాయం.", "ಮಾರುವ ಮೊದಲು ಮಾರುಕಟ್ಟೆಯಲ್ಲಿ ಕೇಳಿ. ಬೆಲೆ ಬಾರದಿದ್ದರೆ ಹಾಗೆಂದೇ ಹೇಳುತ್ತೇವೆ, ಊಹಿಸಿ ಬರೆಯುವುದಿಲ್ಲ."])}</p>
