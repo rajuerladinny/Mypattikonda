@@ -14,6 +14,7 @@ Bengaluru pilot: Kodigehalli, measured from Sowmya Sankalp (13.004874, 77.730565
 - Shops page: `frontend/src/pages/Shops.tsx` (search, filters, lists) opens with `pages/shops/ShopsHome.tsx` from `backend/app/shop_page.py`.
 - Places to visit: `frontend/src/pages/visit/TownVisit.tsx` from `backend/app/visit_list.py`; one place's page is `visit/PlacePage.tsx` from `backend/app/visit_near.py`.
   Shared look of town pages: `components/TownPageTop.tsx` + `town-page.css`.
+- Area list pages (`/near/<area>/<kind>`): `frontend/src/pages/near/AreaList.tsx` from `near_category` in `backend/app/area_places.py`.
 - Road distances: `data/distances.json` (measured by `scripts/road_distances.py`, never by hand), `backend/app/distances.py`, `frontend/src/pages/distance/`.
 - `data/places/<area>.json` area lists (bundled by the frontend, synced to `area_places` at bootstrap).
 - `scripts/area_import.py` builds/fills area lists from OSM + Overture. `wasm/` Rust crates.

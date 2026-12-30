@@ -12,6 +12,7 @@ import type { PositionSource } from "./areaData";
 export type CityRow = {
   id: string; name: string; category: string; type: string; list: string; area: string | null;
   lat: number; lon: number; pos: PositionSource; acc: number | null; dist: number; band: number; curated: boolean;
+  kind?: string; // hospitals: which group (backend area_answers.CARE)
 };
 type Summary = { counts: Record<string, number>; nearest: Record<string, CityRow>; total: number; covered: boolean };
 

@@ -30,9 +30,9 @@
 .place-page .temple-do a:first-child { background:#ffd166; color:#14241d }
 .place-page .temple-do a:first-child small { color:#3d3210 }
 .place-page .day-from { color:var(--ink-2) } .place-page .day-from a, .place-page .temple-top p a { color:#0f5138 }
-.place-two { display:grid; grid-template-columns:auto 1fr; gap:8px; margin-top:8px }
-@media (min-width:620px) { .place-two { grid-template-columns:1fr 1fr } }
-.place-two a { display:flex; align-items:center; justify-content:center; gap:7px; min-height:52px; padding:6px 14px; border-radius:16px; background:#e9f6ef; color:#0f5138; font-weight:700; line-height:1.25; text-align:center; text-decoration:none }
+.place-two { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px }
+.place-two > a { flex:1 1 auto }
+.place-two a { display:flex; align-items:center; justify-content:center; gap:7px; min-height:52px; padding:6px 14px; border-radius:16px; background:#e9f6ef; color:#0f5138; font-weight:700; line-height:1.25; text-align:center; text-decoration:none; white-space:nowrap }
 .place-two a:hover { background:#dcefe5 }
 
 .place-towns { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; margin:0; padding:0; list-style:none }
