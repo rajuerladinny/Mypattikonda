@@ -10,6 +10,7 @@ import { OpenBadge } from "./OpenBadge";
 import { PlaceOffers } from "../pages/Business";
 import { ShopItems } from "./ShopStock";
 import { trackTap } from "./Promo";
+import { trackTap as countAction } from "./shareCount";
 import { EnquiryForm, HallAvailability, WEDDING_CATEGORIES } from "../pages/Weddings";
 import { Picture } from "./Picture";
 import { formatDate, formatShow, isStale, telHref, waNumber } from "../util";
@@ -227,6 +228,7 @@ export function PlaceView({ place, preview = false }: { place: PlaceDetail; prev
               className="btn btn-quiet"
               style={{ width: "100%" }}
               href={`https://wa.me/?text=${encodeURIComponent(shareText)}`}
+              onClick={() => countAction("listing-share")}
               target="_blank"
               rel="noopener noreferrer"
             >
@@ -236,7 +238,7 @@ export function PlaceView({ place, preview = false }: { place: PlaceDetail; prev
           {!preview && <PlaceStillRight place={place} />}
           {!preview && (
             <p className="small" style={{ marginTop: 16, marginBottom: 0 }}>
-              {t("place.wrong")} <Link to={`/contact?type=correction&place=${encodeURIComponent(place.slug)}`}>{t("footer.report")}</Link>
+              {t("place.wrong")} <Link onClick={() => countAction("listing-correction")} to={`/contact?type=correction&place=${encodeURIComponent(place.slug)}`}>{t("footer.report")}</Link>
             </p>
           )}
           {!preview && !place.is_fictional && WORSHIP.has(place.category.slug) && <p className="small" style={{ marginTop: 8, marginBottom: 0 }}>
@@ -278,7 +280,11 @@ function ContactActions({ place }: { place: PlaceDetail }) {
       <div className="btn-row">
         {actions.map((a, i) => (
           <a key={a.label} className={`btn${i === 0 ? "" : " btn-secondary"}`} href={a.href}
-            onClick={() => trackTap("place", place.id)}
+            onClick={() => {
+              trackTap("place", place.id);
+              if (a.href.startsWith("tel:")) countAction("listing-call");
+              if (a.href === place.directions_url) countAction("listing-route");
+            }}
             {...(a.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}>
             {a.label}
           </a>
@@ -354,5 +360,5 @@ function PlaceStillRight({ place }: { place: PlaceDetail }) {
   return (
     <StillRight path={`/places/${encodeURIComponent(place.slug)}/confirm`} storeKey={place.slug} show={old}
       hint={say("Phone, timings and place: tell your neighbours it's correct.", "ఫోన్, సమయాలు, స్థలం: సరైనదేనని పొరుగువారికి చెప్పండి.", "ಫೋನ್, ಸಮಯ, ಸ್ಥಳ: ಸರಿಯಿದೆ ಎಂದು ನೆರೆಹೊರೆಯವರಿಗೆ ತಿಳಿಸಿ.")}
-      wrong={<Link className="btn btn-quiet" to={`/contact?type=correction&place=${encodeURIComponent(place.slug)}`}>✏️ {say("Something changed", "ఏదో మారింది", "ಏನೋ ಬದಲಾಗಿದೆ")}</Link>} />);
+      wrong={<Link className="btn btn-quiet" onClick={() => countAction("listing-correction")} to={`/contact?type=correction&place=${encodeURIComponent(place.slug)}`}>✏️ {say("Something changed", "ఏదో మారింది", "ಏನೋ ಬದಲಾಗಿದೆ")}</Link>} />);
 }

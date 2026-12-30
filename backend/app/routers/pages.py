@@ -329,7 +329,7 @@ def _town_pages(db: Session) -> list[tuple[str, str | None]]:
     from ..models import BankBranch, Guide, Scheme, Town, TripPlan
 
     today = svc.local_today().isoformat()
-    daily = ("", "market-prices", "notices", "updates", "weather", "play", "photo-contest")
+    daily = ("", "notices", "updates", "weather", "play", "photo-contest")
     quiet = page_facts.unlisted(db)
     urls: list[tuple[str, str | None]] = [("/" + p, today if p in daily else None) for p in section_paths(db) if p not in quiet]
     urls += [("/trips/my", None), *(("/journey/" + trip, None) for trip in seo.TRIPS)]
@@ -356,9 +356,12 @@ def _town_pages(db: Session) -> list[tuple[str, str | None]]:
     from ..models import MarketPrice
     since = svc.local_today() - timedelta(days=30)
     for slug, last in db.execute(select(MarketPrice.commodity, func.max(MarketPrice.price_date))
-                                 .where(MarketPrice.market == locations.here().mandi_market, MarketPrice.price_date >= since)
+                                 .where(MarketPrice.market == locations.here().mandi_market, MarketPrice.price_date >= since,
+                                        MarketPrice.price_date <= svc.local_today())
                                  .group_by(MarketPrice.commodity)).all():
-        if slug in mandi.COMMODITIES and slug != "tomato":  # tomato is /market-prices itself
+        if slug == "tomato":  # /market-prices itself, dated by its newest price
+            urls = [(u, last.isoformat() if u == "/market-prices" else d) for u, d in urls]
+        elif slug in mandi.COMMODITIES:
             urls.append((f"/market-prices/{slug}", last.isoformat()))
     return urls
 
@@ -388,6 +391,28 @@ def security_txt():
 
 # Short addresses people are likely to type, sent to the real page.
 ALIASES = {"prices": "/market-prices", "price": "/market-prices", "tomato-price": "/market-prices"}
+
+
+# Exact old addresses only. Missing categories, demo listings and other cities stay 404.
+_OLD_CITY_LINKS = {
+    ("pattikonda", path): "bengaluru" for path in (
+        "places/cubbon-park", "places/lalbagh", "visit/dodda-basavana-gudi", "visit/melukote-cheluvanarayana",
+        "visit/srirangapatna-ranganathaswamy", "visit/bhoga-nandeeshwara", "visit/ghati-subramanya",
+        "visit/tipu-sultan-summer-palace",
+    )
+}
+_OLD_CITY_LINKS["bengaluru", "learn/spot-upi-and-online-scams"] = "pattikonda"
+
+
+def _old_city_link(db: Session, path: str) -> str | None:
+    slug = _OLD_CITY_LINKS.get((locations.here().slug, path))
+    town = locations.get(slug) if slug else None
+    if town and town.status == "published":
+        with locations.using(town):
+            target = seo.build(path, db, "en")
+            if target.found and not target.noindex:
+                return locations.path("/" + path)
+    return None
 
 
 @router.get("/{path:path}")
@@ -421,5 +446,9 @@ def spa(path: str, request: Request, db: Session = Depends(get_db)):
             return RedirectResponse(locations.path(f"/near/{to}{m.group(2) or ''}") + query, status_code=301)
     body, code = render_index((root / "index.html").read_text(encoding="utf-8"), path, db, request.query_params.get("lang", "en"),
                                wants_low_data(request))
+    if code == 404 and (destination := _old_city_link(db, path.strip("/"))):
+        lang = request.query_params.get("lang")
+        query = f"?lang={lang}" if lang in ("en", "kn", "te") else ""
+        return RedirectResponse(destination + query, status_code=301)
     main = main_copy_header(db, path, request.query_params.get("lang", "en")) if code == 200 else {}
     return HTMLResponse(body, status_code=code, headers={"Cache-Control": "no-cache", **main})

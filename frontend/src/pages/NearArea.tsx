@@ -65,7 +65,13 @@ export function NearArea() {
   }, [area?.slug]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (q.isError && !area && !isMissing(q.error)) return <LoadFailed again={() => void q.refetch()} />;
-  if ((q.isError && !area) || (area && category && !(category in area.counts))) return <NotFound />;
+  if ((q.isError && !area) || (area && category && !(category in area.counts))) return <>
+    <NotFound />
+    <div className="wrap btn-row">
+      <Link className="btn" to="/near">{t("All areas", "ಎಲ್ಲ ಪ್ರದೇಶಗಳು", "అన్ని ప్రాంతాలు")} · {city}</Link>
+      <Link className="btn btn-secondary" to="/shops">{t("Shops", "ಅಂಗಡಿಗಳು", "దుకాణాలు")}</Link>
+    </div>
+  </>;
   const crumbs = <nav className="crumbs" aria-label="Breadcrumb"><Link to="/">{city}</Link> /{" "}
     <Link to="/near">{t("All areas", "ಎಲ್ಲ ಪ್ರದೇಶಗಳು", "అన్ని ప్రాంతాలు")}</Link> / {category && area
     ? <><Link to={`/near/${slug}`}>{name}</Link> / {label}</> : name}</nav>;

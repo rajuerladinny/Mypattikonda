@@ -16,7 +16,8 @@ import { MyOoru } from "./components/MyOoru";
 import { Header } from "./components/Header";
 import { InstallPrompt } from "./components/InstallPrompt";
 import { useLang } from "./i18n";
-import { townPath, withOoru } from "./ooru";
+import { TownPicker } from "./components/TownPicker";
+import { townPath, useOoru, withOoru } from "./ooru";
 import { Home } from "./pages/Home";
 import { NotInApp } from "./components/NotInApp";
 import { NotFound } from "./pages/NotFound";
@@ -116,6 +117,21 @@ function usePrefetchOnIntent() {
   }, []);
 }
 
+function DraftNotice() {
+  const { town } = useOoru();
+  const { lang, pick } = useLang();
+  if (town.status !== "draft") return null;
+  return (
+    <aside className="bg-amber-50 text-sm text-amber-950" data-nosnippet="">
+      <div className="wrap flex flex-wrap items-center justify-between gap-2 py-2">
+        <strong>{lang === "kn" ? "ಮುನ್ನೋಟ · ಸ್ಥಳೀಯ ಮಾಹಿತಿ ಪರಿಶೀಲನೆಯಲ್ಲಿದೆ" :
+          pick("Preview · We’re checking local details", "ముందస్తు వీక్షణ · స్థానిక వివరాలను తనిఖీ చేస్తున్నాం")}</strong>
+        <TownPicker />
+      </div>
+    </aside>
+  );
+}
+
 export function App() {
   usePrefetchOnIntent();
   const { pathname } = useLocation();
@@ -125,6 +141,7 @@ export function App() {
       <CanonicalInStep />
       <Header />
       <main id="main" tabIndex={-1}>
+        <DraftNotice />
         <LowDataBar />
         <PageShell>
         <Routes>

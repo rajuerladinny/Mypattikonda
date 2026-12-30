@@ -80,3 +80,15 @@ jobs:
             case "$final" in "https://mana-ooru.com/ 200") ;; *) echo "::error::$url does not end at https://mana-ooru.com/ ($final)"; fail=1 ;; esac
           done
           exit $fail
+
+  sitemaps:
+    if: "!inputs.test_alarm && (github.event_name == 'workflow_dispatch' || github.event.schedule == '17 3 * * *')"
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts
+      - name: Verify public cities and sitemap inventory
+        run: python3 scripts/check_city_sitemaps.py

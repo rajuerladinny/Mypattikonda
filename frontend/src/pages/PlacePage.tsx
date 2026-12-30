@@ -1,3 +1,4 @@
+import { trackTap as countAction } from "../components/shareCount";
 import { NOT_IN_APP } from "../inApp";
 import { NotInApp } from "../components/NotInApp";
 import { useEffect } from "react";
@@ -40,7 +41,10 @@ export function PlacePage({ slug: fixedSlug }: { slug?: string }) {
   const station = place.category.slug === "police" && !place.is_fictional;
   return <>
     <div className="wrap mt-4 flex justify-end">
-      <button type="button" className="btn btn-small btn-quiet" aria-pressed={saved} onClick={() => togglePlace(place)}>
+      <button type="button" className="btn btn-small btn-quiet" aria-pressed={saved} onClick={() => {
+        togglePlace(place);
+        if (!saved) countAction("listing-save");
+      }}>
         <span aria-hidden="true">{saved ? "★" : "☆"}</span>
         {saved ? (lang === "kn" ? "ನನ್ನ ಊರಿನಲ್ಲಿ ಉಳಿಸಲಾಗಿದೆ" : pick("Saved in My Ooru", "నా ఊరిలో సేవ్ అయింది"))
           : (lang === "kn" ? "ನನ್ನ ಊರಿಗೆ ಉಳಿಸಿ" : pick("Save to My Ooru", "నా ఊరిలో సేవ్ చేయండి"))}

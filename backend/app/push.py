@@ -36,6 +36,7 @@ TOPIC_LABELS = {
     "week": ("Your week in town: one message on Sunday evening", "ఈ వారం మీ ఊర్లో: ఆదివారం సాయంత్రం ఒకే సందేశం"),
     "notices": ("Power cuts, water timings and town notices", "కరెంట్ కోతలు, నీటి సమయాలు, పట్టణ ప్రకటనలు"),
     "prices": ("Today's tomato price, and the week's prices every Sunday evening", "నేటి టమాటా ధర, ప్రతి ఆదివారం సాయంత్రం వారపు ధరలు"),
+    "rentals": ("New rentals in your area, once in the evening", "మీ ప్రాంతంలో కొత్త అద్దె ప్రకటనలు, సాయంత్రం ఒక్కసారి"),
     "event_eve": ("Tomorrow’s events, from 6 pm", "రేపటి కార్యక్రమాలు, సాయంత్రం 6 నుంచి"),
     "events": ("Festivals and events", "పండుగలు, కార్యక్రమాలు"),
     "exams": ("Exam dates, hall tickets and results", "పరీక్ష తేదీలు, హాల్ టికెట్లు, ఫలితాలు"),

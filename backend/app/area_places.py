@@ -750,9 +750,15 @@ def _alias_key(name: str) -> str:
     return re.sub(r"[aeu]$", "", k)
 
 
+# Areas whose page was live and then gave way to a better-known one next to it.
+MOVED_AREAS = {"bengaluru": {"byrasandra": "jayanagar"}}  # 140 m apart
+
+
 def near_alias(db: Session, slug: str) -> str | None:
     """The page an area's other spelling was folded into (for a redirect), or None."""
-    near_pages(db)
+    pages = near_pages(db)
+    if (moved := MOVED_AREAS.get(locations.here().slug, {}).get(slug)) and {p["slug"] for p in pages} & {slug, moved} == {moved}:
+        return moved
     fixed = next((slugify(good) for bad, good in AREA_FIXES.items() if slugify(bad) == slug), None)
     return fixed or _near_alias.get(locations.here().slug, {}).get(slug)
 

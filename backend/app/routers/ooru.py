@@ -116,13 +116,14 @@ def _readiness(db: Session, row: Location) -> list[dict]:
     with locations.using(town):
         # Shops and services only: places to visit (temples on the circuits, forts) are seeded from public sources.
         listing_query = select(func.count()).select_from(Place).join(Category, Place.category_id == Category.id).where(
-            Place.status == "published", Category.group_key != "visit")
+            Place.status == "published", Category.group_key != "visit", Place.is_fictional.is_(False))
         if town.slug == "bengaluru":
-            listing_query = listing_query.where(Category.group_key == "shops", Place.verified_at.is_not(None),
-                                                Place.is_fictional.is_(False))
-        places = db.scalar(listing_query) or 0
-        numbers = db.scalar(select(func.count()).select_from(EssentialNumber).where(
-            EssentialNumber.status == "published", EssentialNumber.scope == "local")) or 0  # every town has the national ones
+            listing_query = listing_query.where(Category.group_key == "shops")
+        today = svc.local_today()
+        published = db.scalar(listing_query) or 0
+        places = db.scalar(listing_query.where(Place.verified_at <= today)) or 0
+        numbers = db.scalar(select(func.count(func.distinct(EssentialNumber.number))).where(
+            EssentialNumber.status == "published", EssentialNumber.scope == "local", EssentialNumber.checked_on <= today)) or 0  # every town has the national ones
         routes = db.scalar(select(func.count()).select_from(BusRoute).where(BusRoute.status == "published")) or 0
         keys = {f["key"] for f in facts(db)}
         wa = db.get(SiteSetting, locations.key("whatsapp_links"))
@@ -133,11 +134,12 @@ def _readiness(db: Session, row: Location) -> list[dict]:
     prices = db.scalar(select(func.count()).select_from(MarketPrice)
                        .where(MarketPrice.market == row.mandi_market, MarketPrice.price_date >= week)) or 0
     # "tab": the editor tab where the item is filled in (the admin screen links straight to it).
-    tabs = {"editors": "Users", "numbers": "Numbers", "places": "Listings", "buses": "Bus routes", "pin": "Directory", "prices": "Prices", "channel": "WhatsApp"}
+    tabs = {"editors": "Users", "numbers": "Numbers", "places": "Listings", "published_places": "Listings", "buses": "Bus routes", "pin": "Directory", "prices": "Prices", "channel": "WhatsApp"}
     check = lambda key, ok, en, te, have: {"key": key, "ok": ok, "label_en": en, "label_te": te, "have": have, "tab": tabs[key]}  # noqa: E731
     checks = [
         check("editors", editors >= 1, "At least one local editor", "కనీసం ఒక స్థానిక ఎడిటర్", editors),
-        check("numbers", numbers >= 3, "The town's own numbers: hospital, police, municipality (3 or more)", "ఊరి సొంత నంబర్లు: ఆసుపత్రి, పోలీస్, మున్సిపాలిటీ (3 లేదా ఎక్కువ)", numbers),
+        check("numbers", numbers >= 3, "Checked local phone numbers (3 or more)", "పరిశీలించిన స్థానిక ఫోన్ నంబర్లు (3 లేదా ఎక్కువ)", numbers),
+        check("published_places", True, "Published shops and services", "ప్రచురించిన దుకాణాలు, సేవలు", published),
         check("places", places >= 10, "Checked shops and services (10 or more)", "పరిశీలించిన దుకాణాలు, సేవలు (10 లేదా ఎక్కువ)", places),
         check("buses", routes >= 1, "Bus routes from the town's bus station", "ఊరి బస్ స్టేషన్ నుండి బస్సు మార్గాలు", routes),
         check("pin", {"pin", "std"} <= keys, "PIN and STD codes, with a source", "పిన్, STD కోడ్‌లు (ఆధారంతో)", len({"pin", "std"} & keys)),
@@ -263,6 +265,8 @@ def city_ready(slug: str, db: Session = Depends(get_db)):
     row = _row(db, slug)
     with locations.using(locations.get(row.slug)):
         found = city_check.check(db)
+        if found:
+            found["review"] = city_check.review_queue(db)
     if found is None:
         raise HTTPException(404, "This town has no city place list.")
     return found

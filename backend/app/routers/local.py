@@ -811,7 +811,7 @@ def price_summary(market: str | None = None, db: Session = Depends(get_db)):
     if market not in mandi.MARKETS and market != locations.here().mandi_market:  # a town may be ahead of the price data
         raise HTTPException(404, "Unknown market.")
     since = svc.local_today() - timedelta(days=3)
-    rows = db.scalars(select(MarketPrice).where(MarketPrice.market == market, MarketPrice.price_date >= since - timedelta(days=7))
+    rows = db.scalars(select(MarketPrice).where(MarketPrice.market == market, MarketPrice.price_date.between(since - timedelta(days=7), svc.local_today()))
                       .order_by(MarketPrice.price_date.desc())).all()
     newest: dict[str, list] = {}
     for r in rows:
@@ -824,6 +824,7 @@ def price_summary(market: str | None = None, db: Session = Depends(get_db)):
         conv = (lambda v: v / 100) if unit == "kg" else (lambda v: v)  # rupees per kg, or rupees per quintal
         prev = rs[1] if len(rs) > 1 else None
         items.append({"slug": slug, "name_en": en, "name_te": te, "unit": unit, "date": rs[0].price_date,
+                      "source": rs[0].source,
                       "price": conv(price_value(rs[0])), "min": conv(rs[0].min_paise), "max": conv(rs[0].max_paise),
                       "previous": conv(price_value(prev)) if prev else None})
     en, te = mandi.MARKETS.get(market, (market, None))

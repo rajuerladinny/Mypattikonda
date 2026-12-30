@@ -12,7 +12,7 @@ const GROUPS: [Line["group"], string][] = [["data", "Data"], ["coverage", "Cover
 
 export function CityCheck({ slug, address, draft }: { slug: string; address: string; draft: boolean }) {
   const [on, setOn] = useState(false);
-  const q = useQuery({ queryKey: ["city-check", slug], enabled: on, queryFn: () => request<{ ok: boolean; lines: Line[] }>(`/admin/locations/${slug}/check`, auth) });
+  const q = useQuery({ queryKey: ["city-check", slug], enabled: on, queryFn: () => request<{ ok: boolean; lines: Line[]; review?: { reason: string; area: string; category: string; name: string }[] }>(`/admin/locations/${slug}/check`, auth) });
   return <div className="mt-4 rounded-2xl bg-sand p-3 text-sm" data-testid={"city-check-" + slug}>
     <div className="flex flex-wrap items-center justify-between gap-2">
       <strong>🏙️ {ta("City check")}</strong>
@@ -29,7 +29,13 @@ export function CityCheck({ slug, address, draft }: { slug: string; address: str
             {l.more && <> · {ta("Few:")} {l.more}</>}
             {l.key === "names" && !l.ok && <> · <a href={`${address}admin?tab=${encodeURIComponent("Area names")}`}>{ta("Check the names")} →</a></>}</dd>)}
         </div>)}
-      </dl></>}
+      </dl>
+      {!!q.data.review?.length && <details className="mt-3">
+        <summary>{ta("Review map listings")} ({q.data.review.length})</summary>
+        <ul>{q.data.review.map((item, i) => <li key={i}>
+          <strong>{ta(item.reason)}</strong> · {item.name} · {item.area} · {item.category}
+        </li>)}</ul>
+      </details>}</>}
   </div>;
 }
 

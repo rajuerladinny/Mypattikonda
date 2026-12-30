@@ -8,7 +8,7 @@ import { Crumbs } from "../../components/Crumbs";
 import { LoadFailed, unlessMissing } from "../../components/LoadFailed";
 import { OpenBadge } from "../../components/OpenBadge";
 import { Picture } from "../../components/Picture";
-import { trackShare } from "../../components/shareCount";
+import { trackShare, trackTap } from "../../components/shareCount";
 import { thisPageLink } from "../../components/shareLink";
 import { useLang } from "../../i18n";
 import { useOoru } from "../../ooru";
@@ -40,18 +40,22 @@ export function TripPage() {
   const road = own(trip.road_en, trip.road_te);
   const share = [title, road, trip.stops.map((s, i) => `${i + 1}. ${pick(s.place.name_en, s.place.name_te)}`).join("\n"),
     trip.maps_url, thisPageLink(lang)].filter(Boolean).join("\n");
+  const routeFirst = (town.slug === "pattikonda" && trip.slug === "kasapuram-gooty-fort")
+    || (town.slug === "anantapur" && trip.slug === "kasapuram-day-trip");
+  const route = <Route key={`${town.slug}/${trip.slug}`} trip={trip} />;
   const notes = pick(trip.notes_en ?? "", trip.notes_te);
   return (
     <div className="wrap plan">
       <Crumbs><Link to="/visit">{t("nav.visit")}</Link> / {pick(trip.title_en, trip.title_te)}</Crumbs>
       <h1>{title}</h1>
       <p className="plan-intro">{pick(trip.summary_en, trip.summary_te)}</p>
-      <Route key={`${town.slug}/${trip.slug}`} trip={trip} />
+      {!routeFirst && route}
       {road && <p data-testid="trip-road">{road}</p>}
       <div className="btn-row">
-        {trip.maps_url && <a className="btn" href={trip.maps_url} target="_blank" rel="noopener noreferrer">🗺️ {t("visit.route")}</a>}
-        <a className="btn btn-secondary" href={`https://wa.me/?text=${encodeURIComponent(share)}`} target="_blank" rel="noopener noreferrer" onClick={() => trackShare("trip")}>{t("visit.shareTrip")}</a>
+        {trip.maps_url && <a className="btn" href={trip.maps_url} onClick={() => trackTap("trip-route")} target="_blank" rel="noopener noreferrer">🗺️ {t("visit.route")}</a>}
+        <a className="btn btn-secondary" href={`https://wa.me/?text=${encodeURIComponent(share)}`} target="_blank" rel="noopener noreferrer" onClick={() => { trackShare("trip"); trackTap("trip-share"); }}>{t("visit.shareTrip")}</a>
       </div>
+      {routeFirst && route}
       {notes && <p className="notice notice-info">{notes}</p>}
       {!!trip.other_towns?.length && (
         <section className="section" aria-labelledby="pf-h">

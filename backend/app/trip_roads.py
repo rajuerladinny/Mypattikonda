@@ -100,12 +100,25 @@ def add(out) -> None:
                                                  _bare(dash).removesuffix(" యాత్ర") + end))
 
 
+def route_first(slug: str) -> bool:
+    return (locations.here().slug, slug) in {
+        ("pattikonda", "kasapuram-gooty-fort"), ("anantapur", "kasapuram-day-trip")
+    }
+
+
 def _sentence(out, known: list[float | None], back: float | None, total: int | None, lang: str, town: str) -> str | None:
     """"About 332 km by road in all: Gooty to Yaganti 73 km, Yaganti to Mahanandi 67 km, and 135 km back to Gooty." """
     names = [town, *(_bare((x.place.name_te if lang == "te" else None) or x.place.name_en) for x in out.stops)]
     parts = [(a, b, _km(k)) for a, b, k in zip(names, names[1:], known) if k is not None]
     if not parts or (not total and max(k or 0 for k in known) < NEAR):
         return None
+    # Test the route-first summary on two journeys. Keep other routes as the baseline.
+    if total and route_first(out.slug):
+        if lang == "te":
+            legs = ", ".join(f"{a} నుండి {b} {k} కి.మీ." for a, b, k in parts)
+            return f"{legs}. తిరిగి {town} {_km(back)} కి.మీ. మొత్తం రోడ్డు మార్గంలో సుమారు {total} కి.మీ."
+        legs = ". ".join(f"{a} to {b} is about {k} km by road" for a, b, k in parts)
+        return f"{legs}. Return to {town} in {_km(back)} km. Round trip about {total} km."
     if lang == "te":
         legs = ", ".join(f"{a} నుండి {b} {k} కి.మీ." for a, b, k in parts)
         return f"రోడ్డు మార్గంలో మొత్తం సుమారు {total} కి.మీ.: {legs}, తిరిగి {town} {_km(back)} కి.మీ." if total else f"రోడ్డు మార్గంలో: {legs}"

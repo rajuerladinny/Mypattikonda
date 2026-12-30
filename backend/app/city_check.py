@@ -105,3 +105,28 @@ def _age(release: str | None) -> int | None:
         return (svc.local_today() - date.fromisoformat((release or "")[:10])).days
     except ValueError:
         return None
+
+
+def review_queue(db: Session) -> list[dict]:
+    """Candidates for editors, never automatic removals. Compare names only within a small map cell."""
+    query = select(AreaPlace.ref_id, AreaPlace.name, AreaPlace.category, AreaPlace.locality,
+                   AreaPlace.lat, AreaPlace.lon).where(
+        AreaPlace.active.is_(True), AreaPlace.gone_on.is_(None), AreaPlace.decided.is_(None),
+        AreaPlace.check.is_(False)
+    ).order_by(AreaPlace.id).execution_options(yield_per=500)
+    seen = {}
+    issues = []
+    for ref, name, category, locality, lat, lon in db.execute(query):
+        words = re.findall(r"[^\W_]+", name.casefold())
+        if (category == "tuition-preschools" and set(words).intersection({"media", "realty", "logistics", "motors"})
+                and not set(words).intersection({"school", "academy", "tuition"})):
+            issues.append({"reason": "Check category", "name": name, "area": locality, "category": category})
+        elif words and len(words[0]) >= 4 and lat is not None and lon is not None:
+            key = (category, round(lat, 3), round(lon, 3), words[0])
+            other = seen.setdefault(key, (ref, name))
+            if other[0] != ref:
+                issues.append({"reason": "Possible duplicate", "name": f"{other[1]} / {name}",
+                               "area": locality, "category": category})
+        if len(issues) >= 30:
+            break
+    return issues
