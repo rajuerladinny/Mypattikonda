@@ -3,6 +3,7 @@
 ## Price page opens on a crop with a price · 30 December 2026 · in review
 
 - **Opening crop:** a market without a recent tomato price (Vijayawada) opened on "No prices" although paddy had one. `mandi.opening_crop` now chooses for the page and for what search engines read: tomato within 30 days, else the newest crop. Titles and addresses are unchanged.
+- **Crop names:** goods that only contain a crop's name (Green Chilli, Turmeric, Cotton Seed, dals) are no longer stored as that crop.
 - **Source note:** government prices no longer say "entered by our editors".
 - **First real prices (30 December):** Pattikonda tomato and Vijayawada paddy. Still to do: the market or district names for Bengaluru and Hyderabad.
 - Rollback: code only.

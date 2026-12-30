@@ -45,10 +45,17 @@ COMMODITIES: dict[str, tuple[str, str, str, tuple[str, ...]]] = {
 }
 
 
+# Agmarknet goods whose names contain one of our crops but sell at a different price: Green Chilli, Onion Green,
+# Arhar Dal, Cotton Seed, Groundnut (Split), Turmeric ("tur"), oils and so on.
+OTHER_GOODS = re.compile(r"\bgreen\b|\bdal\b|\bsplit\b|\boil\b|\bcake\b|\bcotton seed\b|\bturmeric\b|\bturnip\b|\bcapsicum\b")
+
+
 def commodity_slug(name: str) -> str | None:
     n = (name or "").lower()
+    if OTHER_GOODS.search(n):
+        return None
     for slug, (_, _, _, keys) in COMMODITIES.items():
-        if any(k in n for k in keys):
+        if any(re.search(rf"\b{re.escape(k)}", n) for k in keys):
             return slug
     return None
 

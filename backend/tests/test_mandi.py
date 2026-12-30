@@ -76,3 +76,12 @@ def test_api_fetch_with_mocked_service(db, monkeypatch):
     result = mandi.import_from_api(db, client)
     assert result["added"] == 1 and "Kurnool" in seen["districts"] and seen["params"]["api-key"] == "test-key"
     assert "filters[market]" not in seen["params"]  # whole district; Pattikonda, Adoni and Kurnool are kept
+
+
+def test_goods_that_only_sound_like_our_crops_are_left_out():
+    same = {"Tomato": "tomato", "Onion": "onion", "Dry Chillies": "chillies", "Arhar (Tur/Red Gram)(Whole)": "redgram", "Cotton": "cotton",
+            "Bengal Gram(Gram)(Whole)": "bengalgram", "Paddy(Dhan)(Common)": "paddy", "Groundnut": "groundnut", "Castor Seed": "castor"}
+    assert {n: mandi.commodity_slug(n) for n in same} == same
+    for other in ("Green Chilli", "Onion Green", "Arhar Dal(Tur Dal)", "Bengal Gram Dal (Chana Dal)", "Cotton Seed", "Groundnut (Split)",
+                  "Turmeric", "Turnip", "Green Gram (Moong)(Whole)", "Chilly Capsicum"):
+        assert mandi.commodity_slug(other) is None, other
