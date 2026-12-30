@@ -82,7 +82,7 @@ def trips(db: Session, found: list) -> list[dict]:
     return out
 
 
-def _photo(c, large: bool) -> dict | None:
+def small_photo(c, large: bool = False) -> dict | None:
     """What a picture on the page needs. The small cards get the small copies only."""
     if c.cover is None:
         return None
@@ -100,7 +100,7 @@ def data(db: Session) -> dict:
     places = []
     for c in found:
         row = {"slug": c.slug, "name_en": c.name_en, "name_te": c.name_te, "kind": c.category.slug, "km": c.town_km, "road_km": c.road_km,
-               "lat": c.latitude, "lon": c.longitude, "photo": _photo(c, c.slug == lead)}
+               "lat": c.latitude, "lon": c.longitude, "photo": small_photo(c, c.slug == lead)}
         if c.slug == lead:
             row |= {"summary": c.summary, "summary_te": c.summary_te}
         if c.open_status is not None:

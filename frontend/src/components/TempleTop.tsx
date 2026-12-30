@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
+import type { ReactNode } from "react";
 import type { PlaceDetail } from "../api";
 import { dayName, formatTime, useLang } from "../i18n";
-import { ends, isStation, touching } from "../pages/distance/data";
 import { useSay } from "../pages/PhotoContest";
 import { useOoru } from "../ooru";
 import { formatDate, telHref } from "../util";
@@ -13,14 +13,14 @@ const RANGE = /([01]\d|2[0-3]):([0-5]\d)-([01]\d|2[0-3]):([0-5]\d)/g;
 
 /** What a visitor asks first about a temple or sight: when it opens, how far it is, and the way there. Hours that only
  *  another website gives are said to be that, and never shown as "open now". */
-export function TempleTop({ place, route }: { place: PlaceDetail; route: string }) {
-  const { lang, locale, pick } = useLang();
+export function TempleTop({ place, route, children }: { place: PlaceDetail; route: string; children?: ReactNode }) {
+  const { lang, locale, pick, t } = useLang();
   const say = useSay();
   const { town } = useOoru();
   const tr = place.travel, temple = place.category.slug === "temples";
   const sure = !!(tr?.timings_official || tr?.timings_told || government(tr?.timings_source?.url)); // as the server has it (visit_page.py)
   const st = place.open_status, tm = (x: string) => formatTime(x, lang);
-  const road = touching([place.slug], town.slug).find((p) => !isStation(p) && p.km && ends(p, "en").includes(town.name_en));
+  const road = place.road_km ?? tr?.road_km, straight = place.town_km == null ? null : Math.max(1, Math.round(place.town_km));
   const day = (d: string) => new Intl.DateTimeFormat(locale, { weekday: "long", timeZone: "UTC" }).format(Date.UTC(2024, 0, 1 + WEEK.indexOf(d))); // 1 January 2024 was a Monday
   const days = (l: string) => {
     if (l === "Daily") return say("Every day", "ప్రతి రోజూ", "ಪ್ರತಿದಿನ");
@@ -43,15 +43,17 @@ export function TempleTop({ place, route }: { place: PlaceDetail; route: string 
         {[...h.value.matchAll(RANGE)].map((m) => <strong key={m[0]}>{tm(`${m[1]}:${m[2]}`)} – {tm(`${m[3]}:${m[4]}`)}</strong>)}
         {!h.value.match(RANGE) && <strong>{h.value}</strong>}
       </div>) : <p>{say("We don't have confirmed timings yet.", "నిర్ధారించిన సమయాలు మా దగ్గర ఇంకా లేవు.", "ಖಚಿತ ಸಮಯ ನಮ್ಮಲ್ಲಿ ಇನ್ನೂ ಇಲ್ಲ.")} <Link to={`/contact?type=correction&place=${place.slug}`}>{say("Do you know them? Tell us.", "మీకు తెలుసా? మాకు చెప్పండి.", "ನಿಮಗೆ ಗೊತ್ತೇ? ನಮಗೆ ತಿಳಿಸಿ.")}</Link></p>}
-      {place.hours.length > 0 && (sure ? state && <span className={`day-state ${st?.is_open ? "" : "is-over"}`}>{state}</span>
+      {place.hours.length > 0 && (sure ? state && <span className={`day-state ${st?.is_open ? "is-open" : "is-over"}`}>{state}</span>
         : <span className="day-state">{place.phone
           ? say("Not confirmed by the temple. Call before you go.", "ఆలయం నిర్ధారించలేదు. వెళ్లే ముందు ఫోన్ చేయండి.", "ದೇವಸ್ಥಾನ ಖಚಿತಪಡಿಸಿಲ್ಲ. ಹೋಗುವ ಮೊದಲು ಕರೆ ಮಾಡಿ.")
           : say("Not confirmed by the temple. Check before you go.", "ఆలయం నిర్ధారించలేదు. వెళ్లే ముందు కనుక్కోండి.", "ದೇವಸ್ಥಾನ ಖಚಿತಪಡಿಸಿಲ್ಲ. ಹೋಗುವ ಮೊದಲು ವಿಚಾರಿಸಿ.")}</span>)}
       <div className="temple-do">
         <a href={route} target="_blank" rel="noopener noreferrer"><b>🗺️ {say("Open the route", "దారి చూడండి", "ದಾರಿ ನೋಡಿ")}</b>
-          {road && <small>{say(`about ${road.km} km by road from ${town.name_en}`, `${town.name_te} నుండి రోడ్డు మార్గంలో సుమారు ${road.km} కి.మీ.`, `${town.name_te}ನಿಂದ ರಸ್ತೆಯಲ್ಲಿ ಸುಮಾರು ${road.km} ಕಿ.ಮೀ.`)}</small>}</a>
-        {place.phone && <a href={telHref(place.phone)}><b>📞 {say("Call the temple", "ఆలయానికి ఫోన్ చేయండి", "ದೇವಸ್ಥಾನಕ್ಕೆ ಕರೆ ಮಾಡಿ")}</b><small>{place.phone}</small></a>}
+          {road && <small>{say(`about ${road} km by road from ${town.name_en}`, `${town.name_te} నుండి రోడ్డు మార్గంలో సుమారు ${road} కి.మీ.`, `${town.name_te}ನಿಂದ ರಸ್ತೆಯಲ್ಲಿ ಸುಮಾರು ${road} ಕಿ.ಮೀ.`)}</small>}
+          {!road && children && (straight !== null ? <small>{say(`about ${straight} km from ${town.name_en} in a straight line`, `${town.name_te} నుండి నేరుగా సుమారు ${straight} కి.మీ.`, `${town.name_te}ನಿಂದ ನೇರವಾಗಿ ಸುಮಾರು ${straight} ಕಿ.ಮೀ.`)}</small> : place.latitude == null && <small>{t("visit.noLocation")}</small>)}</a>
+        {place.phone && <a href={telHref(place.phone)}><b>📞 {temple ? say("Call the temple", "ఆలయానికి ఫోన్ చేయండి", "ದೇವಸ್ಥಾನಕ್ಕೆ ಕರೆ ಮಾಡಿ") : say("Call them", "ఫోన్ చేయండి", "ಕರೆ ಮಾಡಿ")}</b><small>{place.phone}</small></a>}
       </div>
+      {children}
       {place.hours.length > 0 && tr?.timings_source && <p className="day-from">{tr.timings_told ? say("Told to us by the people who run it; we called to check", "నిర్వాహకులే చెప్పారు; ఫోన్ చేసి నిర్ధారించుకున్నాం", "ನಡೆಸುವವರೇ ತಿಳಿಸಿದ್ದು; ಕರೆ ಮಾಡಿ ಪರಿಶೀಲಿಸಿದ್ದೇವೆ")
         : <>{say("Timings from", "సమయాల మూలం:", "ಸಮಯದ ಮೂಲ:")} {tr.timings_source.url
           ? <a href={tr.timings_source.url} target="_blank" rel="noopener noreferrer">{tr.timings_source.title}</a> : tr.timings_source.title}</>}

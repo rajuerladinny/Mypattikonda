@@ -29,7 +29,7 @@ def test_a_temples_own_hours_are_in_the_title_and_the_first_line(client, db, sit
     assert title.startswith("Mantralayam temple timings: 6 am–2 pm, 4–8:30 pm")
     assert "Darshan every day 6 am to 2 pm and 4 pm to 8:30 pm" in description and "About 70 km by road from Pattikonda." in description
     assert "Every day 6 am to 2 pm and 4 pm to 8:30 pm" in body and "Mon, Tue" not in body
-    assert "/visit/trips/" in body and "Other sights close by" in body
+    assert "/visit/trips/" in body and "Where to go next" in body and "by road in all)" in body
 
 
 def test_hours_from_travel_guides_stay_out_of_the_title(client, db, site):  # noqa: F811

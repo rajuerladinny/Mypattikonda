@@ -1,5 +1,5 @@
-"""Road distances for the legs of the suggested trips (town -> first stop -> ... -> home) and from each town to its places
-to visit, into data/trip-roads.json.
+"""Road distances for the legs of the suggested trips (town -> first stop -> ... -> home) from each town to its places
+to visit, and from each place to the closest ones, into data/trip-roads.json.
 
 The trips, stops and places come from the live site, so an editor's trip or place is measured too. Every leg is measured by two
 route planners and kept only when both agree (see road_distances.py); a distance page's own number is used where there is
@@ -12,6 +12,7 @@ minutes; legs already in the file are kept, unless --all):
 from __future__ import annotations
 
 import json
+import math
 import sys
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
@@ -24,6 +25,7 @@ SITE = "https://mana-ooru.com/api"
 FILE = roads.FILE.with_name("trip-roads.json")
 START = {"bengaluru": [12.9778, 77.57225]}  # Kempegowda bus station (Majestic); other towns: the bus stand in distances.json
 
+NEXT = 4  # one more than the page shows: by road the third and the fourth can change places
 VIA = {"srisailam": "dornala"}  # the main road; the planners would take a forest track that is closed to visitors
 
 
@@ -31,6 +33,13 @@ def _live(town: str, path: str):
     req = urllib.request.Request(SITE + path, headers={"User-Agent": "town-list-tool/1.0", "X-Location": town})
     with urllib.request.urlopen(req, timeout=30) as r:
         return json.load(r)
+
+
+def _closest(places: list[dict]) -> list[list[dict]]:
+    """Each place with the ones its own page names under "Where to go next" (visit_near.py)."""
+    there = [p for p in places if p.get("latitude") is not None]
+    near = lambda p, q: (p["latitude"] - q["latitude"]) ** 2 + (math.cos(math.radians(p["latitude"])) * (p["longitude"] - q["longitude"])) ** 2  # noqa: E731
+    return [[p, q] for p in there for q in sorted((q for q in there if q is not p), key=lambda q: near(p, q))[:NEXT]]
 
 
 def _measure(way: list[list[float]]) -> tuple[list[float], list[float]]:
@@ -53,13 +62,15 @@ def main() -> int:
     old = json.loads(FILE.read_text(encoding="utf-8"))["legs"] if FILE.exists() and "--all" not in sys.argv else {}
     legs, wanted = {}, {}
     for town, start in towns.items():
-        ways = [([s["place"] for s in trip["stops"]], [town]) for trip in _live(town, "/trips")]
-        ways += [([place], []) for place in _live(town, "/places?group=visit&limit=100")["items"]]  # there, not back
-        for stops, home in ways:
+        places = _live(town, "/places?group=visit&limit=100")["items"]
+        ways = [([town], [s["place"] for s in trip["stops"]], [town]) for trip in _live(town, "/trips")]
+        ways += [([town], [place], []) for place in places]  # there, not back
+        ways += [([], pair, []) for pair in _closest(places)]
+        for out, stops, home in ways:
             for p in stops:
                 if p["slug"] not in points and p.get("latitude") is not None:
                     points[p["slug"]] = [p["latitude"], p["longitude"]]
-            names = [town, *(p["slug"] for p in stops), *home]
+            names = [*out, *(p["slug"] for p in stops), *home]
             for a, b in zip(names, names[1:]):
                 if frozenset((own.get(a, a), own.get(b, b))) in paged or a == b:
                     continue
