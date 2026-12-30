@@ -79,9 +79,8 @@ def _weather(db: Session, lang: str) -> str:
     if data is None:
         return ""
     here, today = locations.here(), svc.local_today()
-    # Late in the day the forecast no longer holds today's high, so the table starts tomorrow.
-    late = datetime.fromisoformat(data["fetched_at"]).astimezone(svc.local_now().tzinfo).hour >= 15
-    rows = [d for d in data["days"] if not (late and d["date"] == today.isoformat())]
+    # Without today's high (weather.py), the table starts tomorrow.
+    rows = [d for d in data["days"] if not d.get("rest")]
     heads = [_t(lang, *x) for x in (("Day", "రోజు", "ದಿನ"), ("High", "గరిష్ఠం", "ಗರಿಷ್ಠ"), ("Low", "కనిష్ఠం", "ಕನಿಷ್ಠ"), ("Rain", "వర్షం", "ಮಳೆ"))]
     mm = _t(lang, "mm", "మి.మీ", "ಮಿ.ಮೀ")
     table = "<table><tr>" + "".join(f"<th>{e(h)}</th>" for h in heads) + "</tr>" + "".join(

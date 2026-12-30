@@ -651,7 +651,7 @@ export function ServiceBooking() {
   const phone = b?.worker.phone || saved?.phone || "";
   const when = b ? `${dayLabel(b.day, true)}, ${slotLabel(b.slot)}` : "";
   const waText = b ? pickKn(
-    `ನಮಸ್ತೆ ${b.worker.name.split(" ")[0]} ಅವರೇ, ಮನ ಊರುನಲ್ಲಿ ${skillName(b.skill)} ಕೆಲಸಕ್ಕೆ ${when} ನಿಮ್ಮನ್ನು ಬುಕ್ ಮಾಡಿದ್ದೇನೆ. ಬುಕಿಂಗ್ ${b.reference}. ಸಮಸ್ಯೆ: ${b.problem}. ನಿಮ್ಮ ಮನ ಊರು ಕೆಲಸಗಾರ ಪುಟದಲ್ಲಿ ಒಪ್ಪಿಕೊಳ್ಳಿ.`, `Namaste ${b.worker.name.split(" ")[0]}, I booked you on Mana Ooru for ${SKILLS[b.skill]?.en ?? b.skill} on ${when}. Booking ${b.reference}. Problem: ${b.problem}. Please accept it on your Mana Ooru worker page.`,
+    `ನಮಸ್ತೆ ${b.worker.name.split(" ")[0]} ಅವರೇ, ನಮ್ಮ ಊರಿನಲ್ಲಿ ${skillName(b.skill)} ಕೆಲಸಕ್ಕೆ ${when} ನಿಮ್ಮನ್ನು ಬುಕ್ ಮಾಡಿದ್ದೇನೆ. ಬುಕಿಂಗ್ ${b.reference}. ಸಮಸ್ಯೆ: ${b.problem}. ನಿಮ್ಮ ನಮ್ಮ ಊರು ಕೆಲಸಗಾರ ಪುಟದಲ್ಲಿ ಒಪ್ಪಿಕೊಳ್ಳಿ.`, `Namaste ${b.worker.name.split(" ")[0]}, I booked you on Mana Ooru for ${SKILLS[b.skill]?.en ?? b.skill} on ${when}. Booking ${b.reference}. Problem: ${b.problem}. Please accept it on your Mana Ooru worker page.`,
     `నమస్తే ${b.worker.name.split(" ")[0]} గారు, మన ఊరులో ${skillName(b.skill)} పనికి ${when} మిమ్మల్ని బుక్ చేశాను. బుకింగ్ ${b.reference}. సమస్య: ${b.problem}. మీ మన ఊరు వర్కర్ పేజీలో ఒప్పుకోండి.`) : "";
   const link = b ? siteUrl(`/home-services/b/${b.reference}`) + `#k=${encodeURIComponent(key)}` : "";
 
@@ -871,7 +871,7 @@ export function MyServices() {
             {pick("Can't come", "రాలేను")}</button></>}
         {b.status === "accepted" && <>
           <a className="btn btn-small" href={`tel:${b.phone}`}>📞 {pick("Call", "కాల్")}</a>
-          <a className="btn btn-quiet btn-small" href={waLink(b.phone, pickKn(`ನಮಸ್ತೆ, ಮನ ಊರು ಬುಕಿಂಗ್ ${b.reference} ಬಗ್ಗೆ ${me?.name} ಮಾತನಾಡುತ್ತಿದ್ದೇನೆ.`, `Namaste, this is ${me?.name} from Mana Ooru about booking ${b.reference}.`, `నమస్తే, మన ఊరు బుకింగ్ ${b.reference} గురించి ${me?.name}.`))} target="_blank" rel="noreferrer">WhatsApp</a>
+          <a className="btn btn-quiet btn-small" href={waLink(b.phone, pickKn(`ನಮಸ್ತೆ, ನಮ್ಮ ಊರು ಬುಕಿಂಗ್ ${b.reference} ಬಗ್ಗೆ ${me?.name} ಮಾತನಾಡುತ್ತಿದ್ದೇನೆ.`, `Namaste, this is ${me?.name} from Mana Ooru about booking ${b.reference}.`, `నమస్తే, మన ఊరు బుకింగ్ ${b.reference} గురించి ${me?.name}.`))} target="_blank" rel="noreferrer">WhatsApp</a>
           {b.day <= today && <button type="button" className="btn btn-quiet btn-small" disabled={act.isPending} onClick={() => act.mutate({ id: b.id, action: "done" })}>{pick("Work done", "పని అయింది")}</button>}
           <button type="button" className="btn btn-quiet btn-small" disabled={act.isPending}
             onClick={() => { const note = prompt(pick("Tell the resident why you can't come", "ఎందుకు రాలేరో చెప్పండి")); if (note !== null) act.mutate({ id: b.id, action: "decline", note: note || undefined }); }}>
@@ -898,7 +898,7 @@ export function MyServices() {
         {me.status === "published" && (
           <div className="btn-row" style={{ marginTop: 12 }}>
             <Link className="btn btn-quiet btn-small" to={`/home-services/w/${me.id}`}>{pick("See my public profile", "నా పబ్లిక్ ప్రొఫైల్")}</Link>
-            <a className="btn btn-quiet btn-small" href={`https://wa.me/?text=${encodeURIComponent(pickKn(`ಮನ ಊರುನಲ್ಲಿ ನನ್ನನ್ನು ಬುಕ್ ಮಾಡಿ: `, `Book me for ${me.skills.map((s) => SKILLS[s]?.en ?? s).join(", ")} on Mana Ooru: `, `మన ఊరులో నన్ను బుక్ చేయండి: `) + shareLink(`/home-services/w/${me.id}`, lang))}`} target="_blank" rel="noreferrer">
+            <a className="btn btn-quiet btn-small" href={`https://wa.me/?text=${encodeURIComponent(pickKn(`ನಮ್ಮ ಊರಿನಲ್ಲಿ ನನ್ನನ್ನು ಬುಕ್ ಮಾಡಿ: `, `Book me for ${me.skills.map((s) => SKILLS[s]?.en ?? s).join(", ")} on Mana Ooru: `, `మన ఊరులో నన్ను బుక్ చేయండి: `) + shareLink(`/home-services/w/${me.id}`, lang))}`} target="_blank" rel="noreferrer">
               {pick("Share my profile", "నా ప్రొఫైల్ షేర్")}</a>
           </div>)}
         <div className="hs-tiles">

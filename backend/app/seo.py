@@ -1575,7 +1575,7 @@ def _area_lists(page: Page, db: Session, head: str, lang: str) -> None:
     """The town's area lists (Kodigehalli) on its Shops, Education and Doctors pages: the nearest places of each
     group as plain text, the same lists the app shows, plus a schema.org ItemList. Positions and names come from
     OpenStreetMap and Overture Maps (data/places), never from Google."""
-    from .area_places import SEO_AREA, section_groups
+    from .area_places import SEO_AREA, counted, section_groups, short_label
 
     if locations.here().slug not in SEO_AREA:
         _town_lists(page, db, head, lang)
@@ -1589,7 +1589,7 @@ def _area_lists(page: Page, db: Session, head: str, lang: str) -> None:
     kn = lang == "kn"
     total = sum(n for _en, _kn, n, _rows in groups)
     if not kn:
-        names = ", ".join(f"{n} {en.split(' and ')[0].split(',')[0].lower()}" for en, _kn, n, _rows in groups[:3])
+        names = ", ".join(counted(n, short_label(en)) for en, _kn, n, _rows in groups[:3])
         more = " and more" if len(groups) > 3 else ""
         page.description = (f"{total:,} places near {near}, Bengaluru: {names}{more}. Nearest first, with walking "
                             "distance and directions. Free, in Kannada and English.")
@@ -1638,7 +1638,7 @@ KIND_TYPES = {"temple": "HinduTemple", "mosque": "Mosque", "church": "Church", "
 def _town_lists(page: Page, db: Session, head: str, lang: str) -> None:
     """A town's places from its open map list on one of its section pages: the same places the app shows, by kind, the
     nearest to the centre first."""
-    from .area_places import KINDS, category_label, town_groups, town_kinds
+    from .area_places import KINDS, category_label, counted, town_groups, town_kinds
 
     by_kind = KINDS.get(head)
     groups = town_kinds(db, head) if by_kind else town_groups(db, head)
@@ -1648,7 +1648,7 @@ def _town_lists(page: Page, db: Session, head: str, lang: str) -> None:
     name, total = here.name_te if te else here.name_en, sum(n for _c, n, _r in groups)
     kinds = [(by_kind[c][te] if by_kind else category_label(c, lang), n) for c, n, _r in groups]
     kept = page.description if head == "temples" and page.body else ""  # its own temples' darshan hours come first
-    top = "; ".join(f"{label}: {n}" for label, n in kinds[:3]) if te else ", ".join(f"{n} {label.split(',')[0].lower()}" for label, n in kinds[:3])
+    top = "; ".join(f"{label}: {n}" for label, n in kinds[:3]) if te else ", ".join(counted(n, label.split(",")[0]) for label, n in kinds[:3])
     page.description = (f"{name}: మ్యాప్‌లో ఉన్న {total} {TOWN_LISTS[head][1]} ({top}). దూరం, మ్యాప్ లింక్‌తో, ఉచితం." if te else
                         f"{total:,} {TOWN_LISTS[head][0]} on the map in {name}: {top}. "
                         "With distance and a map link, free.")
@@ -1717,7 +1717,7 @@ def _near(page: Page, db: Session, rest: list[str], lang: str) -> bool:
     """An area page of the city list (B3): "Pharmacies near Hoodi". The nearest real places as text, with links to
     the area's other categories and to nearby areas; a schema.org ItemList. Only pages area_places.near_pages allows.
     In English, or in the city's own language (Kannada for Bengaluru, Telugu for Hyderabad)."""
-    from .area_places import NEAR_RADIUS_M, category_label, near_category, near_detail, near_neighbours, near_page
+    from .area_places import NEAR_RADIUS_M, category_label, counted, near_category, near_detail, near_neighbours, near_page, short_label
 
     if not rest:
         return _near_index(page, db, lang)
@@ -1751,7 +1751,7 @@ def _near(page: Page, db: Session, rest: list[str], lang: str) -> bool:
         exact = detail["summary"]["counts"]  # the page's figures: exact, not the grid's
         cats = [c for c in sorted(area["counts"], key=lambda c: -exact.get(c, 0)) if exact.get(c)]
         if not local:
-            top = ", ".join(f"{exact.get(c, 0)} {label(c).split(' and ')[0].split(',')[0].lower()}" for c in cats[:3])
+            top = ", ".join(counted(exact.get(c, 0), short_label(label(c))) for c in cats[:3])
             page.title = f"Shops, schools and hospitals near {name}, {city}"
             page.description = (f"Within {km} km of {name}, {city}: {top} and more. Nearest first, with distance "
                                 f"and map. Free, in {langs}.")
@@ -1899,7 +1899,7 @@ INDEPENDENT = {
           '(such as manaooru.co.in), and it is not a government site.',
     "te": 'mana-ooru.com ఒక స్వతంత్ర సైట్. "మన ఊరు" పేరుతో ఉన్న ఇతర యాప్‌లు లేదా సైట్‌లతో (ఉదా. manaooru.co.in) '
           'దీనికి సంబంధం లేదు, ఇది ప్రభుత్వ సైట్ కాదు.',
-    "kn": 'mana-ooru.com ಒಂದು ಸ್ವತಂತ್ರ ಸೈಟ್. "ಮನ ಊರು" ಹೆಸರಿನ ಬೇರೆ ಯಾವುದೇ ಆ್ಯಪ್ ಅಥವಾ ಸೈಟ್‌ಗೆ (ಉದಾ. manaooru.co.in) '
+    "kn": 'mana-ooru.com ಒಂದು ಸ್ವತಂತ್ರ ಸೈಟ್. "ನಮ್ಮ ಊರು" ಹೆಸರಿನ ಬೇರೆ ಯಾವುದೇ ಆ್ಯಪ್ ಅಥವಾ ಸೈಟ್‌ಗೆ (ಉದಾ. manaooru.co.in) '
           'ಇದಕ್ಕೆ ಸಂಬಂಧವಿಲ್ಲ, ಮತ್ತು ಇದು ಸರ್ಕಾರಿ ಸೈಟ್ ಅಲ್ಲ.',
 }
 

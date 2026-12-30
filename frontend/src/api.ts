@@ -207,7 +207,8 @@ export type AdPlacement = "home" | "news" | "shops" | "learn" | "listing" | "vis
 export interface SponsoredAd { id: number; advertiser: string; title: string; alt_text: string; click_url: string; image: { src: string; srcset: string; width: number; height: number } }
 export interface AdSenseConfig { enabled: boolean; client: string | null; slots: Partial<Record<AdPlacement, string>> }
 
-export interface WeatherDay { date: string; min_c: number; max_c: number; rain_mm: number; rain_prob: number | null; symbol: string | null }
+export interface WeatherDay { date: string; min_c: number; max_c: number; rain_mm: number; rain_prob: number | null; symbol: string | null;
+  /** Late in the day: only the hours that are left, so not the day's high. */ rest?: boolean }
 export interface Weather {
   current: { temp_c: number | null; humidity: number | null; wind_kmh: number; symbol: string | null };
   days: WeatherDay[]; rain_alert: string | null; fetched_at: string; attribution: string; stale: boolean;

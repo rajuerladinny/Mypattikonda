@@ -1,5 +1,15 @@
 # Mana Ooru progress
 
+## Six small repairs · 30 December 2026 · in review
+
+- **Name in Kannada:** "ನಮ್ಮ ಊರು" in the 15 files that still had the Telugu name in Kannada letters; a test keeps it so.
+- **Today's high in the evening:** a refreshed forecast only holds the hours to come. The day now keeps the low and high of an earlier forecast (`weather.py`); without one the picture, the ticker, the home page and the WhatsApp answer give the temperature now.
+- **Kannada pages:** Listen, Share, Sources, Change town, buses link, hours and weather notes were in English.
+- **Wording:** "1 gym or yoga centre", "ATMs", "Bus Station, Vijayawada" (names from the maps are tidied when they are loaded).
+- **Places that are not temples:** notes no longer send people to "the temple".
+- **Distances:** Annavaram's point moved to the temple in OpenStreetMap (migration 0122); Erra Matti Dibbalu is measured to where the road ends. Ten more road distances.
+- Rollback: `alembic downgrade 0121` moves the Annavaram point back; the rest is code.
+
 ## A better list page for each area and kind of place · 30 December 2026 · live (#443)
 
 - `/near/<area>/<kind>` ("Hospitals near Indiranagar") in every city: the closest place with its route and a WhatsApp share, a small map of dots drawn on the page (no map tiles; a tap names a dot), the places nearest first, "Also near" and the same kind in nearby areas. "All N" opens the whole list with 1, 3 and 5 km.

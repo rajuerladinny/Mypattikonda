@@ -71,7 +71,7 @@ export function TownStory({ data }: { data: Glance | undefined }) {
             <Part title={say("Today in {town}", "ఈరోజు {townTe}", "ಇಂದು {townTe}")}>
               <div className="grid gap-3 sm:grid-cols-3">
                 {look && weather && <Now to="/weather" icon={look.icon} label={t("wx.title")} value={`${Math.round(weather.current.temp_c!)}°C`}
-                  note={`${t(look.key)} · ${weather.days[0]?.min_c}–${weather.days[0]?.max_c}°`} />}
+                  note={weather.days[0]?.rest ? t(look.key) : `${t(look.key)} · ${weather.days[0]?.min_c}–${weather.days[0]?.max_c}°`} />}
                 {fresh && <Now to="/market-prices" icon="🍅" label={pick("Tomato price", "టమాటా ధర")} value={`₹${fresh.min_rupees}–${fresh.max_rupees} / ${pick("kg", "కిలో")}`} note={formatDate(fresh.price_date, lang === "te" ? "te-IN" : "en-IN")} />}
                 <Now to="/this-week" icon="🗓️" label={say("This week", "ఈ వారం", "ಈ ವಾರ")} value={say("Dates and events", "తేదీలు, కార్యక్రమాలు", "ದಿನಾಂಕಗಳು, ಕಾರ್ಯಕ್ರಮಗಳು")} note="" />
               </div>

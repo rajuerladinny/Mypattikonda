@@ -114,7 +114,8 @@ def test_weather_page_holds_the_forecast(client, site, db, monkeypatch):  # noqa
     kept = {"current": {}, "days": days, "rain_alert": None, "attribution": "MET Norway", "stale": False}
     for hour, today_shown in ((7, True), (20, False)):  # in the evening today's high is only that of the hours left
         at = svc.local_now().replace(hour=hour, minute=0)
-        monkeypatch.setattr(weather, "get_forecast", lambda db, at=at: {**kept, "fetched_at": at.isoformat()})
+        now = [{**d, **({"rest": True} if hour > 15 and d["date"] == today.isoformat() else {})} for d in days]
+        monkeypatch.setattr(weather, "get_forecast", lambda db, at=at, now=now: {**kept, "days": now, "fetched_at": at.isoformat()})
         text = _text(client, "/weather")
         assert "No rain expected in Pattikonda for the next 5 days. Days 31°C, nights 19°C." in text
         assert ("26°C" in text) is today_shown and f"{today - timedelta(days=1):%d-%m-%Y}" not in text

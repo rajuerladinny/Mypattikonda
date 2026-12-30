@@ -17,7 +17,7 @@ export function DirectoryFallback({category}: {category:string}) {
       {lang === "kn" ? `Google Maps ನಲ್ಲಿ ಹುಡುಕಿ · ${title}` : `Search Google Maps in ${title}`} ↗
     </a>
     <p className="mt-2 mb-0 text-sm muted">{lang === "kn"
-      ? "ಹೊರಗಿನ ಫಲಿತಾಂಶಗಳನ್ನು ಮನ ಊರು ಪರಿಶೀಲಿಸಿಲ್ಲ. ನಮ್ಮ ಫಿಲ್ಟರ್‌ಗಳು ಅಲ್ಲಿ ಅನ್ವಯಿಸುವುದಿಲ್ಲ."
+      ? "ಹೊರಗಿನ ಫಲಿತಾಂಶಗಳನ್ನು ನಮ್ಮ ಊರು ಪರಿಶೀಲಿಸಿಲ್ಲ. ನಮ್ಮ ಫಿಲ್ಟರ್‌ಗಳು ಅಲ್ಲಿ ಅನ್ವಯಿಸುವುದಿಲ್ಲ."
       : "Mana Ooru hasn’t verified these external results. Directory filters don’t apply on Google Maps."}</p>
   </div>;
 }

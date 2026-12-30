@@ -631,7 +631,7 @@ const STRINGS = {
   "visit.totalKm": ["About {k} km in all, in straight lines from {town} and back; the road distance is more.", "{townTe} నుండి వెళ్ళి రావడానికి సరళ రేఖలో మొత్తం సుమారు {k} కి.మీ; రోడ్డు దూరం ఎక్కువ."],
   "visit.leg": ["{k} km from the previous stop", "ముందు క్షేత్రం నుండి {k} కి.మీ"],
   "visit.legFirst": ["{k} km from {town}", "{townTe} నుండి {k} కి.మీ"],
-  "visit.timingsNote": ["Timings, fees and darshan rules change; always confirm with the temple.", "సమయాలు, రుసుములు, దర్శన నియమాలు మారుతుంటాయి; ఆలయం వద్ద తప్పక నిర్ధారించుకోండి."],
+  "visit.timingsNote": ["Timings, fees and darshan rules change; always confirm before you go.", "సమయాలు, రుసుములు, దర్శన నియమాలు మారుతుంటాయి; వెళ్లే ముందు తప్పక నిర్ధారించుకోండి."],
   "visit.notChecked": ["Compiled from public sources and not yet checked locally. Spotted a mistake? Tell us.", "ప్రచురిత ఆధారాల నుండి సేకరించాం, ఇంకా స్థానికంగా సరిచూడలేదు. తప్పు కనిపిస్తే మాకు చెప్పండి."],
   "visit.sources": ["Sources", "ఆధారాలు"],
   "visit.buses": ["Buses from {town}", "{townTe} నుండి బస్సులు"],

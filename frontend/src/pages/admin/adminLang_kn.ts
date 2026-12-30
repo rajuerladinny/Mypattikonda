@@ -18,7 +18,7 @@ export const KN: Record<string, string> = {
   "Jobs": "ಉದ್ಯೋಗಗಳು", "Numbers": "ಸಂಖ್ಯೆಗಳು", "News": "ಸುದ್ದಿ", "Learn": "ಕಲಿಯಿರಿ", "Categories": "ವಿಭಾಗಗಳು",
   "Photos & slides": "ಫೋಟೋಗಳು, ಸ್ಲೈಡ್‌ಗಳು", "History": "ಇತಿಹಾಸ", "Bus routes": "ಬಸ್ ಮಾರ್ಗಗಳು", "Banks": "ಬ್ಯಾಂಕ್‌ಗಳು",
   "Directory": "ಮಾಹಿತಿ ಕೋಶ", "Guides": "ಮಾರ್ಗದರ್ಶಿಗಳು", "Polls": "ಸಮೀಕ್ಷೆಗಳು", "Trips": "ಪ್ರವಾಸಗಳು", "Schemes": "ಯೋಜನೆಗಳು",
-  "Towns": "ಪ್ರದೇಶಗಳು", "Mana Ooru towns": "ಮನ ಊರು ಊರುಗಳು", "WhatsApp": "ವಾಟ್ಸಾಪ್", "Ads": "ಜಾಹೀರಾತುಗಳು", "Income": "ಆದಾಯ",
+  "Towns": "ಪ್ರದೇಶಗಳು", "Mana Ooru towns": "ನಮ್ಮ ಊರು ಪಟ್ಟಣಗಳು", "WhatsApp": "ವಾಟ್ಸಾಪ್", "Ads": "ಜಾಹೀರಾತುಗಳು", "Income": "ಆದಾಯ",
   "Stats": "ಅಂಕಿಅಂಶಗಳು", "Activity": "ಚಟುವಟಿಕೆ", "Users": "ಬಳಕೆದಾರರು", "Account": "ಖಾತೆ", "Help": "ಸಹಾಯ",
   // short words
   "Ad": "ಜಾಹೀರಾತು", "Who": "ಯಾರು", "Job": "ಉದ್ಯೋಗ", "Now": "ಈಗ", "All": "ಎಲ್ಲಾ", "New": "ಹೊಸ", "Role": "ಪಾತ್ರ", "Code": "ಕೋಡ್",

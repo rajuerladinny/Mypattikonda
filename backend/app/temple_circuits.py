@@ -194,7 +194,7 @@ MORE_TEMPLES: list[dict] = [
                      "Kakinada district. It was first built in 1891 and rebuilt in 1933–34. Its collective Satyanarayana "
                      "Vratam draws thousands of devotees, above all in the month of Karthika. Annavaram is about 120 km "
                      "from Visakhapatnam on National Highway 16 and has a railway station."),
-        locality="Annavaram", latitude=17.2833, longitude=82.3833,
+        locality="Annavaram", latitude=17.28336, longitude=82.40253,
         travel=dict(
             deity_en="Sri Veera Venkata Satyanarayana Swamy (Vishnu)", deity_te="శ్రీ వీర వెంకట సత్యనారాయణ స్వామి",
             district="Kakinada", state="Andhra Pradesh",

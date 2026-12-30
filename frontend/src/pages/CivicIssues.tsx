@@ -82,7 +82,7 @@ function Offices({ offices }: { offices: Office[] }) {
     <h2 id="ci-off">🏛️ {w("Complain officially too", "అధికారికంగా కూడా ఫిర్యాదు చేయండి", "ಅಧಿಕೃತವಾಗಿಯೂ ದೂರು ನೀಡಿ")}</h2>
     <p>{w("Mana Ooru is not a government office. A report here tells your neighbours; it does not reach the office by itself.",
       "మన ఊరు ప్రభుత్వ కార్యాలయం కాదు. ఇక్కడ తెలిపినది మీ ఇరుగుపొరుగుకు తెలుస్తుంది; అది తనంతట తానే కార్యాలయానికి చేరదు.",
-      "ಮನ ಊರು ಸರ್ಕಾರಿ ಕಚೇರಿ ಅಲ್ಲ. ಇಲ್ಲಿನ ವರದಿ ನಿಮ್ಮ ನೆರೆಹೊರೆಗೆ ತಿಳಿಯುತ್ತದೆ; ಅದು ತಾನಾಗಿಯೇ ಕಚೇರಿಗೆ ತಲುಪುವುದಿಲ್ಲ.")}</p>
+      "ನಮ್ಮ ಊರು ಸರ್ಕಾರಿ ಕಚೇರಿ ಅಲ್ಲ. ಇಲ್ಲಿನ ವರದಿ ನಿಮ್ಮ ನೆರೆಹೊರೆಗೆ ತಿಳಿಯುತ್ತದೆ; ಅದು ತಾನಾಗಿಯೇ ಕಚೇರಿಗೆ ತಲುಪುವುದಿಲ್ಲ.")}</p>
     <ul className="ci-offices">{offices.map((o) => <li key={o.key}><a href={o.url} target="_blank" rel="noreferrer">{officeName(o, w)} ↗</a></li>)}</ul>
     <p className="ci-small"><Link to="/emergency">{w("Phone numbers for your town", "మీ ఊరి ఫోన్ నంబర్లు", "ನಿಮ್ಮ ಊರಿನ ಫೋನ್ ಸಂಖ್ಯೆಗಳು")}</Link></p>
   </section>;

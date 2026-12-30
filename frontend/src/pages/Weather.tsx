@@ -9,11 +9,9 @@ import "../components/day-pages.css";
 function WeekCard({ w }: { w: Weather }) {
   const { t, locale, lang } = useLang();
   const now = weatherLook(w.current.symbol), line = w.line?.[lang];
-  // After three in the afternoon the forecast no longer holds today's high, only what is left of the day.
-  const late = Number(new Intl.DateTimeFormat("en-GB", { hour: "2-digit", hourCycle: "h23", timeZone: "Asia/Kolkata" }).format(new Date(w.fetched_at))) >= 15;
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
   const days = w.days.filter((d) => d.date >= today);
-  const shown = days.filter((d) => !(late && d.date === today)), lo = Math.min(...shown.map((d) => d.min_c)), hi = Math.max(...shown.map((d) => d.max_c)), wide = Math.max(1, hi - lo);
+  const shown = days.filter((d) => !d.rest), lo = Math.min(...shown.map((d) => d.min_c)), hi = Math.max(...shown.map((d) => d.max_c)), wide = Math.max(1, hi - lo);
   return (
     <section className="day-top" aria-labelledby="wx-now-h" data-testid="week-weather">
       <h2 id="wx-now-h">{t("wx.now")}</h2>
@@ -23,7 +21,7 @@ function WeekCard({ w }: { w: Weather }) {
       {line && <p className="day-say">{line}</p>}
       <ul className="day-week" aria-label={t("wx.week")}>
         {days.map((d) => {
-          const tonight = late && d.date === today, sky = weatherLook(d.symbol);
+          const tonight = !!d.rest && d.date === today, sky = weatherLook(d.symbol);
           // The day's one symbol can be a clear sky although it rains at another hour.
           const look = d.rain_mm >= 1 && /☀|🌤|⛅/.test(sky.icon) ? weatherLook("lightrain") : tonight && sky.icon === "☀️" ? { ...sky, icon: "🌙" } : sky;
           return <li key={d.date}>

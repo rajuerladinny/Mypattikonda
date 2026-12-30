@@ -11,6 +11,7 @@ ShopPosition (an editor, or two residents, standing there) beats the file. See d
 from __future__ import annotations
 
 import json
+import re
 from collections import OrderedDict
 from functools import lru_cache
 from pathlib import Path
@@ -42,7 +43,7 @@ def files() -> dict[str, dict]:
 
 
 def _row(p: dict) -> dict:
-    return {"list": p["list"], "name": p["name"], "category": p["category"], "type": p["type"],
+    return {"list": p["list"], "name": tidy_name(p["name"]), "category": p["category"], "type": p["type"],
             "locality": p.get("area", ""), "band": int(p["band"]), "lat": p.get("lat"), "lon": p.get("lon"),
             "pos_source": p.get("pos"), "pos_accuracy": p.get("acc"), "check": bool(p.get("check"))}
 
@@ -265,6 +266,28 @@ CATEGORY_TE: dict[str, str] = {
     "malls-entertainment": "మాల్స్, వినోదం", "parks": "పార్కులు", "transport-stops": "బస్ స్టాపులు, మెట్రో స్టేషన్లు",
     "petrol-bunks": "పెట్రోల్ బంకులు", "post-offices": "పోస్టాఫీసులు", "police": "పోలీస్ స్టేషన్లు", "cinemas": "సినిమా థియేటర్లు",
 }
+
+
+PLAIN_ONE = {"bus": "bus", "churches": "church", "pharmacies": "pharmacy"}
+
+
+def counted(n: int, label: str) -> str:
+    """"7 banks and ATMs", "1 bank or ATM": an English heading in the middle of a sentence."""
+    words = [w if w.isupper() or w[:2].isupper() or w == "Metro" else w.lower() for w in label.split(" ")]
+    if n == 1:
+        words = ["or" if w == "and" else PLAIN_ONE.get(w) or (w[:-1] if w.endswith("s") and not w.endswith("ss") else w) for w in words]
+    return f"{n:,} {' '.join(words)}"
+
+
+def short_label(label: str) -> str:
+    """"Hospitals" for "Hospitals and clinics", but all of "Bike and car mechanics"."""
+    first = label.split(" and ")[0].split(",")[0]
+    return first if first.endswith("s") else label
+
+
+def tidy_name(name: str) -> str:
+    """The maps have names such as "Bus Station  , Tenali": one space after a comma, none before it."""
+    return re.sub(r"\s*,\s*", ", ", re.sub(r"\s+", " ", name)).strip(" ,") if re.search(r"\s,|\s\s", name) else name
 
 
 def category_label(category: str, lang: str = "en") -> str:

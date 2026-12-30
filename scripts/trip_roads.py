@@ -26,6 +26,7 @@ FILE = roads.FILE.with_name("trip-roads.json")
 START = {"bengaluru": [12.9778, 77.57225]}  # Kempegowda bus station (Majestic); other towns: the bus stand in distances.json
 
 NEXT = 4  # one more than the page shows: by road the third and the fourth can change places
+ROAD_END = {"erra-matti-dibbalu": [17.869684, 83.435193]}  # the hills are 700 m from the road: where the car stops
 VIA = {"srisailam": "dornala"}  # the main road; the planners would take a forest track that is closed to visitors
 
 
@@ -57,6 +58,7 @@ def main() -> int:
     data = json.loads(roads.FILE.read_text(encoding="utf-8"))
     towns = {k: p["point"] for k, p in data["places"].items() if p.get("town")} | START
     points = {p["visit"]: p["point"] for p in data["places"].values() if p.get("visit")}
+    points |= ROAD_END
     own = {p["visit"]: k for k, p in data["places"].items() if p.get("visit")}
     paged = {frozenset((p["a"], p["b"])) for p in data["pairs"] if "slug" not in p}
     old = json.loads(FILE.read_text(encoding="utf-8"))["legs"] if FILE.exists() and "--all" not in sys.argv else {}

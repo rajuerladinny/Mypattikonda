@@ -172,10 +172,10 @@ def hours_line(place: Place, lang: str) -> str:
         return _t(lang, f"{'Darshan' if temple else 'Open'} {at}{_source(place, lang)}.",
                   f"{'దర్శనం' if temple else 'తెరిచి ఉండేది'}: {at}{_source(place, lang)}.",
                   f"{'ದರ್ಶನ' if temple else 'ತೆರೆದಿರುವ ಸಮಯ'}: {at}{_source(place, lang)}.")
-    call = place.phone
-    return _t(lang, f"Listed as open {at}; not confirmed by the temple, so " + (f"call {call} before you go." if call else "check before you go."),
-              f"{at} తెరిచి ఉంటుందని జాబితాల్లో ఉంది; ఆలయం నిర్ధారించలేదు. " + (f"వెళ్లే ముందు {call}కి ఫోన్ చేయండి." if call else "వెళ్లే ముందు కనుక్కోండి."),
-              f"{at} ತೆರೆದಿರುತ್ತದೆ ಎಂದು ಪಟ್ಟಿಗಳಲ್ಲಿದೆ; ದೇವಸ್ಥಾನ ಖಚಿತಪಡಿಸಿಲ್ಲ. " + (f"ಹೋಗುವ ಮೊದಲು {call}ಗೆ ಕರೆ ಮಾಡಿ." if call else "ಹೋಗುವ ಮೊದಲು ವಿಚಾರಿಸಿ."))
+    call, temple = place.phone, place.category.slug == "temples"
+    return _t(lang, f"Listed as open {at}; not confirmed by {'the temple' if temple else 'the place itself'}, so " + (f"call {call} before you go." if call else "check before you go."),
+              f"{at} తెరిచి ఉంటుందని జాబితాల్లో ఉంది; {'ఆలయం' if temple else 'నిర్వాహకులు'} నిర్ధారించలేదు. " + (f"వెళ్లే ముందు {call}కి ఫోన్ చేయండి." if call else "వెళ్లే ముందు కనుక్కోండి."),
+              f"{at} ತೆರೆದಿರುತ್ತದೆ ಎಂದು ಪಟ್ಟಿಗಳಲ್ಲಿದೆ; {'ದೇವಸ್ಥಾನ' if temple else 'ನಿರ್ವಾಹಕರು'} ಖಚಿತಪಡಿಸಿಲ್ಲ. " + (f"ಹೋಗುವ ಮೊದಲು {call}ಗೆ ಕರೆ ಮಾಡಿ." if call else "ಹೋಗುವ ಮೊದಲು ವಿಚಾರಿಸಿ."))
 
 
 def description(place: Place, lang: str) -> str:

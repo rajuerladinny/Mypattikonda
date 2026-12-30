@@ -133,7 +133,7 @@ export function LocationFirst() {
   const share = o.step === "asked" ? waLink(say(
     `I asked Mana Ooru to cover ${o.area} — a free local guide with nearby shops, schools and services. Ask for your area too: ${thisPageLink(lang)}`,
     `${o.area}ను కవర్ చేయమని మన ఊరును అడిగాను — దగ్గరి దుకాణాలు, బడులు, సేవలతో ఉచిత స్థానిక గైడ్. మీ ప్రాంతం కోసమూ అడగండి: ${thisPageLink(lang)}`,
-    `${o.area} ಸೇರಿಸಲು ಮನ ಊರು ಅನ್ನು ಕೇಳಿದ್ದೇನೆ — ಹತ್ತಿರದ ಅಂಗಡಿ, ಶಾಲೆ, ಸೇವೆಗಳ ಉಚಿತ ಸ್ಥಳೀಯ ಮಾರ್ಗದರ್ಶಿ. ನಿಮ್ಮ ಪ್ರದೇಶಕ್ಕೂ ಕೇಳಿ: ${thisPageLink(lang)}`)) : "";
+    `${o.area} ಸೇರಿಸಲು ನಮ್ಮ ಊರು ಅನ್ನು ಕೇಳಿದ್ದೇನೆ — ಹತ್ತಿರದ ಅಂಗಡಿ, ಶಾಲೆ, ಸೇವೆಗಳ ಉಚಿತ ಸ್ಥಳೀಯ ಮಾರ್ಗದರ್ಶಿ. ನಿಮ್ಮ ಪ್ರದೇಶಕ್ಕೂ ಕೇಳಿ: ${thisPageLink(lang)}`)) : "";
   const areas = top.data?.areas ?? [];
   const most = Math.max(1, ...areas.map((a) => a.count));
 
@@ -152,7 +152,7 @@ export function LocationFirst() {
           : say(`You're about ${km} km from Bengaluru`, `మీరు బెంగళూరు నుంచి సుమారు ${km} కి.మీ. దూరంలో ఉన్నారు`, `ನೀವು ಬೆಂಗಳೂರಿನಿಂದ ಸುಮಾರು ${km} ಕಿಮೀ ದೂರದಲ್ಲಿದ್ದೀರಿ`)}</h2>
         <p>{o.step === "asked"
           ? say("Share it with neighbours: the areas most people ask for come next.", "పొరుగువారితో పంచుకోండి: ఎక్కువ మంది అడిగిన ప్రాంతాలు ముందు వస్తాయి.", "ನೆರೆಹೊರೆಯವರೊಂದಿಗೆ ಹಂಚಿಕೊಳ್ಳಿ: ಹೆಚ್ಚು ಜನ ಕೇಳಿದ ಪ್ರದೇಶಗಳು ಮೊದಲು ಬರುತ್ತವೆ.")
-          : say("Mana Ooru covers Bengaluru today. Tell us your town or area and we'll add the places most people ask for.", "మన ఊరు ప్రస్తుతం బెంగళూరును కవర్ చేస్తుంది. మీ ఊరు లేదా ప్రాంతం చెప్పండి, ఎక్కువ మంది అడిగినవి జోడిస్తాం.", "ಮನ ಊರು ಇಂದು ಬೆಂಗಳೂರು ಮಾತ್ರ. ನಿಮ್ಮ ಊರು ಅಥವಾ ಪ್ರದೇಶ ತಿಳಿಸಿ, ಹೆಚ್ಚು ಜನ ಕೇಳಿದವನ್ನು ಸೇರಿಸುತ್ತೇವೆ.")}</p>
+          : say("Mana Ooru covers Bengaluru today. Tell us your town or area and we'll add the places most people ask for.", "మన ఊరు ప్రస్తుతం బెంగళూరును కవర్ చేస్తుంది. మీ ఊరు లేదా ప్రాంతం చెప్పండి, ఎక్కువ మంది అడిగినవి జోడిస్తాం.", "ನಮ್ಮ ಊರು ಇಂದು ಬೆಂಗಳೂರು ಮಾತ್ರ. ನಿಮ್ಮ ಊರು ಅಥವಾ ಪ್ರದೇಶ ತಿಳಿಸಿ, ಹೆಚ್ಚು ಜನ ಕೇಳಿದವನ್ನು ಸೇರಿಸುತ್ತೇವೆ.")}</p>
       </> : <>
         <span className="locate-eyebrow">{say("Outside our area for now", "ప్రస్తుతానికి మా ప్రాంతం బయట", "ಸದ್ಯಕ್ಕೆ ನಮ್ಮ ಪ್ರದೇಶದ ಹೊರಗೆ")}</span>
         <h2 id="locate-title">{say(`You asked for ${o.area}`, `మీరు ${o.area} కోసం అడిగారు`, `ನೀವು ${o.area}ಗೆ ಕೇಳಿದ್ದೀರಿ`)}</h2>
