@@ -860,6 +860,14 @@ def latest_price(db: Session, commodity: str = "tomato") -> MarketPrice | None:
                      .order_by(MarketPrice.price_date.desc()).limit(1))
 
 
+def opening_price(db: Session) -> MarketPrice | None:
+    """The newest price of the crop the town's price page opens on."""
+    from . import mandi
+
+    crop = mandi.opening_crop(mandi.newest_dates(db, locations.here().mandi_market, today()), today())
+    return latest_price(db, crop) if crop else None
+
+
 def _price_sentence(p: MarketPrice, lang: str) -> str:
     from .mandi import COMMODITIES, MARKETS
 
@@ -1303,7 +1311,7 @@ def build(path: str, db: Session, lang: str) -> Page:
             return _not_found(lang)
     elif head == "market-prices":
         # Search engines already show these pages: the title and the listing stay, with or without a price today.
-        if p := latest_price(db):
+        if p := opening_price(db):
             dated = _price_sentence(p, lang) + (f" · {p.source}" if p.source else "")
             page.description = dated + " " + page.description
             page.body = f"<p><strong>{e(dated)}</strong></p>"

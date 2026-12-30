@@ -1,6 +1,14 @@
 # Mana Ooru progress
 
-## The data.gov.in key stays out of logs · 30 December 2026 · in review
+## Price page opens on a crop with a price · 30 December 2026 · in review
+
+- **Opening crop:** a market without a recent tomato price (Vijayawada) opened on "No prices" although paddy had one. `mandi.opening_crop` now chooses for the page and for what search engines read: tomato within 30 days, else the newest crop. Titles and addresses are unchanged.
+- **Crop names:** goods that only contain a crop's name (Green Chilli, Turmeric, Cotton Seed, dals) are no longer stored as that crop.
+- **Source note:** government prices no longer say "entered by our editors".
+- **First real prices (30 December):** Pattikonda tomato and Vijayawada paddy. Still to do: the market or district names for Bengaluru and Hyderabad.
+- Rollback: code only.
+
+## The data.gov.in key stays out of logs · 30 December 2026 · live (#445)
 
 - **Why:** the key travels in the web address, and a failed request put the whole address in the error: in the server log, and on the screen of an editor who taps "fetch prices". Found before the live site had used the key.
 - **Now:** prices and air quality both ask through `backend/app/data_gov.py`, whose errors never carry the address (`tests/test_data_gov.py`).

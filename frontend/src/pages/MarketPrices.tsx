@@ -17,24 +17,27 @@ export function MarketPrices() {
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const { crop: pathCrop } = useParams();
-  const crop = pathCrop ?? params.get("crop") ?? "tomato";
   const { town } = useOoru();
   const home = town.mandi_market ?? town.name_en;
   const market = params.get("market") ?? home;
   const markets = useQuery({ queryKey: ["markets"], queryFn: api.markets });
   const crops = useQuery({ queryKey: ["commodities", market], queryFn: () => api.commodities(market) });
+  // Without a crop in the address the server says which one to open on: tomato, or another in a market without it.
+  const opening = crops.data?.find((c) => c.opens)?.slug ?? "tomato";
+  const crop = pathCrop ?? params.get("crop") ?? opening;
   const marketInfo = markets.data?.find((m) => m.name === market);
   const marketName = marketInfo ? pick(marketInfo.name_en, marketInfo.name_te) : market;
   const go = (next: { crop?: string; market?: string }) => {
-    const c = next.crop ?? crop, m = next.market ?? market;
+    const m = next.market ?? market;
     const p = new URLSearchParams();
     if (m !== home) p.set("market", m);
     if (params.get("lang")) p.set("lang", params.get("lang")!);
     const qs = p.toString();
     // each crop has its own address (/market-prices/groundnut), which search engines can list
-    navigate(`${c === "tomato" ? "/market-prices" : `/market-prices/${c}`}${qs ? `?${qs}` : ""}`, { replace: true });
+    navigate(`${next.crop ? cropPath(next.crop) : "/market-prices"}${qs ? `?${qs}` : ""}`, { replace: true });
   };
-  const cropPath = (c: string) => (c === "tomato" ? "/market-prices" : `/market-prices/${c}`);
+  // tomato is the main page, unless this market opens on another crop
+  const cropPath = (c: string) => (c === "tomato" && opening === "tomato" ? "/market-prices" : `/market-prices/${c}`);
   const current = crops.data?.find((c) => c.slug === crop);
   const cropName = current ? pick(current.name_en, current.name_te) : t("price.title");
   useTitle(current ? t("price.cropTitle", { c: cropName }) : t("price.pageTitle"));
@@ -57,7 +60,7 @@ export function MarketPrices() {
         <div className="seg" role="group" aria-label={t("price.markets")} style={{ marginBottom: 12 }}>
           {markets.data.map((m) => (
             <button key={m.name} type="button" className={`seg-btn${m.name === market ? " on" : ""}`} aria-pressed={m.name === market}
-              onClick={() => go({ market: m.name, crop: "tomato" })}>{pick(m.name_en, m.name_te)}</button>
+              onClick={() => go({ market: m.name })}>{pick(m.name_en, m.name_te)}</button>
           ))}
         </div>
       )}
@@ -73,7 +76,7 @@ export function MarketPrices() {
       )}
       {!ready && <div className="skeleton" style={{ height: 280 }} aria-hidden="true" />}
       {q.isError && !d && <LoadFailed again={() => void q.refetch()} />}
-      {d && !d.latest && <div className="panel panel-mist">
+      {ready && d && !d.latest && <div className="panel panel-mist">
         <p>{t("price.none")}</p>
         <Link className="btn btn-quiet" to="/alerts#price-alerts">{t("price.alertMe")}</Link>
       </div>}
@@ -110,7 +113,7 @@ export function MarketPrices() {
         </details>
       )}
       {ready && <WeekTable market={market} crop={crop} onPick={(c) => { go({ crop: c }); window.scrollTo({ top: 0, behavior: "smooth" }); }} />}
-      {ready && d?.latest && <p className="small muted" style={{ marginTop: 24, maxWidth: 720 }}>{crops.data && crops.data.length > 1 || market !== home ? t("price.disclaimerAll", { m: marketName }) : t("price.disclaimer")}</p>}
+      {ready && d?.latest && <p className="small muted" style={{ marginTop: 24, maxWidth: 720 }}>{d.latest.source?.startsWith("Agmarknet") ? t("price.disclaimerGov", { m: marketName }) : crops.data && crops.data.length > 1 || market !== home ? t("price.disclaimerAll", { m: marketName }) : t("price.disclaimer")}</p>}
     </div>
   );
 }
@@ -136,12 +139,12 @@ function WeekTable({ market, crop, onPick }: { market: string; crop: string; onP
           const c = x.change_pct;
           return (
             <li key={x.slug}>
-              <a href={x.slug === "tomato" ? "/market-prices" : `/market-prices/${x.slug}`} onClick={(e) => { e.preventDefault(); onPick(x.slug); }}
+              <a href={townPath(`/market-prices/${x.slug}`)} onClick={(e) => { e.preventDefault(); onPick(x.slug); }}
                 aria-current={x.slug === crop ? "true" : undefined}
                 className={`flex items-center gap-3 rounded-2xl border p-3 text-ink no-underline shadow-sm ${x.slug === crop ? "border-turmeric-400 bg-turmeric-50" : "border-clay bg-white"}`}>
                 <span className="min-w-0 flex-1">
                   <strong className="block text-leaf-700 underline">{pick(x.name_en, x.name_te)}</strong>
-                  <span className="small muted block">{inr(x.low.price)} – {inr(x.high.price)} · {x.days} {T("market days", "మార్కెట్ రోజులు", "ಮಾರುಕಟ್ಟೆ ದಿನಗಳು")}</span>
+                  <span className="small muted block">{inr(x.low.price)} – {inr(x.high.price)} · {x.days} {x.days === 1 ? T("market day", "మార్కెట్ రోజు", "ಮಾರುಕಟ್ಟೆ ದಿನ") : T("market days", "మార్కెట్ రోజులు", "ಮಾರುಕಟ್ಟೆ ದಿನಗಳು")}</span>
                 </span>
                 <span className="text-right">
                   <strong className="block whitespace-nowrap">{inr(x.average)}<span className="small font-normal">{per(x.unit)}</span></strong>

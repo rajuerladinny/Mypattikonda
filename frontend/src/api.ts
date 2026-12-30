@@ -172,7 +172,7 @@ export interface MarketPrice {
   note: string | null;
   source: string | null;
 }
-export interface Commodity { slug: string; name_en: string; name_te: string; unit: "kg" | "quintal"; latest: string }
+export interface Commodity { slug: string; name_en: string; name_te: string; unit: "kg" | "quintal"; latest: string; opens?: boolean }
 export interface MarketPrices { market: string; commodity: string; unit: "kg" | "quintal"; latest: MarketPrice | null; previous: MarketPrice | null; history: MarketPrice[] }
 
 export type NewsSection = "cricket" | "cinema" | "trending" | "tirumala" | "tech" | "jobs" | "agri" | "health";

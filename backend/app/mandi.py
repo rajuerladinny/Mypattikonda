@@ -19,7 +19,7 @@ from collections import defaultdict
 from datetime import date, datetime
 
 import httpx
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from . import data_gov
@@ -45,10 +45,17 @@ COMMODITIES: dict[str, tuple[str, str, str, tuple[str, ...]]] = {
 }
 
 
+# Agmarknet goods whose names contain one of our crops but sell at a different price: Green Chilli, Onion Green,
+# Arhar Dal, Cotton Seed, Groundnut (Split), Turmeric ("tur"), oils and so on.
+OTHER_GOODS = re.compile(r"\bgreen\b|\bdal\b|\bsplit\b|\boil\b|\bcake\b|\bcotton seed\b|\bturmeric\b|\bturnip\b|\bcapsicum\b")
+
+
 def commodity_slug(name: str) -> str | None:
     n = (name or "").lower()
+    if OTHER_GOODS.search(n):
+        return None
     for slug, (_, _, _, keys) in COMMODITIES.items():
-        if any(k in n for k in keys):
+        if any(re.search(rf"\b{re.escape(k)}", n) for k in keys):
             return slug
     return None
 
@@ -97,6 +104,28 @@ MARKETS: dict[str, tuple[str, str]] = {
     "Vijayawada": ("Vijayawada", "విజయవాడ"),
     "Visakhapatnam": ("Visakhapatnam", "విశాఖపట్నం"),
 }
+
+
+OPENING_DAYS = 30
+
+
+def opening_crop(latest: dict[str, date], today: date) -> str | None:
+    """The crop a market's price page opens on, from each crop's newest price date: tomato while its price is
+    recent, else the crop with the newest price. None when the market has no price at all."""
+    if not latest:
+        return None
+    if "tomato" in latest and (today - latest["tomato"]).days <= OPENING_DAYS:
+        return "tomato"
+    order = list(COMMODITIES)
+    return min(latest, key=lambda c: (-latest[c].toordinal(), order.index(c)))
+
+
+def newest_dates(db: Session, market: str, today: date) -> dict[str, date]:
+    """Each known crop's newest price date at a market."""
+    rows = db.execute(select(MarketPrice.commodity, func.max(MarketPrice.price_date))
+                      .where(MarketPrice.market == market, MarketPrice.price_date <= today)
+                      .group_by(MarketPrice.commodity)).all()
+    return {c: d for c, d in rows if c in COMMODITIES}
 
 
 def market_name(raw: str) -> str | None:

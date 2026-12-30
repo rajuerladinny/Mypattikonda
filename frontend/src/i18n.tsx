@@ -162,6 +162,7 @@ const STRINGS = {
   "price.pageTitle": ["Market prices at {town}", "{townTe} మార్కెట్ ధరలు"],
   "price.cropTitle": ["{c} price", "{c} ధర"],
   "price.crops": ["Crops", "పంటలు"],
+  "price.disclaimerGov": ["Wholesale prices at the {m} market, from the government's Agmarknet price reports. Tomato and onion are shown per kg, other crops per quintal (100 kg). Retail prices are higher. Check at the market before selling.", "{m} మార్కెట్ హోల్‌సేల్ ధరలు, ప్రభుత్వ అగ్‌మార్క్‌నెట్ ధరల నివేదికల నుండి. టమాటా, ఉల్లి కిలోకు; ఇతర పంటలు క్వింటాల్‌కు (100 కిలోలు). అమ్మే ముందు మార్కెట్‌లో నిర్ధారించుకోండి."],
   "price.disclaimerAll": ["Wholesale prices at the {m} market from the market committee's rates (Agmarknet). Tomato and onion are shown per kg, other crops per quintal (100 kg). Check at the market before selling.", "{m} మార్కెట్ హోల్‌సేల్ ధరలు, మార్కెట్ కమిటీ ధరల (Agmarknet) నుండి. టమాటా, ఉల్లి కిలోకు; ఇతర పంటలు క్వింటాల్‌కు (100 కిలోలు). అమ్మే ముందు మార్కెట్‌లో నిర్ధారించుకోండి."],
 
   // shops
