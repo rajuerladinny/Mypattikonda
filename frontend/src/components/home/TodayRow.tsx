@@ -14,8 +14,9 @@ import { useDay } from "./day";
 import { seasonTap, SIM, useSeasons } from "./season";
 
 type Tile = { id: string; to: string; icon: ReactNode; small: string; big: string; sub?: string; look?: "gold" | "alert"; wide?: boolean; cls?: string; tap?: () => void };
-/** Lines of the town's strip that say something new; its everyday invitations have their own place on the page. */
-const NEWS = new Set(["alert", "price", "tirumala", "shop", "offer", "doctors"]);
+/** Lines of the town's strip that say something new; prices have their own strip below, and the everyday invitations their
+ *  own place on the page. */
+const NEWS = new Set(["alert", "tirumala", "shop", "offer", "doctors"]);
 
 /** Today in the town, as a row of cards to swipe: a notice first when there is one, then the weather, the festival that is
  *  coming, Rahu kalam, last dates and what is new. Every card comes from dated data and leaves by itself. */

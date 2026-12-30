@@ -105,6 +105,33 @@ test("today's cards stay low on a phone, and one long card doesn't stretch the r
   }
 });
 
+test("market prices move in a strip under the cards, and only there", async ({ page }) => {
+  await askForEverything(page);
+  const price = (i: number) => ({ id: `p${i}`, icon: "🌾", kind: "price", text_en: `Sample crop ${i} ₹${i},000/quintal`, text_te: `నమూనా పంట ${i} క్వింటాలుకు ₹${i},000`, url: "/market-prices" });
+  let count = 4;
+  await page.route("**/api/ticker*", (r) => r.fulfill({ json: { items: [{ id: "h", icon: "🩺", kind: "alert", text_en: "Sample alert", text_te: "నమూనా", url: "/nipah" }, ...Array.from({ length: count }, (_, i) => price(i + 1))] } }));
+  await page.goto("/adoni?lang=en");
+  const strip = page.getByRole("region", { name: "Prices", exact: true });
+  await expect(strip.getByRole("link")).toHaveCount(4); // the copy that fills the strip is not read out
+  await expect(strip.getByRole("link").first()).toHaveAttribute("href", "/adoni/market-prices");
+  await expect(strip).not.toContainText("Sample alert");
+  await expect(page.locator(".today-row")).toContainText("Sample alert");
+  await expect(page.locator(".today-row")).not.toContainText("Sample crop");
+  count = 2; // too few to move: both in view, inside the strip
+  await page.goto("/adoni?lang=te");
+  const box = (await page.locator(".price-ticker").boundingBox())!;
+  for (const link of await page.locator(".price-ticker a").all()) {
+    const b = (await link.boundingBox())!;
+    expect(b.x + b.width).toBeLessThanOrEqual(box.x + box.width);
+    expect(b.y + b.height).toBeLessThanOrEqual(box.y + box.height);
+  }
+  await expect(page.locator(".price-ticker a")).toHaveCount(2);
+  count = 0;
+  await page.goto("/adoni?lang=en");
+  await expect(page.locator(".today-row")).toContainText("Sample alert");
+  await expect(page.locator(".price-ticker")).toHaveCount(0);
+});
+
 test("a town notice comes first, and the town's own news before the world's", async ({ page }) => {
   await askForEverything(page);
   const story = (id: number, title: string) => ({ id, title, summary: null, url: `https://example.org/${id}`, source_name: "Example", language: "en", published_at: new Date().toISOString() });

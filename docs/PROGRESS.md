@@ -1,6 +1,11 @@
 # Mana Ooru progress
 
-## Lower cards for today on phones · 30 December 2026 · in review
+## Prices ticker back on the towns' home pages · 30 December 2026 · in review
+- The shared town home page (#435) had moved the market's prices to the last cards of the "today" row, where few would swipe to. They now move in their own strip under the cards, each a link to Market prices, and are no longer cards.
+- Same data and choice of market as before (`/api/ticker`, prices of the last days); a town served by another market still names it. No recent price: no strip. One or two prices, or a reader who asked for less motion: they stand still, one below the other.
+- `TownTicker.tsx` holds both strips; the big cities keep theirs. No migration. Test: `town-home.spec.ts`.
+
+## Lower cards for today on phones · 30 December 2026 · live (#453)
 - The row under the search on a town's home page was up to 162 px high in Telugu: one long card stretched them all. On phones the icon now stands beside the label, and the whole row is about 108 px high. Laptops keep their size.
 - Rahu kalam says the part of the day once ("మధ్యాహ్నం 12:21 – 1:46", `formatTimeRange`). The last-date card has the days left on top and "Last date to apply · +2" below. No migration.
 - Tests: `town-home.spec.ts`.
