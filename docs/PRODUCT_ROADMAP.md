@@ -275,11 +275,15 @@ The best-known place first, close places as photo cards, ready-made trips, farth
 
 ### M43 · A better page for each temple and place to visit
 
-Timings and the route first, the road from each of our towns, the closest places and the trips that stop there. In review. Next: a map point for Urukunda.
+Timings and the route first, the road from each of our towns, the closest places and the trips that stop there. Live (#441). Next: a map point for Urukunda.
+
+### M44 · More taps from Google
+
+One kind of page at a time; titles that already get taps and all addresses stay. Part 1, area lists for every city (closest place, small map, groups), in review. Next: trip pages linked with their distance and temple pages, police stations with checked numbers, vegetable rates, then a comparison after four weeks.
 
 ### M23 · Hyderabad ready to publish
 
-Introduction, photo, stations and its own road distances. Live as a draft (#439); the owner publishes. Next: train times after the January 2027 timetable.
+Introduction, photo, stations and its own road distances. Live (#439); published by the owner on 30 December 2026. Next: train times after the January 2027 timetable.
 
 ### City, engagement and Android milestones
 

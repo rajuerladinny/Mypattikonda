@@ -218,6 +218,17 @@ def near_area(slug: str, db: Session = Depends(get_db)) -> dict:
                            for p in area_places.near_neighbours(db, page)]}
 
 
+@router.get("/near/{slug}/{category}")
+def near_kind_list(slug: str, category: str, db: Session = Depends(get_db)) -> dict:
+    """One kind of place around an area ("Hospitals near X"): the closest one, the first of each group and a small map."""
+    ok = re.fullmatch(r"[a-z0-9-]{1,80}", slug)
+    page = area_places.near_page(db, area_places.near_alias(db, slug) or slug) if ok else None
+    if page is None or category not in page["counts"]:
+        raise HTTPException(404, "No page for this area.")
+    found = area_places.near_category(db, page, category)
+    return {**{k: v for k, v in found.items() if k not in ("list", "sure")}, "radius": area_places.NEAR_RADIUS_M, "credit": CITY_CREDIT}
+
+
 # ---------- apartments waiting for a check ----------
 # The map data files many apartment blocks as a "historic site" or a "real estate" business; scripts/area_import.py
 # --rescue finds them by name and marks them "check". Residents answer "is this an apartment, here?": three phones
