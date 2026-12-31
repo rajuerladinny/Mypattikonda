@@ -10,10 +10,13 @@ import type { PositionSource } from "./areaData";
    Overture positions plus the hand-checked area lists. Distances are straight-line from the starting point. */
 
 export type CityRow = {
-  id: string; name: string; category: string; type: string; list: string; area: string | null;
+  id: string; name: string; category: string; type: string; list: string; area: string | null; area_local?: string;
   lat: number; lon: number; pos: PositionSource; acc: number | null; dist: number; band: number; curated: boolean;
   kind?: string; // hospitals: which group (backend area_answers.CARE)
 };
+/** The area a place is in, in the town's own language on its Kannada or Telugu pages (English where we have no such name). */
+export const areaOf = (r: Pick<CityRow, "area" | "area_local">, local: boolean) => (local && r.area_local) || r.area;
+
 type Summary = { counts: Record<string, number>; nearest: Record<string, CityRow>; total: number; covered: boolean };
 
 /** The server measures from the phone's rounded position (forServer); the phone measures again from the exact one. */

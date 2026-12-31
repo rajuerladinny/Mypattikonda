@@ -1,6 +1,14 @@
 # Mana Ooru progress
 
-## The site tells Bing about its pages · 31 December 2026 · in review
+## Area names in Kannada and Telugu beside each place · 31 December 2026 · in review
+- Google's report of 28 December has 1,015 pages under "Duplicate, Google chose different canonical than user". Of the 1,000 it lists, 988 are Kannada versions of Bengaluru area pages. Five of them compared with their English pages: 61 to 73% of the words were the same, much of it area names and menu words.
+- The area beside each place is now in the town's own language on its Kannada and Telugu pages, in the text for search engines and on the screen (`area_places.local_name`, `areaOf` in `cityNearby.ts`; every city uses both). The names are the ones an editor checked or the map gives. Where there is none, the English name stays; shop names stay as they are.
+- The plain menu for search engines is wholly in Kannada (`NAV_KN`). On the same five pages 51 to 63% of the words are now the same. Whether Google then keeps the pages apart is its decision: compare the report in late January.
+- No page removed; no address or page title changed.
+- Chodeshwari Cycle Mart is no longer among Bengaluru's grocery shops (`left-out.json`, agreed by the owner, judged by its name).
+- Tests: `test_area_list.py`, `area-list.spec.ts`. No migration.
+
+## The site tells Bing about its pages · 31 December 2026 · live (#463)
 - Bing had read 31 pages of Pattikonda, one of Bengaluru and none of most other towns. `backend/app/tell_bing.py` sends it the addresses of new and changed pages once an hour (IndexNow), at most 100 at a time: changed pages first, then a few of every town. All 28,730 addresses take about two weeks.
 - The list is the sitemaps' own (`pages.listed`), so only public pages of published towns are named, and nothing about people is sent. Only the live site does it (production, https, not an onrender.com address). No setting or key to enter: the key is made from `SECRET_KEY`, and Bing checks it at `/indexnow-<key>.txt`.
 - What was told is kept in `told_bing` (migration 0125; undo: `alembic downgrade 0124`). A list Bing refuses is sent again an hour later, and Admin → Stats → Found on Google says so.
@@ -12,7 +20,7 @@
 - Server tests are shared among the four machines by time instead of number (`SLOW` in `tests/split.py`), and the browser tests run on eight machines instead of four.
 - Tests: `test_fresh_start.py`, `test_split.py`.
 
-## Bengaluru in Telugu letters on Telugu pages · 31 December 2026 · live (#460), district in review
+## Bengaluru in Telugu letters on Telugu pages · 31 December 2026 · live (#460, #462)
 - The "You seem to be near Bengaluru" line and the "Change town" panel wrote the city in Kannada letters on Telugu pages. `townName` (`frontend/src/townName.ts`) gives a town's name in the page's language; use it wherever a page names another town. No layout change, no migration.
 - The district under a town's name follows the same rule (`townDistrict`): "బెంగళూరు నగర జిల్లా" on Telugu pages.
 - Test: `town-line.spec.ts`.

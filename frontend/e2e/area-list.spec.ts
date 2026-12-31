@@ -73,3 +73,19 @@ test("an empty list says so", async ({ page }) => {
   await expect(page.getByTestId("city-empty")).toContainText("Nothing of this kind");
   await expect(page.getByTestId("near-first")).toHaveCount(0);
 });
+
+test("areas beside the places are in the town's own language, or in English where we have no such name", async ({ page }) => {
+  const own = [{ ...rows[0], area_local: "నమూనా వీధి" }, rows[1]];
+  await mock(page, { ...LIST, first: own[0], rows: own });
+  await page.route(/\/api\/nearby\/summary/, (r) => r.fulfill({ json: { counts: { hospitals: 2 }, nearest: {}, total: 2, covered: true } }));
+  await page.route(/\/api\/nearby\?/, (r) => r.fulfill({ json: { places: own, covered: true } }));
+  await page.goto("/kurnool/near/kallur/hospitals?lang=te");
+  await expect(page.getByTestId("near-first")).toContainText("నమూనా వీధి");
+  await expect(page.locator(".area-group li").first()).toContainText("నమూనా వీధి");
+  await expect(page.locator(".area-group li").nth(1)).toContainText("Sample Street");
+  await page.getByRole("button", { name: /^మొత్తం 1/ }).first().click();
+  await expect(page.locator(".near-retail article").first()).toContainText("నమూనా వీధి");
+  await page.goto("/kurnool/near/kallur/hospitals?lang=en");
+  await expect(page.getByTestId("near-first")).toContainText("Sample Street");
+  await expect(page.locator(".area-list-body")).not.toContainText("నమూనా వీధి");
+});
