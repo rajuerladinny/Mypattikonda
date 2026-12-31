@@ -1,5 +1,10 @@
 # Mana Ooru progress
 
+## Quicker checks on GitHub · 31 December 2026 · in review
+- A pull request waited 14 to 17 minutes. Most of it was the server tests filling the whole database again before each of about 1,380 tests (some two seconds each). They now fill it once and put a kept copy back (`tests/conftest.py`), about 0.2 seconds. Same rows, same ids, every test still runs.
+- Server tests are shared among the four machines by time instead of number (`SLOW` in `tests/split.py`), and the browser tests run on eight machines instead of four.
+- Tests: `test_fresh_start.py`, `test_split.py`.
+
 ## Bengaluru in Telugu letters on Telugu pages · 31 December 2026 · in review
 - The "You seem to be near Bengaluru" line and the "Change town" panel wrote the city in Kannada letters on Telugu pages. `townName` (`frontend/src/townName.ts`) gives a town's name in the page's language; use it wherever a page names another town. No layout change, no migration.
 - Test: `town-line.spec.ts`.
