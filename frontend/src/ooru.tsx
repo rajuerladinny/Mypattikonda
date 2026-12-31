@@ -2,6 +2,7 @@ import { FROM_APP_ICON } from "./inApp";
 import { useQuery } from "@tanstack/react-query";
 import { createContext, useCallback, useContext, useEffect, useMemo, type ReactNode } from "react";
 import { request } from "./api";
+import { townDistrict } from "./townName";
 
 /* Mana Ooru ("our town"): one app serving several towns. Every API call says which town it is for
    (the X-Location header, added by api.request); this context gives components the town's name and
@@ -188,7 +189,7 @@ export function districtLine(town: Ooru, lang: "en" | "te" | "kn"): string {
   if (!town.district) return ""; // not known yet: never another town's
   if (lang === "en") return `${town.district} district · ${town.state}`;
   const word = lang === "kn" ? "ಜಿಲ್ಲೆ" : "జిల్లా";
-  return `${town.district_te ?? town.district} ${word} · ${STATES[town.state]?.[lang] ?? town.state}`;
+  return `${townDistrict(town, lang)} ${word} · ${STATES[town.state]?.[lang] ?? town.state}`;
 }
 
 

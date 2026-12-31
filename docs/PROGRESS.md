@@ -1,7 +1,8 @@
 # Mana Ooru progress
 
-## Bengaluru in Telugu letters on Telugu pages · 31 December 2026 · in review
+## Bengaluru in Telugu letters on Telugu pages · 31 December 2026 · live (#460), district in review
 - The "You seem to be near Bengaluru" line and the "Change town" panel wrote the city in Kannada letters on Telugu pages. `townName` (`frontend/src/townName.ts`) gives a town's name in the page's language; use it wherever a page names another town. No layout change, no migration.
+- The district under a town's name follows the same rule (`townDistrict`): "బెంగళూరు నగర జిల్లా" on Telugu pages.
 - Test: `town-line.spec.ts`.
 
 ## Anantapur's logo is its clock tower · 31 December 2026 · live (#459)
