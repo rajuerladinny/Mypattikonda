@@ -5,7 +5,7 @@
 - The area beside each place is now in the town's own language on its Kannada and Telugu pages, in the text for search engines and on the screen (`area_places.local_name`, `areaOf` in `cityNearby.ts`; every city uses both). The names are the ones an editor checked or the map gives. Where there is none, the English name stays; shop names stay as they are.
 - The plain menu for search engines is wholly in Kannada (`NAV_KN`). On the same five pages 51 to 63% of the words are now the same. Whether Google then keeps the pages apart is its decision: compare the report in late January.
 - No page removed; no address or page title changed.
-- Chodeshwari Cycle Mart is no longer among Bengaluru's grocery shops (`left-out.json`, agreed by the owner, judged by its name).
+- Three cycle shops (Chodeshwari, Sri Nandan and TP Cycle Mart) are no longer among Bengaluru's grocery shops (`left-out.json`, agreed by the owner, judged by their names).
 - Tests: `test_area_list.py`, `area-list.spec.ts`. No migration.
 
 ## The site tells Bing about its pages · 31 December 2026 · live (#463)
