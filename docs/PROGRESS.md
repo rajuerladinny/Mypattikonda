@@ -1,5 +1,9 @@
 # Mana Ooru progress
 
+## Anantapur's logo is its clock tower · 31 December 2026 · in review
+- The groundnut was hard to read at small sizes. The new `clocktower` drawing in `logos.py` follows the tower in the photo on the town's page. Page header, app icons and link previews use it; the groundnut stays available in Admin.
+- Only the logo changes. The page layout stays as it is (owner's decision, 31 December). No migration.
+
 ## Wrong places in the lists (M3) · 31 December 2026 · in review
 - `scripts/odd_places.py` lists, for every town, places filed as the wrong kind (a flooring company among the restaurants) and branches pinned far from the area in their name. It only suggests.
 - The owner agreed to hide the clearly wrong ones: 90 companies and offices (Bengaluru 45, Hyderabad 26, Gurugram 12, Vijayawada 4, Visakhapatnam 2, Kurnool 1), each with its reason in `data/places/city/left-out.json`, which the monthly refresh respects. Judged by name, not visited. One of the 91 shown is a gym by its name and stays. 314 more are to be checked by a person.
