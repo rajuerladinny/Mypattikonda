@@ -1,5 +1,12 @@
 # Mana Ooru progress
 
+## The site tells Bing about its pages · 31 December 2026 · in review
+- Bing had read 31 pages of Pattikonda, one of Bengaluru and none of most other towns. `backend/app/tell_bing.py` sends it the addresses of new and changed pages once an hour (IndexNow), at most 100 at a time: changed pages first, then a few of every town. All 28,730 addresses take about two weeks.
+- The list is the sitemaps' own (`pages.listed`), so only public pages of published towns are named, and nothing about people is sent. Only the live site does it (production, https, not an onrender.com address). No setting or key to enter: the key is made from `SECRET_KEY`, and Bing checks it at `/indexnow-<key>.txt`.
+- What was told is kept in `told_bing` (migration 0125; undo: `alembic downgrade 0124`). A list Bing refuses is sent again an hour later, and Admin → Stats → Found on Google says so.
+- Google doesn't take part in IndexNow. Nothing changes for it.
+- Tests: `test_tell_bing.py`, `found.spec.ts`.
+
 ## Quicker checks on GitHub · 31 December 2026 · merged (#461), about 5½ minutes
 - A pull request waited 14 to 17 minutes. Most of it was the server tests filling the whole database again before each of about 1,380 tests (some two seconds each). They now fill it once and put a kept copy back (`tests/conftest.py`), about 0.2 seconds. Same rows, same ids, every test still runs.
 - Server tests are shared among the four machines by time instead of number (`SLOW` in `tests/split.py`), and the browser tests run on eight machines instead of four.

@@ -111,6 +111,9 @@ async def lifespan(_: FastAPI):
     from . import health_history
     tasks.append(asyncio.create_task(health_history.loop()))
     tasks.append(asyncio.create_task(retention.loop()))  # always: deleting data on time is not optional
+    from . import tell_bing
+    if tell_bing.on():
+        tasks.append(asyncio.create_task(tell_bing.loop()))
     if settings.news_auto_refresh:
         tasks.append(asyncio.create_task(news.refresh_loop(settings.news_refresh_minutes)))
         tasks.append(asyncio.create_task(tirumala.watch_loop()))

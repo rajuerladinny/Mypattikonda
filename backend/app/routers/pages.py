@@ -7,6 +7,7 @@ Crawlers don't run JavaScript, so the tags must be in the HTML the server return
 from __future__ import annotations
 
 import html
+from collections.abc import Iterator
 from datetime import timedelta
 import json
 import re
@@ -19,7 +20,7 @@ from sqlalchemy.orm import Session
 
 from .brand import urls as brand_urls
 from .ooru import details as town_details
-from .. import locations, main_copy, mandi, page_data, page_facts, seo, titles
+from .. import locations, main_copy, mandi, page_data, page_facts, seo, tell_bing, titles
 from .. import services as svc
 from ..config import get_settings
 from ..db import get_db
@@ -265,10 +266,8 @@ def town_sitemap(name: str, db: Session = Depends(get_db)):
     site = get_settings().site_url.rstrip("/")
     rows = []
     with locations.using(town):
-        for path, mod in _area_pages(db) if areas else _town_pages(db):
-            if main_copy.main_town(db, path):  # only the main copy of a shared page is listed
-                continue
-            en, *other = (site + a for a in addresses(town, path))
+        for found, mod in listed(db, areas):
+            en, *other = (site + a for a in found)
             lastmod = f"<lastmod>{mod}</lastmod>" if mod else ""
             if not other:  # English only (see render_index)
                 rows.append(f"<url><loc>{html.escape(en)}</loc>{lastmod}</url>")
@@ -281,6 +280,13 @@ def town_sitemap(name: str, db: Session = Depends(get_db)):
             for loc in (en, local):
                 rows.append(f"<url><loc>{html.escape(loc)}</loc>{lastmod}{alts}</url>")
     return _xml("urlset", SITEMAP_NS + ' xmlns:xhtml="http://www.w3.org/1999/xhtml"', rows)
+
+
+def listed(db: Session, areas: bool) -> Iterator[tuple[list[str], str | None]]:
+    """What the current town's sitemap says: each page's addresses (see below) and the day it changed, if known."""
+    for path, mod in _area_pages(db) if areas else _town_pages(db):
+        if not main_copy.main_town(db, path):  # only the main copy of a shared page is listed
+            yield addresses(locations.here(), path), mod
 
 
 def addresses(town: locations.Here, path: str) -> list[str]:
@@ -371,6 +377,14 @@ def _town_pages(db: Session) -> list[tuple[str, str | None]]:
         if slug in mandi.COMMODITIES:
             urls.append((f"/market-prices/{slug}", last.isoformat()))
     return urls
+
+
+@router.get("/indexnow-{key}.txt", response_class=PlainTextResponse)
+def indexnow_key(key: str):
+    """How Bing checks that a list of new pages came from us (app/tell_bing.py)."""
+    if key != tell_bing.key():
+        raise HTTPException(404, "Not found.")
+    return key
 
 
 @router.get("/.well-known/assetlinks.json")
