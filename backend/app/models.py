@@ -618,6 +618,16 @@ class SearchRead(Base):
     status: Mapped[int] = mapped_column(SmallInteger)
 
 
+class ToldBing(Base):
+    """A page Bing was told about, and the day that page had changed then (app/tell_bing.py)."""
+
+    __tablename__ = "told_bing"
+
+    page: Mapped[str] = mapped_column(String(300), primary_key=True)
+    changed: Mapped[str | None] = mapped_column(String(10))
+    told_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
 class SearchStat(LocationScoped, Base):
     """Daily search counts, to show editors what residents look for (and don't find)."""
 

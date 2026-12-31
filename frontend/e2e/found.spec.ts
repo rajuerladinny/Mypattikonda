@@ -53,3 +53,19 @@ test("the first page says which search engine the visitor came from, by name onl
   await expect.poll(() => sent.length).toBeGreaterThan(again);
   expect(sent.slice(again).join()).not.toContain("source");
 });
+
+for (const accepted of [true, false]) {
+  test(`the report says how much Bing was told by the site itself${accepted ? "" : ", and when Bing refused"}`, async ({ page }) => {
+    await freshStart(page);
+    await page.route("**/api/admin/found?*", async (r) => {
+      expect((await (await r.fetch()).json()).told_bing).toMatchObject({ on: false, told: 0 }); // a copy of the site tells nobody
+      await r.fulfill({ json: { ...REPORT, told_bing: { on: true, pages: 28730, told: 1200, at: "2027-01-01T04:30:00Z", accepted } } });
+    });
+    await signIn(page);
+    await page.goto("/admin?tab=Stats&lang=en");
+    const note = panel(page).getByTestId("told-bing");
+    await expect(note).toContainText("Told so far: 1,200 of 28,730.");
+    await expect(note.getByText(/did not accept/)).toHaveCount(accepted ? 0 : 1);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  });
+}

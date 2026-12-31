@@ -173,7 +173,6 @@ OFFERED_SECONDS = 600
 
 def offered(db: Session) -> dict[str, set[str]]:
     """Every address in the sitemaps, by town. Kept for ten minutes: there are thousands."""
-    from .main_copy import main_town
     from .routers import pages
 
     global _offered
@@ -181,8 +180,7 @@ def offered(db: Session) -> dict[str, set[str]]:
         towns = {}
         for town in locations.published():
             with locations.using(town):
-                towns[town.slug] = {address(*a.partition("?")[::2]) for p, _ in [*pages._town_pages(db), *pages._area_pages(db)] if not main_town(db, p)
-                                    for a in pages.addresses(town, p)}
+                towns[town.slug] = {address(*a.partition("?")[::2]) for areas in (False, True) for them, _ in pages.listed(db, areas) for a in them}
         _offered = (monotonic(), towns)
     return _offered[1]
 
@@ -204,6 +202,8 @@ def report(db: Session, days: int) -> dict:
     good = {bot: {r.page: r.last_read for r in reads if r.bot == bot and r.status in (200, 304)} for bot in BOTS}
     ours = offered(db)
     everything = set().union(*ours.values()) if ours else set()
+    from . import tell_bing
+
     return {
         "days": days,
         "counting_since": db.scalar(select(func.min(SearchRead.first_read))),
@@ -215,6 +215,7 @@ def report(db: Session, days: int) -> dict:
                    "google_recent": sum(p in good["google"] and good["google"][p] >= recent for p in ours.get(t.slug, ())),
                    "bing": sum(p in good["bing"] for p in ours.get(t.slug, ())),
                    "people": people.get(t.slug, {})} for t in locations.published()],
+        "told_bing": tell_bing.report(db, everything),
         "landing": [{"path": locations.path(p, town_of[loc]), "people": int(n)} for loc, p, n in top],
         # Pages we ask Google to read, but which it was refused: these need a look.
         "refused": [{"page": r.page, "status": r.status, "at": r.last_read} for r in sorted(reads, key=lambda r: r.last_read, reverse=True)

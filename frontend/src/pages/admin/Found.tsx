@@ -9,6 +9,7 @@ type Bot = { last_visit: string | null; sitemap: string | null };
 type Town = { slug: string; name_en: string; name_te: string; second_lang: string | null; pages: number; google: number; google_recent: number; bing: number; people: Record<string, number> };
 type Report = {
   days: number; counting_since: string | null; bots: { google: Bot; bing: Bot }; towns: Town[];
+  told_bing?: { on: boolean; pages: number; told: number; at: string | null; accepted: boolean | null };
   landing: { path: string; people: number }[]; refused: { page: string; status: number; at: string }[];
 };
 
@@ -62,6 +63,12 @@ export function Found() {
           <dl className="grid gap-3 sm:grid-cols-3">
             {facts.map(([label, value]) => <div key={label} className="rounded-xl bg-leaf-50 p-3"><dt className="text-sm">{label}</dt><dd className="m-0 font-bold text-leaf-900">{value}</dd></div>)}
           </dl>
+
+          {d.told_bing?.on && <p className={`mt-3 rounded-xl p-3 ${d.told_bing.accepted === false ? "border border-tomato-600" : "bg-leaf-50"}`} role="note" data-testid="told-bing">
+            {w("The site tells Bing about new and changed pages by itself, up to 100 an hour.", "కొత్త, మారిన పేజీల గురించి సైట్ తనంతట తానే Bing కి చెబుతుంది, గంటకు 100 వరకు.", "ಹೊಸ, ಬದಲಾದ ಪುಟಗಳ ಬಗ್ಗೆ ಸೈಟ್ ತಾನಾಗಿಯೇ Bing ಗೆ ತಿಳಿಸುತ್ತದೆ, ಗಂಟೆಗೆ 100 ರವರೆಗೆ.")}{" "}
+            <b>{w(`Told so far: ${n(d.told_bing.told)} of ${n(d.told_bing.pages)}.`, `ఇప్పటివరకు చెప్పినవి: ${n(d.told_bing.pages)} లో ${n(d.told_bing.told)}.`, `ಇದುವರೆಗೆ ತಿಳಿಸಿದ್ದು: ${n(d.told_bing.pages)} ರಲ್ಲಿ ${n(d.told_bing.told)}.`)}</b>
+            {d.told_bing.at && <> {w("Last time:", "చివరిసారి:", "ಕೊನೆಯ ಬಾರಿ:")} {when(d.told_bing.at)}.</>}
+            {d.told_bing.accepted === false && <> {w("Bing did not accept it. The site tries again every hour.", "Bing దాన్ని తీసుకోలేదు. సైట్ ప్రతి గంటకు మళ్ళీ ప్రయత్నిస్తుంది.", "Bing ಅದನ್ನು ಸ್ವೀಕರಿಸಲಿಲ್ಲ. ಸೈಟ್ ಪ್ರತಿ ಗಂಟೆಗೆ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸುತ್ತದೆ.")}</>}</p>}
 
           <h4 className="mb-2 mt-4">{w("Town by town", "ఊరి వారీగా", "ಊರಿನ ಪ್ರಕಾರ")}</h4>
           <ul className="m-0 grid list-none gap-3 p-0 md:grid-cols-2" data-testid="found-towns">
