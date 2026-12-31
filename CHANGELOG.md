@@ -4,6 +4,7 @@ This log tracks website changes on the main branch in merge order. Use the compa
 
 ## Unreleased
 
+- [#458](https://github.com/rajuerladinny/Mypattikonda/pull/458) · 90 companies and offices no longer appear among hospitals, restaurants, schools, salons and gyms. The monthly update lists new places that look wrong.
 - [#457](https://github.com/rajuerladinny/Mypattikonda/pull/457) · The town you are in still opens by itself, with a way back to the town you saved. An uncertain reading no longer chooses between two towns.
 - Switching markets or crops hides the previous quote, sharing controls and calculator until the matching report loads.
 
