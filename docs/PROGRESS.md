@@ -1,5 +1,10 @@
 # Mana Ooru progress
 
+## Smaller phones and Anantapur's logo · 31 December 2026 · on a branch
+- The owner's phone (about 360 pixels wide) showed a two-line photo credit, a cut-off search hint and "Change town" below the screen. At 420 pixels or less the first screen is now tighter, the search button is a magnifier (it keeps its name for screen readers), and today's cards fit on the first screen. Every town and city uses the same rules.
+- The "You seem to be near Bengaluru" line wrote the city in Kannada letters on Telugu pages. It now uses the page's own letters, and Kannada pages get the line in Kannada.
+- Anantapur's logo is its clock tower (`clocktower` in `logos.py`), as in the photo on its page; the groundnut stays available in Admin. Tests: `small-phone.spec.ts`.
+
 ## Prices ticker back on the towns' home pages · 30 December 2026 · in review
 - The shared town home page (#435) had moved the market's prices to the last cards of the "today" row, where few would swipe to. They now move in their own strip under the cards, each a link to Market prices, and are no longer cards.
 - Same data and choice of market as before (`/api/ticker`, prices of the last days); a town served by another market still names it. No recent price: no strip. One or two prices, or a reader who asked for less motion: they stand still, one below the other.

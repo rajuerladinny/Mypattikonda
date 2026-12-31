@@ -114,7 +114,9 @@ export function SearchBox({ initial = "", autoFocus = false, variant = "default"
             <span aria-hidden="true"><ActionIcon name="mic" /></span>
           </button>
         )}
-        <button className="btn" type="submit">{action ?? t("search.button")}</button>
+        <button className="btn" type="submit">{variant === "hero" && !action
+          ? <><span className="search-go" aria-hidden="true"><ActionIcon name="search" /></span><span className="search-word">{t("search.button")}</span></>
+          : action ?? t("search.button")}</button>
       </div>
       {hits.length > 0 && (
         <ul id={`${id}-sugg`} role="listbox" aria-label={recent.length ? w("Recent searches", "ఇటీవలి శోధనలు", "ಇತ್ತೀಚಿನ ಹುಡುಕಾಟಗಳು") : t("search.label")} className="search-suggest">

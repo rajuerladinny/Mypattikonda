@@ -56,7 +56,7 @@ function TownHero() {
   return (
     <section className={`town-hero${photo && shown ? " has-photo" : ""}`} aria-labelledby="hero-h">
       {photo && <div className="town-hero-photo hero-photos" aria-hidden="true"><Picture photo={photo} alt="" priority sizes={SIZES} /></div>}
-      {photo && shown && <p className="town-hero-credit">{t("place.photo")}: {photo.credit}</p>}
+      {photo && shown && <p className="town-hero-credit"><span>{t("place.photo")}: </span>{photo.credit}</p>}
       <div className="wrap">
         <div className="town-hero-words">
           <TownTitle picker={false} />

@@ -12,6 +12,18 @@
 .town-hero-tag { margin:0 0 16px; color:#e8f5ee }
 .town-hero-acts { z-index:3; display:flex; flex-wrap:wrap; align-items:flex-start; gap:10px; margin-top:12px }
 .town-hero-acts [data-testid=near-you] button { margin:0 }
+/* Smaller phones: the photo's credit keeps to one line, and the search, "near you", "Change town" and today's cards fit the first screen. */
+@media (max-width:420px) {
+  .town-hero.has-photo { padding-top:76px }
+  .town-hero { padding-bottom:62px }
+  .town-hero-photo { height:260px }
+  .town-hero-credit { right:8px; max-width:calc(100% - 16px); padding:1px 8px; font-size:.6875rem }
+  .town-hero-credit span { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
+  .town-hero-credit::before { content:"📷 " / "" }
+  .town-hero-tag { margin-bottom:12px; font-size:.9375rem; line-height:1.5 }
+  .town-hero-acts { gap:4px; margin-top:8px }
+  .town-hero-acts [data-testid=near-you] button { gap:6px; padding-inline:12px; font-size:.9375rem }
+}
 @media (min-width:900px) {
   .town-hero.has-photo { padding:72px 0 104px }
   .town-hero-photo { left:36%; height:100% }

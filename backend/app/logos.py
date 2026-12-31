@@ -30,6 +30,7 @@ MOTIFS: dict[str, tuple[str, str]] = {
     "tower": ("Fort tower", "A town known for its old fort tower."),
     "railway": ("Railway track", "A railway junction town."),
     "hillfort": ("Hill fort", "A fort on a hill above the town."),
+    "clocktower": ("Clock tower", "The clock tower in the middle of the town."),
     "groundnut": ("Groundnut", "Groundnut farming country."),
     "temple": ("Temple tower", "A temple town."),
     "barrage": ("River barrage", "A long barrage of arches across a river, a temple hill behind."),
@@ -47,7 +48,7 @@ BUILT_IN: dict[str, tuple[str, str]] = {
     "kurnool": ("tower", "#8C2F39"),
     "guntakal": ("railway", "#22456E"),
     "gooty": ("hillfort", "#9A5B1E"),
-    "anantapur": ("groundnut", "#A66A0B"),
+    "anantapur": ("clocktower", "#B4500F"),  # the clock tower in the town's own photo
     "hyderabad": ("charminar", "#6B4C9A"),
     "vijayawada": ("barrage", "#1F6F78"),  # Prakasam Barrage on the Krishna, Indrakeeladri hill behind
     "visakhapatnam": ("lighthouse", "#0E5E9C"),  # by the Bay of Bengal
@@ -137,6 +138,13 @@ def shapes(motif: str, letter: str = "") -> list[tuple]:
         s.append(("poly", _ground([(_edge_x(46, -1), 46), (16, 36), (24, 25), (40, 25), (48, 36), (_edge_x(46, 1), 46)]), WHITE))
         s += [("rect", 24, 15, 16, 11, WHITE), ("rect", 23, 10, 4.5, 6, WHITE), ("rect", 29.75, 10, 4.5, 6, WHITE),
               ("rect", 36.5, 10, 4.5, 6, WHITE), ("rect", 30, 19, 4, 7, "bg")]
+    elif motif == "clocktower":  # Anantapur's: broad, stepped at the top, a clock above a tall panel
+        s += [("rect", 14, 53, 36, 3.4, WHITE), ("rect", 18.5, 48.6, 27, 4.8, WHITE), ("rect", 22, 14, 20, 35, WHITE),
+              ("rect", 19.6, 20, 3, 29, WHITE), ("rect", 41.4, 20, 3, 29, WHITE), ("rect", 24.5, 10.6, 15, 4, WHITE),
+              ("rect", 28, 7.4, 8, 3.6, WHITE)]
+        s += [("circle", 32, 23.4, 7, "bg"), ("circle", 32, 23.4, 5.5, WHITE),
+              ("rect", 31.2, 19.6, 1.6, 4.6, "bg"), ("rect", 31.2, 22.7, 4.6, 1.6, "bg")]  # three o'clock
+        s += [("rect", x, 34, 2, 12, "bg") for x in (27, 31, 35)]
     elif motif == "groundnut":
         s += [("ellipse", 32, 21, 10.5, 12, WHITE), ("ellipse", 32, 43, 11.5, 13, WHITE), ("ellipse", 32, 32, 8, 7, WHITE)]
         s += [("circle", x, y, 1.4, "bg") for x, y in ((28, 17), (36, 17), (32, 22), (28, 26), (36, 26),

@@ -236,7 +236,7 @@ function HomeHero() {
           <span aria-hidden="true">📍</span>{myArea ? `${areaName(myArea, lang)} · ` : ""}{districtLine(town, lang)}</p>
         <TownTitle />
         {town.city_list && <Suspense fallback={<div className="mb-3 min-h-11" aria-hidden="true" />}><NearYou /></Suspense>}
-        <p className="mb-3 font-display text-[clamp(1.05rem,1vw+0.85rem,1.35rem)] font-semibold text-turmeric-200">{t("site.tagline")}</p>
+        <p className="mb-3 font-display max-[420px]:hidden text-[clamp(1.05rem,1vw+0.85rem,1.35rem)] font-semibold text-turmeric-200">{t("site.tagline")}</p>
         <p className="mb-6 hidden max-w-[46ch] text-[clamp(1.0625rem,1vw+0.8rem,1.25rem)] text-white/85 sm:block">{t("town.leadGeneric")}</p>
         <div className="max-w-2xl" data-tour="search"><SearchBox variant="hero" /></div>
         <ul className="m-0 mt-5 hidden list-none flex-wrap gap-2.5 p-0 sm:flex" aria-label={t("home.browse")}>
