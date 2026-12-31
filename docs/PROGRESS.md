@@ -1,5 +1,9 @@
 # Mana Ooru progress
 
+## Finding wrong places in the lists (M3) · 31 December 2026 · first step, nothing hidden yet
+- `scripts/odd_places.py` lists, for every town, places filed as the wrong kind (a flooring company among the restaurants) and branches pinned far from the area in their name. It only suggests; it changes no list.
+- What the owner agrees to goes into `data/places/city/left-out.json` with its reason, which the monthly refresh already respects. Tests: `test_odd_places.py`.
+
 ## Prices ticker back on the towns' home pages · 30 December 2026 · in review
 - The shared town home page (#435) had moved the market's prices to the last cards of the "today" row, where few would swipe to. They now move in their own strip under the cards, each a link to Market prices, and are no longer cards.
 - Same data and choice of market as before (`/api/ticker`, prices of the last days); a town served by another market still names it. No recent price: no strip. One or two prices, or a reader who asked for less motion: they stand still, one below the other.
