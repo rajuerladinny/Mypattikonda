@@ -237,14 +237,14 @@ test("coarse GPS and unpublished towns cannot redirect a visit", () => {
 
 test("a delayed location never redirects a saved Pattikonda or Android shortcut", async ({ page, context, request }) => {
   const towns = await (await request.get("/api/locations")).json() as Live[];
-  await near(context, towns.find((t) => t.slug === "bengaluru")!);
+  await near(context, towns.find((t) => t.slug === "gooty")!);
   await chose(page, "pattikonda");
   await page.addInitScript(() => {
     const read = navigator.geolocation.getCurrentPosition.bind(navigator.geolocation);
     navigator.geolocation.getCurrentPosition = (...args) => { setTimeout(() => read(...args), 1800); };
   });
   await page.goto("/?lang=en");
-  await expect(page.getByRole("button", { name: "Switch to Bengaluru" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Switch to Gooty" })).toBeVisible();
   await expect(page).toHaveURL(/:\d+\/\?lang=en/);
   await page.goto("/shops?source=android-shortcut&lang=en");
   await page.getByRole("button", { name: "Stay on Pattikonda" }).click();
