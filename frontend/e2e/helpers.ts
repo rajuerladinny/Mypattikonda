@@ -23,6 +23,8 @@ export async function freshStart(page: Page) {
   await page.goto("/");
   await page.evaluate(() => { try { localStorage.clear(); sessionStorage.clear(); localStorage.setItem("mana-posting-rules", "1"); } catch { /* private mode */ } });
   await page.context().clearCookies();
+  // Leaves the app: the plain address opens the nearest town as soon as a test lets the phone say where it is.
+  await page.goto("/robots.txt");
 }
 
 export const EDITOR = {

@@ -9,7 +9,7 @@ test("a Telugu page names Bengaluru in Telugu letters, in the line and in Change
   await page.route("**/api/locations", async (route) => {
     const list = await (await route.fetch()).json() as Ooru[];
     const rest = list.filter((t) => t.slug !== "bengaluru");
-    await route.fulfill({ json: [...rest, { ...rest[0], slug: "bengaluru", name_en: "Bengaluru", name_te: "ಬೆಂಗಳೂರು", second_lang: "kn", status: "published", latitude: 12.9716, longitude: 77.5946 }] });
+    await route.fulfill({ json: [...rest, { ...rest[0], slug: "bengaluru", name_en: "Bengaluru", name_te: "ಬೆಂಗಳೂರು", second_lang: "kn", district: "Bengaluru Urban", district_te: "ಬೆಂಗಳೂರು ನಗರ", state: "Karnataka", status: "published", latitude: 12.9716, longitude: 77.5946 }] });
   });
   await page.route("**/anantapur?lang=te", async (route) => {
     const answer = await route.fetch();
@@ -27,5 +27,7 @@ test("a Telugu page names Bengaluru in Telugu letters, in the line and in Change
   await expect(panel.getByRole("listitem").filter({ hasText: "బెంగళూరు" })).toHaveCount(1);
   await panel.getByRole("button", { name: "నా ఊరు కనుగొను" }).click();
   await expect(panel).toContainText("మీరు బెంగళూరు దగ్గర");
+  await expect(panel).toContainText("బెంగళూరు నగర జిల్లా · కర్ణాటక");
+  await expect(panel).not.toContainText(/[\u0C80-\u0CFF]/);
   log.check();
 });
