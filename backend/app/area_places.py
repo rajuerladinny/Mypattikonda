@@ -466,6 +466,9 @@ def load_names(db: Session) -> None:
     before = _checked_names
     _checked_names = fresh
     _with_names.clear()
+    if fresh != before:  # the places kept for finished pages carry the old names
+        with _near_kept_lock:
+            _near_kept.clear()
     for town in {*before, *fresh}:
         hit = _near_cache.get(town)
         if hit:
@@ -552,6 +555,22 @@ def _locality_grid(town_slug: str) -> dict[tuple[int, int], list[tuple[float, fl
     for loc in city["localities"] if city else []:
         grid.setdefault((int(loc["lat"] // LOCALITY_CELL), int(loc["lon"] // LOCALITY_CELL)), []).append((loc["lat"], loc["lon"], loc["name"]))
     return grid
+
+
+_local_names: dict[str, tuple[dict, dict[str, str]]] = {}
+
+
+def local_name(name: str | None) -> str | None:
+    """An area's name in the current town's own language ("Jalahalli" is ಜಾಲಹಳ್ಳಿ), as an editor or the map gives it; None
+    where we have none. Never spelled out by us: a page then shows the English name."""
+    town = locations.here().slug
+    city = city_of(town)
+    if city is None or not name:
+        return None
+    hit = _local_names.get(town)
+    if hit is None or hit[0] is not city:  # a new list, or a name an editor has just checked
+        hit = _local_names[town] = (city, {loc["name"]: loc["name_local"] for loc in city["localities"] if loc.get("name_local")})
+    return hit[1].get(name)
 
 
 def nearest_locality(town_slug: str, lat: float, lon: float) -> str | None:
@@ -645,7 +664,7 @@ def _public(t: tuple) -> dict:
     if curated and (not label or _norm(label) in generic):
         label = nearest_locality(locations.here().slug, plat, plon) or label
     return {"id": r.ref_id, "name": r.name, "category": r.category, "type": r.type, "list": r.list,
-            "area": label, "lat": round(plat, 6), "lon": round(plon, 6), "pos": pos, "acc": acc,
+            "area": label, **({"area_local": own} if (own := local_name(label)) else {}), "lat": round(plat, 6), "lon": round(plon, 6), "pos": pos, "acc": acc,
             "dist": int(d), "band": 100 if d <= 100 else int(math.ceil(d / 250) * 250), "curated": curated,
             **({"kind": area_answers.kind(r.category, r.type, r.name)} if r.category == "hospitals" else {})}
 

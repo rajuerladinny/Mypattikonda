@@ -4,6 +4,7 @@ This log tracks website changes on the main branch in merge order. Use the compa
 
 ## Unreleased
 
+- [#464](https://github.com/rajuerladinny/Mypattikonda/pull/464) · Kannada and Telugu area pages write the area beside each place in that language.
 - [#463](https://github.com/rajuerladinny/Mypattikonda/pull/463) · The site tells Bing about new and changed pages by itself; Admin → Stats shows how many.
 - [#462](https://github.com/rajuerladinny/Mypattikonda/pull/462) · Telugu pages write Bengaluru's district in Telugu letters too.
 - [#460](https://github.com/rajuerladinny/Mypattikonda/pull/460) · Telugu pages write Bengaluru in Telugu letters when you are near it and in “Change town”.

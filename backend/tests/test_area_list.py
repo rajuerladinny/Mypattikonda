@@ -3,10 +3,13 @@
 import html
 import json
 import re
+from datetime import date
 
 import pytest
+from sqlalchemy import select, update
 
-from app import area_answers, area_places
+from app import area_answers, area_places, locations
+from app.models import AreaName, AreaPlace, Location
 from tests.test_area_answers import city  # noqa: F401
 from tests.test_saved_area_pages import BLR
 from tests.test_seo import site  # noqa: F401
@@ -55,3 +58,38 @@ def test_the_list_page_answers_first(client, city):  # noqa: F811
     assert f"<h2>Hospitals ({d['kinds'][0]['count']})</h2>" in page
     carried = json.loads(re.search(r'<script[^>]*id="page-data"[^>]*>(.*?)</script>', page, re.S).group(1))["data"]
     assert [v for k, v in carried if k == ["near-list", slug, "hospitals"]][0]["first"] == d["first"]
+
+
+def test_kannada_pages_write_the_areas_beside_the_places_in_kannada(client, db, city):  # noqa: F811
+    with locations.using("bengaluru"):
+        db.execute(update(AreaPlace).values(locality="Azad Nagar"))
+        db.execute(update(AreaPlace).where(AreaPlace.name == "Test Bank").values(locality="An Area Without A Kannada Name"))
+    db.commit()
+    en, kn = (client.get("/bengaluru/near/azad-nagar/banks-atms" + q).text.split('<div id="root">')[1].split("<script")[0] for q in ("", "?lang=kn"))
+    assert "Other 1 — Azad Nagar ·" in en and "ಆಜಾದ್" not in en
+    assert "Other 1 — ಆಜಾದ್ ನಗರ ·" in kn and "— Azad Nagar" not in kn
+    assert "Test Bank — An Area Without A Kannada Name ·" in kn  # never spelled out by us
+    nav = re.search(r"<nav.*?</nav>", kn, re.S).group(0)
+    assert not re.search("[A-Za-z]", re.sub(r"<[^>]+>", "", nav)), nav
+    rows = client.get("/api/near/azad-nagar/banks-atms", headers=BLR).json()["rows"]
+    assert {r["area"]: r.get("area_local") for r in rows} == {"Azad Nagar": "ಆಜಾದ್ ನಗರ", "An Area Without A Kannada Name": None}
+
+
+def test_a_name_an_editor_checks_shows_beside_the_places_at_once(client, db, city):  # noqa: F811
+    with locations.using("bengaluru"):
+        db.execute(update(AreaPlace).values(locality="Azad Nagar"))
+    db.commit()
+
+    def seen():
+        return client.get("/api/near/azad-nagar/banks-atms", headers=BLR).json()["rows"][1]["area_local"]
+
+    assert seen() == "ಆಜಾದ್ ನಗರ"
+    here = db.scalar(select(Location.id).where(Location.slug == "bengaluru"))
+    db.add(AreaName(location_id=here, name="Azad Nagar", name_local="ಆಝಾದ್ ನಗರ", checked_on=date(2026, 12, 31)))
+    db.commit()
+    try:
+        area_places.load_names(db)
+        assert seen() == "ಆಝಾದ್ ನಗರ"
+    finally:
+        area_places._with_names.clear()
+        area_places._checked_names = {}

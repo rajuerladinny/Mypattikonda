@@ -495,7 +495,8 @@ KN_PAGES: dict[str, tuple[str, str]] = {
 }
 
 # Kannada labels for the plain links at the top of crawler pages.
-NAV_KN = {"": "ಮುಖಪುಟ", "temples": "ದೇವಾಲಯಗಳು", "visit": "ನೋಡಬೇಕಾದ ಸ್ಥಳಗಳು", "buses": "ಬಸ್‌ಗಳು",
+NAV_KN = {"": "ಮುಖಪುಟ", "market-prices": "ಮಾರುಕಟ್ಟೆ ಬೆಲೆಗಳು", "shops": "ಅಂಗಡಿಗಳು", "doctors": "ವೈದ್ಯರು", "events": "ಕಾರ್ಯಕ್ರಮಗಳು",
+          "stories": "ಕಥೆಗಳು", "learn": "ಕಲಿಯಿರಿ", "news": "ಸುದ್ದಿ", "temples": "ದೇವಾಲಯಗಳು", "visit": "ನೋಡಬೇಕಾದ ಸ್ಥಳಗಳು", "buses": "ಬಸ್‌ಗಳು",
           "emergency": "ತುರ್ತು", "weather": "ಹವಾಮಾನ", "notices": "ಸೂಚನೆಗಳು"}
 
 
@@ -1607,7 +1608,7 @@ def _area_lists(page: Page, db: Session, head: str, lang: str) -> None:
     """The town's area lists (Kodigehalli) on its Shops, Education and Doctors pages: the nearest places of each
     group as plain text, the same lists the app shows, plus a schema.org ItemList. Positions and names come from
     OpenStreetMap and Overture Maps (data/places), never from Google."""
-    from .area_places import SEO_AREA, counted, section_groups, short_label
+    from .area_places import SEO_AREA, counted, local_name, section_groups, short_label
 
     if locations.here().slug not in SEO_AREA:
         _town_lists(page, db, head, lang)
@@ -1636,7 +1637,7 @@ def _area_lists(page: Page, db: Session, head: str, lang: str) -> None:
     for en, kn_head, count, rows in groups:
         heading = f"{kn_head} · {near_kn}" if kn else f"{en} near {near}"
         slug = re.sub(r"[^a-z0-9]+", "-", en.lower()).strip("-")
-        lis = "".join(f"<li>{e(r.name)}" + (f" — {e(r.locality)}" if r.locality else "") + f" · {dist(r.band)}</li>" for r in rows)
+        lis = "".join(f"<li>{e(r.name)}" + (f" — {e((local_name(r.locality) if kn else None) or r.locality)}" if r.locality else "") + f" · {dist(r.band)}</li>" for r in rows)
         more = (f"<p>{e(f'ಹತ್ತಿರದ {len(rows)} (ಒಟ್ಟು {count})' if kn else f'The nearest {len(rows)} of {count}.')}</p>"
                 if count > len(rows) else "")
         parts.append(f'<section id="{slug}"><h2>{e(heading)}</h2><ul>{lis}</ul>{more}</section>')
@@ -1670,7 +1671,7 @@ KIND_TYPES = {"temple": "HinduTemple", "mosque": "Mosque", "church": "Church", "
 def _town_lists(page: Page, db: Session, head: str, lang: str) -> None:
     """A town's places from its open map list on one of its section pages: the same places the app shows, by kind, the
     nearest to the centre first."""
-    from .area_places import KINDS, category_label, counted, town_groups, town_kinds
+    from .area_places import KINDS, category_label, counted, local_name, town_groups, town_kinds
 
     by_kind = KINDS.get(head)
     groups = town_kinds(db, head) if by_kind else town_groups(db, head)
@@ -1715,7 +1716,7 @@ def _town_lists(page: Page, db: Session, head: str, lang: str) -> None:
         "Not visited by Mana Ooru yet.") + "</p>"]
     items = []
     for (cat, count, rows), (label, _n) in zip(groups, kinds, strict=True):
-        lis = "".join(f"<li>{e(r.name)}" + (f" — {e(r.locality)}" if r.locality else "")
+        lis = "".join(f"<li>{e(r.name)}" + (f" — {e((local_name(r.locality) if te else None) or r.locality)}" if r.locality else "")
                       + " · ≈ " + (f"{r.band} m" if r.band < 1000 else f"{r.band / 1000:g} km") + "</li>" for r in rows)
         parts.append(f'<section id="{cat}"><h2>{e(f"{name}: {label}" if te else f"{label} in {name}")}</h2><ul>{lis}</ul>'
                      + (f"<p>{e(f'దగ్గరి {len(rows)} (మొత్తం {count})' if te else f'The nearest {len(rows)} of {count}.')}</p>" if count > len(rows) else "")
@@ -1773,7 +1774,8 @@ def _near(page: Page, db: Session, rest: list[str], lang: str) -> bool:
         return "≈ " + area_answers.dist(m, local or "en")
 
     def li(p: dict) -> str:
-        return f"<li>{e(p['name'])}" + (f" — {e(p['area'])}" if p["area"] else "") + f" · {dist(p['dist'])}</li>"
+        where = (p.get("area_local") if local else None) or p["area"]
+        return f"<li>{e(p['name'])}" + (f" — {e(where)}" if where else "") + f" · {dist(p['dist'])}</li>"
 
     credit = "<p>" + e(t["credit"] if local else
                        "Place data: OpenStreetMap contributors and Overture Maps. Not yet visited by Mana Ooru; check before you go.") + "</p>"

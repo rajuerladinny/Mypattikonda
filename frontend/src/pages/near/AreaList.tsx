@@ -4,7 +4,7 @@ import { Link } from "react-router-dom";
 import { request } from "../../api";
 import { CARE } from "../../components/care";
 import { CityRetail } from "../../components/CityRetail";
-import type { CityRow } from "../../components/cityNearby";
+import { areaOf, type CityRow } from "../../components/cityNearby";
 import { makeTr, TE_TYPES } from "../../components/cityText";
 import { about } from "../../components/distText";
 import { travelTime } from "../../components/favourites";
@@ -75,7 +75,7 @@ export function AreaList({ slug, category, label, name, title, home, lang, crumb
     const k = kindOf(r), phone = phoneOf(r.id), ink = category === "hospitals" ? tint(k) : shopTint(r.type).ink;
     return <li key={r.id} style={{ "--ink-kind": ink } as CSSProperties}>
       {category === "hospitals" ? <span className="care-icon"><CareIcon kind={CARE[k]?.icon ?? "clinic"} /></span> : <ShopIcon kind={r.type} />}
-      <div><b lang="en">{r.name}</b><small>{[!d.grouped && d.kinds.length > 1 && typeText(k), r.area].filter(Boolean).join(" · ")}</small></div>
+      <div><b lang="en">{r.name}</b><small>{[!d.grouped && d.kinds.length > 1 && typeText(k), areaOf(r, n > 0)].filter(Boolean).join(" · ")}</small></div>
       <em>{about(r.dist, lang).replace("≈ ", "")}</em>
       {phone && <a className="row-call" href={"tel:" + phone} aria-label={t("Call ", "ಕರೆ ಮಾಡಿ: ", "ఫోన్ చేయండి: ") + r.name + " · " + phoneText(phone)}>📞</a>}
       <a href={spot(r)} target="_blank" rel="noreferrer" aria-label={t("Route to ", "ದಾರಿ: ", "దారి: ") + r.name}><Way /></a>
@@ -89,7 +89,7 @@ export function AreaList({ slug, category, label, name, title, home, lang, crumb
       {first && <section className="area-first" data-testid="near-first">
         <p>{lead}</p>
         <h2 lang="en">{first.name}</h2>
-        <p>{[first.area, about(first.dist, lang), travelTime(Math.round(first.dist * 1.3), lang === "kn", lang === "te")].filter(Boolean).join(" · ")}</p>
+        <p>{[areaOf(first, n > 0), about(first.dist, lang), travelTime(Math.round(first.dist * 1.3), lang === "kn", lang === "te")].filter(Boolean).join(" · ")}</p>
         <div>
           <a className="go" href={spot(first)} target="_blank" rel="noreferrer"><Way /> {t("Open the route", "ದಾರಿ ನೋಡಿ", "దారి చూడండి")}</a>
           <a href={`https://wa.me/?text=${encodeURIComponent(share!)}`} target="_blank" rel="noopener noreferrer">{t("Share", "ಹಂಚಿ", "పంచుకోండి")}</a>

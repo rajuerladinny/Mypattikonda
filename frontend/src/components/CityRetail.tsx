@@ -8,7 +8,7 @@ import { openNow, phoneOf, phoneText } from "./placeDetails";
 import { SECTION_TEXT, sectionOf, toggleFavourite, travelTime, useFavourites, type Section } from "./favourites";
 import { addLink, isShopKind } from "./AddPlace";
 import { HERE_ID, type Placed } from "./myApartment";
-import { useCityPlaces, type CityRow } from "./cityNearby";
+import { areaOf, useCityPlaces, type CityRow } from "./cityNearby";
 import { hasOwner, TE_TYPES } from "./cityText";
 import { useOoru } from "../ooru";
 import { TripButton } from "./TripPanel";
@@ -51,7 +51,7 @@ export function CityRetail({ category, term, radius, home, kn, hero, labels, onl
 
   const matches = useMemo(() => {
     const q = shopKey(term);
-    return all.filter((s) => (!only || only(s)) && (!q || shopKey(s.name + " " + (s.area ?? "") + " " + (labels[s.type] ?? []).join(" ") + " " + (TE_TYPES[s.type] ?? "")).includes(q)));
+    return all.filter((s) => (!only || only(s)) && (!q || shopKey(s.name + " " + (s.area ?? "") + " " + (s.area_local ?? "") + " " + (labels[s.type] ?? []).join(" ") + " " + (TE_TYPES[s.type] ?? "")).includes(q)));
   }, [all, term, only, labels]);
   const types = [...new Set(matches.map((s) => s.type))];
   const chosen = types.find((x) => x === kind);
@@ -112,7 +112,7 @@ export function CityRetail({ category, term, radius, home, kn, hero, labels, onl
             <ShopIcon kind={s.type} />
             <div className="shop-info"><small>{s.kind && s.kind !== "clinic" && CARE[s.kind] ? CARE[s.kind].one[kn ? 1 : te ? 2 : 0] : typeText(s.type)}</small>
               {s.curated && <i className="pilot-local">{t("Local list", "ಸ್ಥಳೀಯ ಪಟ್ಟಿ", "స్థానిక జాబితా")}</i>}
-              <strong>{s.name}</strong>{s.area && <span>{s.area}</span>}
+              <strong>{s.name}</strong>{s.area && <span>{areaOf(s, local)}</span>}
               {open && <em className={"shop-open" + (open.open ? " is-open" : "")} data-testid="open-now">{open.text}</em>}
               {city.slug !== "bengaluru" && hasOwner(s.category, s.name) && <Link className="shop-mine" to={"/your-shop/" + encodeURIComponent(s.id)}
                 aria-label={yours(s.category) + " " + s.name}>{yours(s.category)}</Link>}</div>
