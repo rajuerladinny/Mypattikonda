@@ -3,13 +3,13 @@ import { DEFAULT_OORU, askForTown, chosenTown, kmBetween, ooruSlug, type Ooru } 
 
 /* Which town opens at an address that names none: the plain home page and the Android app's shortcuts. One rule for every
    town, from the server's list of published towns, so a new town needs nothing here:
-     1. the published town nearest to the phone, on phones that already let this site see their location;
-     2. or the town its reader chose;
+     1. the published town nearest to the phone, when the phone already allows location and the reading is reliable;
+     2. or the town its reader chose, if still published;
      3. or the default town.
    Reading a town's page is not choosing it. Addresses that name a town always open that town. The location is compared
    on the phone, never sent or stored, and never asked for here. */
 
-export type Point = { latitude: number; longitude: number };
+export type Point = { latitude: number; longitude: number; accuracy?: number };
 const NEAR_KM = 40; // Bengaluru's limits reach about 25 km from its centre
 const IN_TOWN_KM = 12; // inside or just outside a town
 const CLOSER_KM = 10; // towns can be 30 km apart, so another town has to be clearly closer
@@ -19,8 +19,12 @@ const QUIET_DAYS = 30;
 /** The published town nearest to a point, if one is near. With `stay`, only when it is clearly closer than that town. */
 export function nearestTown(me: Point, towns: Ooru[], stay?: Ooru): { town: Ooru; km: number } | null {
   const km = (t: Ooru) => (t.latitude != null && t.longitude != null ? kmBetween(me, { latitude: t.latitude, longitude: t.longitude }) : Infinity);
-  const best = towns.map((town) => ({ town, km: km(town) })).sort((a, b) => a.km - b.km)[0];
-  if (!best || best.km > NEAR_KM) return null;
+  // The phone gives a radius in metres. Don't guess between towns when the fix could favour either.
+  const radius = (me.accuracy ?? 0) / 1000;
+  if (!Number.isFinite(radius) || radius < 0) return null;
+  const [best, next] = towns.filter((t) => t.status !== "draft").map((town) => ({ town, km: km(town) }))
+    .filter((t) => Number.isFinite(t.km)).sort((a, b) => a.km - b.km);
+  if (!best || best.km + radius > NEAR_KM || (next && next.km - best.km <= 2 * radius)) return null;
   if (stay && (best.town.slug === stay.slug || km(stay) <= IN_TOWN_KM || best.km >= km(stay) - CLOSER_KM)) return null;
   return best;
 }
@@ -46,13 +50,13 @@ export async function knownPosition(timeout = 10_000): Promise<Point | null> {
     if (!navigator.geolocation || (await navigator.permissions.query({ name: "geolocation" as PermissionName })).state !== "granted") return null;
   } catch { return null; } // older browser
   return new Promise((done) => navigator.geolocation.getCurrentPosition(
-    ({ coords }) => done({ latitude: coords.latitude, longitude: coords.longitude }), () => done(null),
+    ({ coords }) => done({ latitude: coords.latitude, longitude: coords.longitude, accuracy: coords.accuracy }), () => done(null),
     { enableHighAccuracy: false, timeout, maximumAge: 600_000 }));
 }
 
 /** The rule itself. `towns` is null when the list can't be read (offline): the chosen town is then trusted. */
 export function townToOpen(towns: Ooru[] | null, chosen: string | null, me: Point | null): { slug: string; own: string; located: boolean } {
-  const own = chosen && (!towns || towns.some((t) => t.slug === chosen)) ? chosen : DEFAULT_OORU; // never a draft
+  const own = chosen && (!towns || towns.some((t) => t.slug === chosen && t.status !== "draft")) ? chosen : DEFAULT_OORU;
   const near = me && towns ? nearestTown(me, towns, own === chosen ? towns.find((t) => t.slug === own) : undefined) : null;
   return near && !staysWith(own, near.town.slug) ? { slug: near.town.slug, own, located: near.town.slug !== own } : { slug: own, own, located: false };
 }

@@ -140,3 +140,27 @@ test("alert form keeps the chosen crop and market and waits for confirmation", a
   await expect.poll(() => created.length).toBe(1);
   expect(created[0]).toMatchObject({ market: "Alur", commodity: "paddy", amount: 2500, once_available: false });
 });
+
+test("a slow market change cannot show or share the previous quote under the next address", async ({ page }) => {
+  await open(page, () => base);
+  const picker = page.getByTestId("market-picker");
+  await expect(page.getByTestId("price-big")).toContainText("₹14");
+  let release!: () => void;
+  const hold = new Promise<void>((resolve) => { release = resolve; });
+  await page.route(/\/api\/market-prices\/page/, async (route) => {
+    await hold;
+    await route.fulfill({ json: { ...base, market: alur, crop: { ...tomato, ...price(17, 2) }, side: [] } });
+  });
+  try {
+    await picker.getByRole("link", { name: /Alur/ }).click();
+    await expect(page).toHaveURL(/market=Alur/);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Market prices");
+    await expect(page.getByTestId("price-big")).toHaveCount(0);
+    await expect(page.getByTestId("load")).toHaveCount(0);
+    await expect(page.locator(".price-share-row, .tell-card, .send-prices")).toHaveCount(0);
+  } finally { release(); }
+  await expect(page.getByTestId("price-big")).toContainText("₹17");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Market prices");
+  await expect(page.locator(".quote-detail")).not.toContainText("today");
+  await expect(page.locator(".tell-card")).toHaveAttribute("href", /market=Alur/);
+});

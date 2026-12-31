@@ -35,11 +35,12 @@ export function MarketPrices() {
   const q = useQuery({
     queryKey: ["market-page", askedMarket, askedCrop], staleTime: 5 * 60_000,
     queryFn: () => request<MarketPage>("/market-prices/page", { params: { market: askedMarket || undefined, crop: askedCrop || undefined } }),
-    placeholderData: (before) => before, // another crop or market: the page stays while the new prices come
   });
+  // Only use a report cached for this exact market and crop. The address changes before the next quote arrives.
   const d = q.data;
   const cropName = d ? say(d.crop.name) : "";
-  useTitle(d?.titles ? say(d.titles) : "", !!d?.titles);
+  const neutralTitle: T3 = ["Market prices", "మార్కెట్ ధరలు", "ಮಾರುಕಟ್ಟೆ ಬೆಲೆಗಳು"];
+  useTitle(d?.titles ? say(d.titles) : !d ? say(neutralTitle) : "", !d || !!d.titles);
   const [long, setLong] = useState(false);
   const days = long && d?.earlier?.length ? 90 : 30;
   const history = d ? days === 90 ? [...d.earlier!, ...d.line] : d.line : [];
@@ -62,7 +63,7 @@ export function MarketPrices() {
   const time = d?.updated && new Date(d.updated).toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" });
   const updated = d?.updated && new Date(d.updated).toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
   const title: T3 = askedCrop && d ? [`${cropName} price`, `${cropName} ధర`, `${cropName} ಬೆಲೆ`]
-    : d && (d.crop.price === null || d.crop.date !== todayIST()) ? ["Market prices", "మార్కెట్ ధరలు", "ಮಾರುಕಟ್ಟೆ ಬೆಲೆಗಳು"]
+    : !d || d.crop.price === null || d.crop.date !== todayIST() ? neutralTitle
     : d?.basket ? ["Vegetable prices today", "ఈరోజు కూరగాయల ధరలు", "ಇಂದಿನ ತರಕಾರಿ ಬೆಲೆ"] : ["Today's market prices", "ఈరోజు మార్కెట్ ధరలు", "ಇಂದಿನ ಮಾರುಕಟ್ಟೆ ಬೆಲೆ"];
   const place = d && (d.market.rythu ? market : say([`${market} market`, `${market} మార్కెట్`, `${market} ಮಾರುಕಟ್ಟೆ`]));
   const c = d && d.crop.price !== null ? d.crop : null;
@@ -71,7 +72,7 @@ export function MarketPrices() {
   const cheaper = d?.crops.filter((x) => x.change !== null && x.change < 0).sort((a, b) => a.change! - b.change!).slice(0, 3) ?? [];
   const others = d?.crops.filter((x) => basket || x.slug !== d.crop.slug) ?? [];
   const standIn = d && !askedMarket && !d.market.own;
-  const viewed = !q.isPlaceholderData && d ? d.market.market + "/" + d.crop.slug : "";
+  const viewed = d ? d.market.market + "/" + d.crop.slug : "";
   useEffect(() => {
     if (!viewed) return;
     trackTap("market-open");
@@ -113,7 +114,7 @@ export function MarketPrices() {
       </div>}
     </TownPageTop>
 
-    {d && <div className="wrap page-body" aria-busy={q.isPlaceholderData || undefined}>
+    {d && <div className="wrap page-body">
       {standIn && <p className="market-note" role="note">{say([
         `${d.town_market.name[0]} market is not sending prices now. These are from ${market}, ${d.market.km} km by road.`,
         `${say(d.town_market.name)} మార్కెట్ నుంచి ఇప్పుడు ధరలు రావడం లేదు. ఇవి ${market} ధరలు, రోడ్డు మార్గంలో ${d.market.km} కి.మీ.`,
@@ -170,7 +171,7 @@ export function MarketPrices() {
 
       <section className="page-part send-prices" aria-labelledby="send-h"><h2 id="send-h">{say(["Send these prices to family", "ఈ ధరలు ఇంటివాళ్లకు పంపండి", "ಈ ಬೆಲೆಗಳನ್ನು ಮನೆಯವರಿಗೆ ಕಳುಹಿಸಿ"])}</h2>
         <PriceCardButton key={d.market.market} market={d.market.market} />
-        {!q.isPlaceholderData && <PriceSheet key={viewed} d={d} />}</section>
+        <PriceSheet key={viewed} d={d} /></section>
 
       <Link className="tell-card" to={`/alerts?${new URLSearchParams({ market: d.market.market, crop: d.crop.slug, ...(!c ? { first: "1" } : {}) })}#price-alerts`}><span aria-hidden="true">🔔</span>
         <span><b>{say(["Tell me when the price moves", "ధర మారితే నాకు చెప్పండి", "ಬೆಲೆ ಬದಲಾದರೆ ತಿಳಿಸಿ"])}</b>

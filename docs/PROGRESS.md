@@ -2625,3 +2625,19 @@ These replace the figures first published with PR #306. That script stopped earl
 - Production and the separate reviewer service now include #455. Both scholarship requests for Bengaluru and Hyderabad returned 200. The isolated demo passed its startup checks for four roles and logout.
 - The district pension page was indexed but failed a live browser check. The state department’s detailed eligibility page opened with pension categories and requirements. The three saved Play descriptions use that page. All eight listed destinations opened in the browser. Updated the reviewer instructions to remove two obsolete roles.
 - The app link correction updates either of the two previous default URLs without changing edited links or text. Seven focused tests, frontend type checking, store file checks and local Android link configuration passed. Pending deployment, Data safety reconciliation and a new closed-test submission. Production on Play stays inactive.
+
+## 31 December 2026 · 01–03 · Closed testing and reliability
+
+[Milestones 01–05 · PR #457](https://github.com/rajuerladinny/Mypattikonda/pull/457) · Branch changes await merge and deployment. The Play submission below used the existing version 6.
+
+- M25. #456 reached the website and isolated reviewer demo. The demo checked pension and scholarship sources, role access and logout. Removed the obsolete health collection selection and clinic access wording from Play. Google finished quick checks and showed all 16 changes in review for India Alpha 1.5.0 (6). The decision is pending. Production is inactive.
+- M14. Local version and app link configuration passed with `python android/check_release.py --previous-code 5`. Device verification and the continuous closed test are still pending. See [device and feedback checklist](ALPHA_CHECKS.md).
+- M1 and M12. Compared two seven-day windows of service request volume. Route-level metrics were unavailable there. Use town counters for actual resident actions. Alarm receipt, private backup recovery and a town-level baseline still need verification.
+- Added an offline comparison of the eight reviewed sources in English, Telugu and Kannada. Store validation passed. Twelve synthetic changes covering a missing, duplicated, replaced or insecure link were rejected. The offline comparison cannot confirm mobile network access.
+
+## 31 December 2026 · 04–05 · Travel and market switching · local verification
+
+- M4. The first version let a saved town win over the phone’s location. The owner asked to keep #424 and #426: the published town the phone is in opens by itself, with a way back that is remembered. Uncertain positions and explicit draft entries cannot trigger automatic selection. Shared town links still open directly.
+- M8. Reproduced the previous price remaining available under a new market address while the next report loaded. A pending selection now uses a neutral heading and withholds the quote, calculator and sharing actions until its own report arrives.
+- The uncertain-location check and the delayed-market check failed before the fixes. The frontend production build and 22 Chromium phone tests passed locally with synthetic API responses using first-town, home-town and price-opening. No production data or physical devices were used in these tests.
+- Next checks after deployment approval include a phone on mobile data and Wi-Fi, five crop and market pairs per pilot city where reports exist, and separate town-level counts for market opens, missing reports and nearby substitutions. No database migration or new Android build.
