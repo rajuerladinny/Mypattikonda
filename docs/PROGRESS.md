@@ -2678,3 +2678,11 @@ These replace the figures first published with PR #306. That script stopped earl
 - **M46.** A buyer collecting that load at their own expense would match the first estimate at ₹13.50/kg. A ₹14.25/kg offer leaves ₹750 more. Offers and expenses stay on the device. No price is submitted or saved.
 - **Checks.** Frontend build passed. All 20 Chromium checks for `price-opening.spec.ts` passed with synthetic responses across phone and desktop layouts. Three additional local checks covered English, Telugu and Kannada, keyboard controls and narrow screens. Real device and live report checks remain open.
 - **Next.** Verify the two comparisons with a dated report after deployment. [M47–M50](PRODUCT_ROADMAP.md) cover household basket comparisons, last buses home, step-free entrances and schoolbook exchange.
+
+## 31 December 2026 · M47 · Compare a household basket
+
+- **[PR #466](https://github.com/rajuerladinny/Mypattikonda/pull/466)** builds on [#465](https://github.com/rajuerladinny/Mypattikonda/pull/465). The city basket editor compares the same quantities at two markets of the same type. A second report is requested on selection. Editing quantities recalculates locally.
+- **Complete reports.** A synthetic basket of 1 kg tomatoes, 2.5 kg onions and 0.5 kg potatoes cost ₹77 versus ₹69. The ₹8 difference excludes travel. Equal totals show a tie.
+- **Incomplete reports.** An absent price, another date or a different unit names the affected vegetable and prevents ranking. Zero quantities are excluded. A delayed response hides the previous comparison. An unexpected market gives a retry option.
+- **Checks.** The production frontend build passed. All 26 market-page tests passed on synthetic reports across phone and desktop Chromium, including ten basket checks. Three additional keyboard and narrow-screen checks passed in English, Telugu and Kannada.
+- **Pending.** Merge and deployment, followed by a physical Android check using two dated reports. No schema or Android version changes. Next is [M48](PRODUCT_ROADMAP.md), beginning with a check of return journey coverage.

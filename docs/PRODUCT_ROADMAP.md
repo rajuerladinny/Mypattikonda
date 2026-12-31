@@ -12,14 +12,16 @@ The earlier 01–10 list covered existing features and rollout checks. See [prog
 | --- | --- | --- | --- |
 | M45 | Compare two markets after costs | A higher price can leave less after expenses. Only use the same crop, date and market type. Show the difference for one load. | Implemented on branch |
 | M46 | Compare a farm pickup offer | Calculate the minimum pickup price per kg or quintal that matches the market after costs. Explain who pays for pickup. | Implemented on branch |
-| M47 | Compare a family’s weekly vegetable basket across markets | Carry the same quantities across two markets for one date. Show missing items and refuse to rank incomplete baskets. Keep quantities on the device. | Next |
-| M48 | Plan the last bus home | Choose a return deadline and time needed at the destination. Show a feasible pair only when both journeys have verified times for the day. Handle holidays and missing return data. | Proposed |
+| M47 | Compare a family’s weekly vegetable basket across markets | Carry the same quantities across two markets for one date. Show missing items and refuse to rank incomplete baskets. Keep quantities on the device. | [PR #466](https://github.com/rajuerladinny/Mypattikonda/pull/466) |
+| M48 | Plan the last bus home | Choose a return deadline and time needed at the destination. Show a feasible pair only when both journeys have verified times for the day. Handle holidays and missing return data. | Next |
 | M49 | Find places with step-free access | Pilot an entrance filter for shops and public offices. Show the source and date for each entrance. Keep unknown access separate and accept corrections for review. | Proposed |
 | M50 | Match used schoolbooks locally | Match edition, board, class, language and town. Use moderated adult listings, hide children’s details and expire taken books. Start with a privacy review and synthetic records. | Proposed |
 
 **How to test M45 and M46.** Open Market prices, select a crop and expand “Estimate net proceeds”. Enter the first market’s costs, then choose a comparison. Enter all charges for the second market or a collection offer per unit. A blank comparison must show no estimated difference. Verify both outcomes with a dated report before rollout. Keep all entered amounts out of analytics.
 
-**Start M47** with the existing basket editor and reported market data. Test a missing item, mismatched dates, a zero quantity, and a complete tie before adding any saving or sharing controls.
+**How to test M47.** On a city market page with a recent vegetable basket, expand “Build my basket”, edit quantities and choose a second market. Check that each selected vegetable has a per-kg price for the same date in both reports. A missing price should name the vegetable and hide the comparison. Set its quantity to zero to compare the remaining basket. A household can see the difference before travel costs.
+
+**Next up, M48.** First check which bus routes have confirmed schedules in both directions. Test the last feasible return, an earlier deadline, an unavailable return timetable and a holiday exception before suggesting journeys.
 
 ## Phase 1 · Reliability and search
 
