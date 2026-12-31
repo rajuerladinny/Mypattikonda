@@ -109,3 +109,21 @@ def test_only_admins_see_trends_and_enter_bills(client, editor, writer):
         assert client.put(bill, json={"month": wrong, "rupees": 5}, headers=editor).status_code == 422
     assert client.put(bill, json={"month": month, "rupees": -5}, headers=editor).status_code == 422
     assert client.put(bill, json={"month": month}, headers=editor).json() == {"2026-01": 900}
+
+
+def test_daily_transfer_is_additive_and_missing_history_is_unknown(db, stats):
+    from app.transfer import GROUPS
+
+    add_day(db, 1)
+    images = GROUPS.index("images")
+    stats.record_transfer(images, 4_000_000_000)
+    hh.save(db)
+    stats.record_transfer(images, 100)
+    pending = stats.take_pending()
+    stats.record_transfer(images, 15)
+    stats.put_back(pending)
+    hh.save(db)
+    hh.record_backup_size(db, 300)
+    before, after = hh.trends(db, 7)["days"]
+    assert before["traffic"] is None
+    assert after["traffic"] == {"images": {"count": 3, "bytes": 4_000_000_115}}

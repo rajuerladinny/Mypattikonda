@@ -16,7 +16,7 @@ export function Picture({ photo, sizes, priority = false, alt }: Props) {
     <Img
       src={photo.src}
       srcSet={srcSet || undefined}
-      sizes={sizes}
+      sizes={priority || !srcSet ? sizes : `auto, ${sizes}`}
       width={photo.width}
       height={photo.height}
       alt={alt ?? photo.alt}

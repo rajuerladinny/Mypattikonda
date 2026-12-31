@@ -18,6 +18,7 @@ from .body_limit import BodyLimit
 from .busy import BusyGate
 from .crowd import OneLine, SharedAnswers
 from .runtime_health import ApiTiming, monitor
+from .transfer import BodyMeter
 from . import audit  # noqa: F401  (registers the activity-log hook)
 from . import mandi, news
 from .routers import listing_quality
@@ -386,5 +387,6 @@ class HeadAsGet:
 
 
 app.add_middleware(HeadAsGet)
+app.add_middleware(BodyMeter, record=monitor.record_transfer)
 app.add_middleware(ApiTiming)
 app.add_middleware(CrawlerReads)  # outermost: sees the address as asked, with the town in it

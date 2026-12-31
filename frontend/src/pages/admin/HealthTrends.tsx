@@ -1,3 +1,4 @@
+import { TrafficBudget, type Traffic } from "./TrafficBudget";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent, type KeyboardEvent, type PointerEvent } from "react";
 import { request } from "../../api";
@@ -5,6 +6,7 @@ import { useLang } from "../../i18n";
 import { kept, readAndKeep } from "./healthCache";
 
 type Day = {
+  traffic?: Traffic | null;
   day: string; requests: number; errors: number; p95_ms: number | null; job_failures: number;
   connections_peak: number; db_bytes: number | null; backup_bytes: number | null;
 };
@@ -208,6 +210,7 @@ export function HealthTrends() {
           </table></div>
         </details>
       </>}
+      <TrafficBudget days={d.days} to={d.to} w={w} />
       <Bills bills={d.bills} thisMonth={d.to.slice(0, 7)} />
     </div>}
   </section>;

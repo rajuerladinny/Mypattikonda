@@ -61,7 +61,7 @@ def list_categories(group: s.Group | None = None, db: Session = Depends(get_db))
     return [s.CategoryOut(**svc.category_ref(c).model_dump(), place_count=counts.get(c.id, 0)) for c in db.scalars(q)]
 
 
-@router.get("/places", response_model=s.PlaceList)
+@router.get("/places", response_model=s.PlaceList, dependencies=[Depends(limit("directory-read", 120, 60))])
 def list_places(
     q: str | None = Query(default=None, max_length=120),
     category: list[str] | None = Query(default=None),
@@ -369,7 +369,7 @@ def get_history(db: Session = Depends(get_db)):
     )
 
 
-@router.get("/market-prices", response_model=s.MarketPricesOut)
+@router.get("/market-prices", response_model=s.MarketPricesOut, dependencies=[Depends(limit("market-read", 120, 60))])
 def market_prices(
     commodity: str = "tomato", market: str | None = None, days: int = Query(default=30, ge=1, le=366),
     db: Session = Depends(get_db),

@@ -15,7 +15,7 @@ from datetime import date, datetime, timedelta
 from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
-from . import ops
+from . import ops, transfer
 from .config import get_settings
 from .models import HealthDay, SiteSetting
 from .runtime_health import IST, SPEEDS_MS, monitor, tracked
@@ -31,14 +31,17 @@ def today() -> date:
 
 
 _MERGE = text("""
-INSERT INTO health_days AS h (day, requests, errors, speeds, job_failures, connections_peak, db_bytes, backup_bytes)
-VALUES (:day, :requests, :errors, :speeds, :job_failures, :peak, :db_bytes, :backup_bytes)
+INSERT INTO health_days AS h (day, requests, errors, speeds, job_failures, connections_peak, db_bytes, backup_bytes, transfer)
+VALUES (:day, :requests, :errors, :speeds, :job_failures, :peak, :db_bytes, :backup_bytes, CAST(:transfer AS bigint[]))
 ON CONFLICT (day) DO UPDATE SET
   requests = h.requests + excluded.requests, errors = h.errors + excluded.errors,
   job_failures = h.job_failures + excluded.job_failures,
   speeds = array(SELECT a + b FROM unnest(h.speeds, excluded.speeds) WITH ORDINALITY AS t(a, b, n) ORDER BY n),
   connections_peak = greatest(h.connections_peak, excluded.connections_peak),
   db_bytes = coalesce(excluded.db_bytes, h.db_bytes), backup_bytes = coalesce(excluded.backup_bytes, h.backup_bytes),
+  transfer = CASE WHEN excluded.transfer IS NULL THEN h.transfer WHEN h.transfer IS NULL THEN excluded.transfer
+    ELSE array(SELECT coalesce(a, 0) + coalesce(b, 0)
+               FROM unnest(h.transfer, excluded.transfer) WITH ORDINALITY AS t(a, b, n) ORDER BY n) END,
   updated_at = now()
 """)
 _NOTHING = {"requests": 0, "errors": 0, "job_failures": 0, "speeds": [0] * (len(SPEEDS_MS) + 1)}
@@ -47,7 +50,7 @@ _NOTHING = {"requests": 0, "errors": 0, "job_failures": 0, "speeds": [0] * (len(
 def _merge(db: Session, day: date, add: dict | None = None, peak: int = 0, db_bytes: int | None = None,
            backup_bytes: int | None = None) -> None:
     """Add counts to a day's row in one statement, so two processes (an old and a new deploy) can both write."""
-    db.execute(_MERGE, {"day": day, **(add or _NOTHING), "peak": peak, "db_bytes": db_bytes, "backup_bytes": backup_bytes})
+    db.execute(_MERGE, {"day": day, "transfer": None, **(add or _NOTHING), "peak": peak, "db_bytes": db_bytes, "backup_bytes": backup_bytes})
 
 
 def save(db: Session) -> None:
@@ -122,7 +125,7 @@ def trends(db: Session, days: int) -> dict:
         "db_limit_bytes": int(get_settings().db_limit_gb * 1024**3), "slowest_ms": SPEEDS_MS[-1],
         "days": [{"day": r.day.isoformat(), "requests": r.requests, "errors": r.errors, "p95_ms": p95_ms(r.speeds),
                   "job_failures": r.job_failures, "connections_peak": r.connections_peak, "db_bytes": r.db_bytes,
-                  "backup_bytes": r.backup_bytes} for r in rows],
+                  "backup_bytes": r.backup_bytes, "traffic": transfer.breakdown(r.transfer)} for r in rows],
         **growth(rows), "bills": [{"month": m, "rupees": v} for m, v in bills(db).items()],
     }
 

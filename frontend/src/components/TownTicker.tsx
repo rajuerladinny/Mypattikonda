@@ -6,7 +6,7 @@ import { useLang } from "../i18n";
 
 interface Tick { id: string; icon: string; kind: string; text_en: string; text_te: string; url: string }
 
-export const useTicker = () => useQuery({ queryKey: ["ticker"], staleTime: 60_000, refetchInterval: 5 * 60_000,
+export const useTicker = () => useQuery({ queryKey: ["ticker"], staleTime: 5 * 60_000, refetchInterval: 5 * 60_000,
   queryFn: () => request<{ items: Tick[] }>("/ticker") });
 
 /** One scrolling strip under the Home hero with what's worth knowing today: notices, weather, prices,

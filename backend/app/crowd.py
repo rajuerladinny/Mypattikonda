@@ -20,6 +20,7 @@ import time
 from collections import OrderedDict
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
+from hashlib import blake2s
 
 from starlette.datastructures import Headers, MutableHeaders
 from starlette.exceptions import HTTPException
@@ -40,6 +41,8 @@ FREE = ("/assets/", "/media/", "/api/health")  # files and the health check don'
 SHARED_API = re.compile(
     r"^/api/(?:live|news|notices|towns|locations|history|sections|site-config|weather|ticker|slides|categories|places|market-prices"
     r"|market-prices/(?:summary|week|page)|trains/page|property/summary|bus-routes|buses/(?:board|status|tips)|nearby|nearby/(?:summary|close)|ads|brand/[a-z0-9-]+/[a-z0-9.-]+)$")
+REVALIDATE = {"/api/market-prices", "/api/market-prices/page", "/api/market-prices/week",
+              "/api/market-prices/summary", "/api/places", "/api/categories", "/api/nearby"}
 PRIVATE_PAGE = re.compile(r"^/(?:admin|owner|society|clinic-token|ad-report|search)(?:/|$)")
 PAGE = re.compile(r"^/[^.]*$")  # files (sw.js, robots.txt, sitemaps) have a dot
 PERSONAL = {b"authorization", b"range"}
@@ -151,7 +154,14 @@ class SharedAnswers:
             await self.app(scope, receive, note)
             answer = await _answer(messages)
             if answer.status in (200, 404) and not any(
-                    n == b"set-cookie" or n == b"cache-control" and b"no-store" in v for n, v in answer.headers):
+                    n == b"set-cookie" or n == b"cache-control" and (b"no-store" in v.lower() or b"private" in v.lower()) for n, v in answer.headers):
+                if answer.status == 200 and scope["path"] in REVALIDATE:
+                    headers = MutableHeaders(raw=answer.headers)
+                    if (headers.get("content-type", "").startswith("application/json")
+                            and "cache-control" not in headers and "etag" not in headers):
+                        # Same representation across gzip and identity. Recheck before reuse, even after a write.
+                        headers["ETag"] = f'W/"{blake2s(answer.body, digest_size=16).hexdigest()}"'
+                        headers["Cache-Control"] = "private, no-cache"
                 shared = answer
                 if answer.status == 200 and writes == self.writes:
                     self._keep(key, answer)
@@ -172,6 +182,14 @@ class SharedAnswers:
                 body = answer.small
                 headers["Content-Encoding"] = "gzip"
                 headers["Content-Length"] = str(len(body))
+        if answer.status == 200 and scope["path"] in REVALIDATE:
+            headers = MutableHeaders(raw=start["headers"])
+            tag = headers.get("etag")
+            candidates = Headers(scope=scope).get("if-none-match", "").split(",")
+            if tag and any(t.strip().removeprefix("W/") in ("*", tag.removeprefix("W/")) for t in candidates):
+                start["status"], body = 304, b""
+                del headers["content-length"]
+                del headers["content-encoding"]
         await send(start)
         await send({"type": "http.response.body", "body": body})
 
