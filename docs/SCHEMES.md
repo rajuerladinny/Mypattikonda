@@ -8,7 +8,7 @@ Amounts change with budgets; the page tells people to confirm at the village/war
 | PM-Kisan – Annadata Sukhibhava | apagrisnet.gov.in | All India Radio (Jun 2026) on the 2026 kharif instalment; scheme guides for ₹20,000 = ₹6,000 + ₹14,000 and CCRC rule for tenants. **Confirm the state portal address locally.** |
 | PM-Kisan | pmkisan.gov.in | pmkisan.gov.in, FAQ |
 | PM Fasal Bima Yojana | pmfby.gov.in | pmfby.gov.in |
-| NTR Bharosa pensions | [Eluru district pension scheme](https://eluru.ap.gov.in/scheme/ntr-bharosa-pension-scheme/) | The district summary and GO Ms 43 differ for some categories. Confirm current rates with the secretariat. |
+| NTR Bharosa pensions | [Andhra Pradesh pension department](https://sspensions.ap.gov.in/ssp/home/about) | Use the pension types and eligibility criteria on the About page. Confirm current rates with the secretariat. |
 | Talliki Vandanam | Vikaspedia (government portal) | Vikaspedia; Careers360, ThePrint (₹15,000; ₹13,000 to mother, ₹2,000 to school) |
 | Stree Shakti free bus | Vikaspedia | Vikaspedia; Deccan Herald, ThePrint (eligible bus types, ID) |
 | Ayushman Bharat PM-JAY / Dr NTR Vaidya Seva | pmjay.gov.in | pmjay.gov.in (₹5 lakh; Vay Vandana for 70+) |

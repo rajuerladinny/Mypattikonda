@@ -62,7 +62,7 @@ SCHEMES: list[dict] = [
          how_en=SECRETARIAT_EN,
          how_te=SECRETARIAT_TE,
          documents=["Aadhaar", "Rice card", "Age proof", "Disability (SADAREM) certificate, if applying as disabled", "Death certificate of spouse, for widows"],
-         official_url="https://eluru.ap.gov.in/scheme/ntr-bharosa-pension-scheme/"),
+         official_url="https://sspensions.ap.gov.in/ssp/home/about"),
     dict(slug="talliki-vandanam", level="state", topic="students", sort_order=5,
          name_en="Talliki Vandanam (school fee support)", name_te="తల్లికి వందనం",
          benefit_en="₹15,000 a year for every school-going child from Class 1 to 12. ₹13,000 goes to the mother's bank account; ₹2,000 goes to school maintenance. There is no limit on the number of children.",
@@ -187,6 +187,9 @@ def seed_round8(db: Session) -> None:
             for field, original in _LEGACY_SOURCES.get(d["slug"], {}).items():
                 if getattr(existing, field) == original:
                     setattr(existing, field, d[field])
+            # Also upgrade the district source installed by the first Play correction.
+            if d["slug"] == "ntr-bharosa-pensions" and existing.official_url == "https://eluru.ap.gov.in/scheme/ntr-bharosa-pension-scheme/":
+                existing.official_url = d["official_url"]
             # Only the unmodified national student guide was checked for use outside AP.
             # Other starter guides can include local offices, even for central programmes.
             if (d["slug"] == "national-scholarships" and existing.state == "Andhra Pradesh"
