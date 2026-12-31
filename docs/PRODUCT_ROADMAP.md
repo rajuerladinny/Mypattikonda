@@ -1,16 +1,25 @@
 # Mana Ooru 2.0 delivery plan
 
-Updated after [#282](https://github.com/rajuerladinny/Mypattikonda/pull/282). M5.1 is merged. Keep remaining M1 monitoring, M2 search and M3 rollout tasks open.
+Updated 31 December 2026 after [#464](https://github.com/rajuerladinny/Mypattikonda/pull/464). Start with M45–M50. The original delivery plan remains below for reference.
 
 The goal is for residents to find a useful, trustworthy answer and take an action in their own language. Track searches leading to a call, directions or save, alongside no matches, corrections and repeat visits. Count a tap as intent, never as a completed purchase. Establish a baseline by town before setting targets. Use aggregate data and avoid storing precise locations or raw personal queries.
 
-## Current work · 31 December 2026
+## New milestones · 31 December 2026
 
-See [progress](PROGRESS.md) for evidence and [Alpha checks](ALPHA_CHECKS.md) for device tests. This sequence uses the existing milestones.
+The earlier 01–10 list covered existing features and rollout checks. See [progress](PROGRESS.md) for results and [Alpha checks](ALPHA_CHECKS.md) for device testing. The location rule from #457 stays in place. A reliable fix can open the current town and offers a way back.
 
-- **01–03** · M25 Alpha 6 is in Google review. Finish M14 on devices, confirm M1 alarm receipt and separate M12 service traffic from resident activity.
-- **04–05** · M4 opens the published town the phone is in, with a way back that is remembered, and never guesses from an uncertain reading (owner’s decision, 31 December). M8 should show only the requested market and crop while prices load. Test both with delayed responses.
-- **06–10** · M3 audit listings, M17 review Google discovery, M24 test reminders, M22 pilot with shops, then M23 assess city readiness. Hyderabad was published on 30 December. Check Gurugram before making a publication decision.
+| Order | What changes for residents | Acceptance test | Status |
+| --- | --- | --- | --- |
+| M45 | Compare two markets after costs | A higher price can leave less after expenses. Only use the same crop, date and market type. Show the difference for one load. | Implemented on branch |
+| M46 | Compare a farm pickup offer | Calculate the minimum pickup price per kg or quintal that matches the market after costs. Explain who pays for pickup. | Implemented on branch |
+| M47 | Compare a family’s weekly vegetable basket across markets | Carry the same quantities across two markets for one date. Show missing items and refuse to rank incomplete baskets. Keep quantities on the device. | Next |
+| M48 | Plan the last bus home | Choose a return deadline and time needed at the destination. Show a feasible pair only when both journeys have verified times for the day. Handle holidays and missing return data. | Proposed |
+| M49 | Find places with step-free access | Pilot an entrance filter for shops and public offices. Show the source and date for each entrance. Keep unknown access separate and accept corrections for review. | Proposed |
+| M50 | Match used schoolbooks locally | Match edition, board, class, language and town. Use moderated adult listings, hide children’s details and expire taken books. Start with a privacy review and synthetic records. | Proposed |
+
+**How to test M45 and M46.** Open Market prices, select a crop and expand “Estimate net proceeds”. Enter the first market’s costs, then choose a comparison. Enter all charges for the second market or a collection offer per unit. A blank comparison must show no estimated difference. Verify both outcomes with a dated report before rollout. Keep all entered amounts out of analytics.
+
+**Start M47** with the existing basket editor and reported market data. Test a missing item, mismatched dates, a zero quantity, and a complete tie before adding any saving or sharing controls.
 
 ## Phase 1 · Reliability and search
 
@@ -194,7 +203,7 @@ Exit when each open town's Shops, Doctors, Education and Services pages show its
 - [x] **Part 2** Petrol bunks, post offices, police stations and cinemas from the open map (released, #342).
 - [ ] **Part 3** Bring shop owners in: a ready WhatsApp message and a printable card that open a shop's "Is this your shop?" page. (invite screen, message and cards released, #343; tracking and count released, #345)
 - [x] **Part 4** Daily Agmarknet prices via data.gov.in and comparisons with nearby markets ([#447](https://github.com/rajuerladinny/Mypattikonda/pull/447)). The public API returned dated prices on 30 December 2026.
-- [ ] **Part 5** In review. District import coverage, consistent titles, dated sharing, saved markets, basket and net estimates, alerts and comparisons. After deployment verify Bengaluru on a real report day and check two weeks of aggregate usage. See the [market backlog](MARKET_PRICE_BACKLOG.md).
+- [x] **Part 5** Released. District import coverage, consistent titles, dated sharing, saved markets, basket and net estimates, alerts and comparisons. Follow up separately on Bengaluru report dates and two weeks of aggregate usage. See the [market backlog](MARKET_PRICE_BACKLOG.md).
 
 Exit when parts 1 and 2 are live in each open town and market prices either show from a named source or stay out of the menus.
 

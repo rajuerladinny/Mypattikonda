@@ -164,3 +164,48 @@ test("a slow market change cannot show or share the previous quote under the nex
   await expect(page.locator(".quote-detail")).not.toContainText("today");
   await expect(page.locator(".tell-card")).toHaveAttribute("href", /market=Alur/);
 });
+
+test("a higher market rate can leave less after transport for the same load", async ({ page }) => {
+  await open(page, () => ({ ...base, side: [...base.side, { ...market("Old", 20), ...price(23, 1) },
+    { ...market("Retail", 2), ...price(28), rythu: true }] }));
+  await page.getByText("Estimate net proceeds").click();
+  await page.getByLabel("Transport (₹)").fill("500");
+  const box = page.getByTestId("load-compare");
+  await expect(box.locator("option")).toHaveCount(2);
+  await box.getByRole("combobox").selectOption("Alur");
+  const costs = box.getByLabel("Total costs there (₹)");
+  await expect(box.locator(".net-result")).toHaveCount(0);
+  await costs.fill("4000");
+  await expect(box.locator(".net-result")).toContainText("₹13,000");
+  await expect(box.locator(".net-result")).toContainText("₹500 less than Pattikonda");
+  await costs.fill("3500");
+  await expect(box.locator(".net-result")).toContainText("Same net amount");
+  await costs.fill("0");
+  await expect(box.locator(".net-result")).toContainText("₹3,500 more");
+  await box.getByRole("combobox").selectOption("");
+  await expect(box.getByRole("spinbutton")).toHaveValue("");
+  await expect(box.locator(".net-result")).toHaveCount(0);
+  await expect(box.locator(".match-rate")).toContainText("₹13.50/kg");
+});
+
+test("a farm pickup offer uses the crop unit, actual weight and entered costs", async ({ page }) => {
+  await open(page, () => ({ ...base, crop: { ...paddy, ...price(2461) }, side: [], opens: "paddy" }));
+  await page.getByText("Estimate net proceeds").click();
+  await page.getByLabel("Transport (₹)").fill("500");
+  await page.getByLabel("Loading (₹)").fill("100");
+  await page.getByLabel("Commission (%)").fill("10");
+  const box = page.getByTestId("load-compare");
+  await expect(box.locator(".match-rate")).toContainText("₹2,154.90/qtl");
+  await expect(box).toContainText("No other nearby market");
+  const offer = box.getByRole("spinbutton");
+  await offer.fill("2200");
+  await expect(box.locator(".net-result")).toContainText("₹451 more");
+  await offer.fill("-2");
+  await expect(box.getByRole("alert")).toBeVisible();
+  await expect(box.locator(".net-result")).toHaveCount(0);
+  await offer.fill("2200");
+  await page.getByRole("spinbutton", { name: "Kg in each" }).fill("25");
+  await expect(box.locator(".net-result")).toContainText("₹525.50 more");
+  await page.getByRole("spinbutton", { name: "Kg in each" }).fill("");
+  await expect(box).toHaveCount(0);
+});
