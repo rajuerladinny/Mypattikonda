@@ -47,7 +47,7 @@ OTHER = {
     "pharmacies": (re.compile(r"\bpharma(?:ceuticals?|chem)\b|\bdistribut|\bagenc(?:y|ies)\b|\bmanufactur|\blaborator(?:y|ies)\b", _I),
                    re.compile(r"pharmacy|medicals\b|medical (?:store|shop|hall)|chemist|druggist|medplus", _I)),
     "salons": (re.compile(FIRM, _I), re.compile(r"salon|saloon|parlou?r|barber|spa\b|hair|beaut|unisex|makeover|studio", _I)),
-    "gyms-yoga": (re.compile(FIRM, _I), re.compile(r"gym|fitness|yoga|cross ?fit|cult|zumba|pilates|workout|studio", _I)),
+    "gyms-yoga": (re.compile(FIRM, _I), re.compile(r"gym|fitness|yoga|\bfit\b|cross ?fit|cult|zumba|pilates|workout|studio", _I)),
     "bakeries": (re.compile(FIRM, _I), re.compile(r"bak(?:e|ery|ers)|cake|sweet|bread|pastr|dessert|confection|iyengar", _I)),
     "kirana": (re.compile(FIRM, _I), re.compile(r"super|mart|market|provision|kirana|store|grocer|fresh|bazaa?r|traders?|retail", _I)),
     "schools": (re.compile(FIRM + r"|\bdriving\b|\bschool bus\b", _I), re.compile(r"vidya|high school|public school|primary|convent|international school", _I)),
@@ -95,7 +95,7 @@ def odd(places: list[dict], localities: list[dict]) -> list[tuple[dict, str, str
             areas[words(a["name"])].append(a)
     out = []
     for p in places:
-        name, pinned = p["name"], words(p.get("area") or "").replace(" ", "")
+        name, pinned = " ".join(p["name"].split()), words(p.get("area") or "").replace(" ", "")
         if says_other(p["category"], name):
             out.append((p, "kind", f"does not look like {p['category']}"))
         elif p["category"] in CHAINS and (said := branch_of(name, areas)):

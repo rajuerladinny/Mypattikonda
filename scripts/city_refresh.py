@@ -33,6 +33,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS = ROOT / "scripts"
+sys.path.insert(0, str(SCRIPTS))
+import odd_places  # noqa: E402
+
 BUCKET = "overturemaps-us-west-2/release/"
 MAX_LOSS = 0.15  # refuse a list that lost more than this share of places (overall, or of a category with 200+)
 BIG_CATEGORY = 200
@@ -131,6 +134,13 @@ def compare(old: dict, new: dict) -> dict:
             "too_big_a_loss": lost}
 
 
+def new_odd(old: dict, new: dict) -> list[str]:
+    """New places that look wrong (odd_places.py), for the pull request. The ones from before were looked at already."""
+    before = {p["id"] for p in old["places"]}
+    return [f"{p['name']} ({p['category']}, {p.get('area') or 'no area'}): {what}. `{p['id']}`"
+            for p, _, what in odd_places.odd(new["places"], new.get("localities", [])) if p["id"] not in before]
+
+
 def summary_md(town: str, old_release: str, release: str, d: dict) -> str:
     lines = [f"Monthly refresh of the {town.title()} city list: Overture Maps release **{release}** "
              f"(was {old_release or 'not recorded'}).", "",
@@ -155,6 +165,9 @@ def summary_md(town: str, old_release: str, release: str, d: dict) -> str:
         if d["localities"][key]:
             lines += ["", f"{label}: " + ", ".join(d["localities"][key][:30])
                       + (" …" if len(d["localities"][key]) > 30 else "")]
+    if d.get("odd"):
+        lines += ["", f"**New places to check: {len(d['odd'])}.** Wrong ones go into data/places/city/left-out.json with the reason."]
+        lines += [f"- {x}" for x in d["odd"][:40]] + (["- …"] if len(d["odd"]) > 40 else [])
     lines += ["", "The site adds the new places and retires the gone ones at its next deploy (app.bootstrap). "
               "Positions only, from Overture Maps Places and OpenStreetMap; not visited by Mana Ooru. Made by scripts/city_refresh.py."]
     return "\n".join(lines) + "\n"
@@ -217,7 +230,7 @@ def main() -> None:
         new = load(out)
         kept = keep_ids(old, new)
         d = compare(old, new) | {"kept_ids": kept, "osm_before": had_osm,
-                                 "osm_after": sum(p.get("pos") == "osm" for p in new["places"]), "osm_note": osm_note}
+                                 "osm_after": sum(p.get("pos") == "osm" for p in new["places"]), "osm_note": osm_note, "odd": new_odd(old, new)}
         text = summary_md(a.town, old_release, release, d)
         print(text)
         if a.summary:

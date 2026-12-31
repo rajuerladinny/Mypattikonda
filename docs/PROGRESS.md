@@ -1,8 +1,10 @@
 # Mana Ooru progress
 
-## Finding wrong places in the lists (M3) · 31 December 2026 · first step, nothing hidden yet
-- `scripts/odd_places.py` lists, for every town, places filed as the wrong kind (a flooring company among the restaurants) and branches pinned far from the area in their name. It only suggests; it changes no list.
-- What the owner agrees to goes into `data/places/city/left-out.json` with its reason, which the monthly refresh already respects. Tests: `test_odd_places.py`.
+## Wrong places in the lists (M3) · 31 December 2026 · in review
+- `scripts/odd_places.py` lists, for every town, places filed as the wrong kind (a flooring company among the restaurants) and branches pinned far from the area in their name. It only suggests.
+- The owner agreed to hide the clearly wrong ones: 90 companies and offices (Bengaluru 45, Hyderabad 26, Gurugram 12, Vijayawada 4, Visakhapatnam 2, Kurnool 1), each with its reason in `data/places/city/left-out.json`, which the monthly refresh respects. Judged by name, not visited. One of the 91 shown is a gym by its name and stays. 314 more are to be checked by a person.
+- The monthly refresh's pull request now lists the new places that look wrong.
+- Hyderabad's 229 live area pages are now in `near-pages.json`, so new map data can't take one away. Compared with the live sitemap: no live area page or list is lost.
 
 ## Prices ticker back on the towns' home pages · 30 December 2026 · in review
 - The shared town home page (#435) had moved the market's prices to the last cards of the "today" row, where few would swipe to. They now move in their own strip under the cards, each a link to Market prices, and are no longer cards.
