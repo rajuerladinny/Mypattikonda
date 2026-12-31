@@ -2686,3 +2686,12 @@ These replace the figures first published with PR #306. That script stopped earl
 - **Incomplete reports.** An absent price, another date or a different unit names the affected vegetable and prevents ranking. Zero quantities are excluded. A delayed response hides the previous comparison. An unexpected market gives a retry option.
 - **Checks.** The production frontend build passed. All 26 market-page tests passed on synthetic reports across phone and desktop Chromium, including ten basket checks. Three additional keyboard and narrow-screen checks passed in English, Telugu and Kannada.
 - **Pending.** Merge and deployment, followed by a physical Android check using two dated reports. No schema or Android version changes. Next is [M48](PRODUCT_ROADMAP.md), beginning with a check of return journey coverage.
+
+## 31 December 2026 · M51–M57 before M48
+
+- **Order changed.** Hosting efficiency and verification now come before the last-bus planner. The [roadmap](PRODUCT_ROADMAP.md) supersedes the next step recorded under M47.
+- **M51 and M57.** The branch adds aggregate response counts and bytes to daily health history. Admin → Stats projects monthly costs with editable example rates. Warnings appear at 90% and 100% of budget while viewing the panel. Actual bills remain separate.
+- **M52, M54–M56.** Lazy photos use responsive sizes. Offscreen slides pause. City footers skip the unused tomato request. Ticker freshness matches its five-minute interval. Public market and directory responses support revalidation. Repeated expensive reads have per-client limits on misses.
+- **M53.** [CDN evaluation and rollout checklist](HOSTING_COSTS.md). Defer a proxy change until measurements show enough paid, reusable traffic. No DNS, plan, billing or infrastructure changes.
+- **Local checks.** The production frontend build, Python compilation and streamed response test passed. An isolated Chromium preview with synthetic data passed at widths of 360, 390 and 768 pixels. Checked near budget, exceeded, below budget, invalid input and exclusion of missing days and today.
+- **Pending.** Review after #465 and #466, migration 0126, deployment and a comparison of full weeks. Verify the production client address, mobile behaviour, data freshness, errors and outbound bytes per 1,000 requests. No measured production savings yet.
