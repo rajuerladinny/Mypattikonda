@@ -5,6 +5,7 @@ import { inr, shortDate, todayIST } from "../../util";
 import { useT3 } from "../../components/useT3";
 import { shareLink } from "../../components/shareLink";
 import { trackTap } from "../../components/shareCount";
+import { BasketComparison, basketPaise } from "./BasketComparison";
 import { PER_SHORT, type MarketPage } from "./data";
 
 export function PriceSheet({ d }: { d: MarketPage }) {
@@ -71,13 +72,15 @@ export function BasketEditor({ d }: { d: MarketPage }) {
   const items = d.crops.filter((x) => x.unit === "kg" && x.date === date);
   const amount = (slug: string) => qty[slug] ?? (d.basket!.crops.includes(slug) ? "1" : "0");
   const selected = items.filter((x) => Number(amount(x.slug)) > 0);
-  const total = selected.reduce((v, x) => v + x.price * Number(amount(x.slug)), 0);
+  const basket = selected.map(x => ({ ...x, kg: Number(amount(x.slug)) }));
+  const total = basketPaise(basket);
   const previous = selected.every((x) => x.last_week != null) && selected.reduce((v, x) => v + x.last_week! * Number(amount(x.slug)), 0);
   return <details className="page-part basket-edit"><summary>{say(["Build my basket", "నా సంచి", "ನನ್ನ ಚೀಲ"])} · {date && shortDate(date, locale)}</summary>
     {items.map((x) => <label key={x.slug}>{say(x.name)} · {inr(x.price)}{say(PER_SHORT.kg)}
       <input type="number" min="0" max="100" step="0.25" inputMode="decimal" value={amount(x.slug)}
         onChange={(e) => set({ ...qty, [x.slug]: e.target.value === "" ? "" : String(Math.min(100, Math.max(0, Number(e.target.value)))) })} /> kg</label>)}
-    <strong role="status">{say(["My total", "మొత్తం", "ಒಟ್ಟು"])} · {inr(total)}</strong>
+    <strong role="status">{say(["My total", "మొత్తం", "ಒಟ್ಟು"])} · {inr(total / 100)}</strong>
     {!!previous && <p>{say(["Same basket at last week’s average", "గత వారం సగటుతో", "ಕಳೆದ ವಾರದ ಸರಾಸರಿಯಲ್ಲಿ"])} · {inr(previous)}</p>}
+    {date && <BasketComparison report={d} date={date} basket={basket} total={total} />}
   </details>;
 }

@@ -4,7 +4,6 @@ import { trackTap } from "../components/shareCount";
 import { BasketEditor, PriceSheet, SavedRates } from "./market/MarketTools";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { request } from "../api";
 import { LoadFailed } from "../components/LoadFailed";
 import { PriceCardButton } from "../components/PriceCardImage";
 import { ShareButton } from "../components/Share";
@@ -13,7 +12,7 @@ import { useT3, type T3 } from "../components/useT3";
 import { useLang } from "../i18n";
 import { townPath } from "../ooru";
 import { inr, shortDate, todayIST, useTitle } from "../util";
-import { PER, PER_SHORT, type MarketPage } from "./market/data";
+import { PER, PER_SHORT, marketPageQuery } from "./market/data";
 import { Line } from "./market/Line";
 import { Load } from "./market/Load";
 import { Picker } from "./market/Picker";
@@ -32,10 +31,7 @@ export function MarketPrices() {
   const navigate = useNavigate();
   const { crop: pathCrop } = useParams();
   const askedMarket = params.get("market") ?? "", askedCrop = pathCrop ?? params.get("crop") ?? "";
-  const q = useQuery({
-    queryKey: ["market-page", askedMarket, askedCrop], staleTime: 5 * 60_000,
-    queryFn: () => request<MarketPage>("/market-prices/page", { params: { market: askedMarket || undefined, crop: askedCrop || undefined } }),
-  });
+  const q = useQuery(marketPageQuery(askedMarket, askedCrop));
   // Only use a report cached for this exact market and crop. The address changes before the next quote arrives.
   const d = q.data;
   const cropName = d ? say(d.crop.name) : "";

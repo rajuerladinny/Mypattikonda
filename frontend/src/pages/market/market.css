@@ -91,3 +91,12 @@ details.page-part summary { min-height:44px; font-weight:600; cursor:pointer }
 .match-rate b { color:#10563e }
 .net-result { margin-top:8px; padding:12px; background:#104e39; color:white; border-radius:12px }
 .net-result strong { display:block; border-top:1px solid #ffffff5e; padding-top:8px; margin-top:6px; color:#ffe396 }
+
+.basket-compare { border-top:1px solid #c1d8ca; padding:10px 0 4px; overflow-wrap:anywhere }
+.basket-compare label { display:grid; grid-template-columns:minmax(0,1fr); font-weight:700 }
+.basket-compare select { width:100%; min-height:46px; padding:8px; border:1px solid #92a69c; border-radius:12px; color:#104e39; background:#fff; font:inherit }
+.basket-totals, .basket-missing { margin:8px 0 0; padding:16px; border-radius:16px; background:#104e39; color:#fff }
+.basket-missing { background:#fff6dd; color:#563b04; border:1px solid #f2d68a }
+.basket-totals div { display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px; margin:6px 0 }
+.basket-totals p { margin:10px 0 4px; padding-top:10px; border-top:1px solid #ffffff5e; color:#ffe396; font-weight:800; font-size:1.15rem }
+.basket-totals small { color:#dcf4e8 }
