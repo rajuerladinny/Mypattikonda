@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type ReactElement } from "react";
 import { useLang } from "../i18n";
 import { logoUrl } from "./Logo";
 import { districtLine, useOoru, type Ooru } from "../ooru";
+import { townName } from "../townName";
 import { nearestTown } from "../townOpening";
 
 type Found = { state: "idle" | "finding" | "denied" | "far" } | { state: "near"; town: Ooru; km: number };
@@ -12,7 +13,7 @@ export default function TownPanel({ onHome, look, close }: { onHome: boolean; lo
   const { town, towns, choose } = useOoru();
   const [found, setFound] = useState<Found>({ state: "idle" });
   const options = towns.some((t) => t.slug === town.slug) ? towns : [town, ...towns];
-  const name = (t: Ooru) => (lang === "en" ? t.name_en : t.name_te);
+  const name = (t: Ooru) => (lang === "kn" ? t.name_te : townName(t, lang)); // the list on Kannada pages: each town in its own letters
   const findMe = useCallback(() => {
     if (!("geolocation" in navigator)) { setFound({ state: "denied" }); return; }
     setFound({ state: "finding" });
@@ -29,11 +30,11 @@ export default function TownPanel({ onHome, look, close }: { onHome: boolean; lo
       <div className="px-1 pb-2" aria-live="polite">
         {found.state === "near" ? (
           found.town.slug === town.slug
-            ? <p className="m-0 rounded-xl bg-leaf-50 px-3 py-2 text-sm">✓ {pick(`You're in ${town.name_en}.`, `మీరు ${town.name_te}లో ఉన్నారు.`)}</p>
+            ? <p className="m-0 rounded-xl bg-leaf-50 px-3 py-2 text-sm">✓ {pick(`You're in ${town.name_en}.`, `మీరు ${townName(town, "te")}లో ఉన్నారు.`)}</p>
             : <div className="rounded-xl bg-turmeric-50 px-3 py-2 text-sm">
-                <p className="m-0">{pick(`You seem to be near ${found.town.name_en} (${found.km} km).`, `మీరు ${found.town.name_te} దగ్గర ఉన్నట్లున్నారు (${found.km} కి.మీ).`)}</p>
+                <p className="m-0">{pick(`You seem to be near ${found.town.name_en} (${found.km} km).`, `మీరు ${townName(found.town, "te")} దగ్గర ఉన్నట్లున్నారు (${found.km} కి.మీ).`)}</p>
                 <button type="button" className="btn btn-small mt-2" onClick={() => choose(found.town.slug)}>
-                  {pick(`Switch to ${found.town.name_en}`, `${found.town.name_te}కి మారండి`)}</button>
+                  {pick(`Switch to ${found.town.name_en}`, `${townName(found.town, "te")}కి మారండి`)}</button>
               </div>
         ) : (
           <button type="button" className="flex w-full cursor-pointer items-center gap-2 rounded-xl border-0 bg-transparent px-3 py-2.5 font-[family-name:inherit] text-left text-sm font-semibold text-leaf-700 hover:bg-sand"

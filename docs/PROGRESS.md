@@ -1,6 +1,10 @@
 # Mana Ooru progress
 
-## Anantapur's logo is its clock tower · 31 December 2026 · in review
+## Bengaluru in Telugu letters on Telugu pages · 31 December 2026 · in review
+- The "You seem to be near Bengaluru" line and the "Change town" panel wrote the city in Kannada letters on Telugu pages. `townName` (`frontend/src/townName.ts`) gives a town's name in the page's language; use it wherever a page names another town. No layout change, no migration.
+- Test: `town-line.spec.ts`.
+
+## Anantapur's logo is its clock tower · 31 December 2026 · live (#459)
 - The groundnut was hard to read at small sizes. The new `clocktower` drawing in `logos.py` follows the tower in the photo on the town's page. Page header, app icons and link previews use it; the groundnut stays available in Admin.
 - Only the logo changes. The page layout stays as it is (owner's decision, 31 December). No migration.
 
