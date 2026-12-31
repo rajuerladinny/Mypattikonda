@@ -54,8 +54,9 @@ jobs:
           EXERCISE_PG: postgresql://drill_restore:fixture@drilldb:5432/postgres
         run: python recovery_exercise.py
 
-  # The two long suites run in four parts, each on its own machine with its own database (free for a public
-  # repository). Every test still runs once; backend/tests/split.py and frontend/e2e/split.mjs decide where.
+  # The two long suites run in parts, each on its own machine with its own database (free for a public
+  # repository): four for the server, eight for the browser, whose tests take longer.
+  # Every test still runs once; backend/tests/split.py and frontend/e2e/split.mjs decide where.
   backend:
     runs-on: ubuntu-24.04
     strategy:
@@ -155,7 +156,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [1, 2, 3, 4]
+        part: [1, 2, 3, 4, 5, 6, 7, 8]
     services:
       postgres:
         image: postgres:16
@@ -219,7 +220,7 @@ jobs:
         working-directory: frontend
         run: |  # one at a time on each machine
           npm run --silent e2e -- --list > "$RUNNER_TEMP/tests.txt"
-          node e2e/split.mjs "$RUNNER_TEMP/tests.txt" ${{ matrix.part }} 4 > "$RUNNER_TEMP/part.txt"
+          node e2e/split.mjs "$RUNNER_TEMP/tests.txt" ${{ matrix.part }} 8 > "$RUNNER_TEMP/part.txt"
           test -s "$RUNNER_TEMP/part.txt"
           npm run e2e -- --workers=1 --test-list "$RUNNER_TEMP/part.txt"
       - name: Search phone previews
