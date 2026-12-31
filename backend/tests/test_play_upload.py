@@ -47,6 +47,13 @@ def bundle(tmp_path):
     return f
 
 
+@pytest.mark.parametrize("replacement", ["", "https://example.org/", "http://nta.ac.in/", "https://nta.ac.in/\nhttps://nta.ac.in/"])
+def test_store_rejects_changed_missing_or_duplicate_source(replacement):
+    original = play.words("kn-IN", "full")
+    with pytest.raises(play.PlayError, match="kn-IN/full.txt"):
+        play.check_sources("kn-IN", original.replace("https://nta.ac.in/", replacement))
+
+
 def test_store_files_fit_plays_limits():
     play.check_store()
 

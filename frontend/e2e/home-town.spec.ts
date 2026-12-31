@@ -212,10 +212,36 @@ test("the rule: nearest within 40 km, and only when clearly closer than the chos
   const at = (latitude: number) => ({ latitude, longitude: 77 });
   expect(nearestTown(at(15.28), towns)?.town.slug).toBe("a");
   expect(nearestTown(at(16), towns)).toBeNull();
+  expect(nearestTown({ ...at(15.16), accuracy: 2000 }, towns)).toBeNull(); // could be either town
   expect(townToOpen(towns, null, at(15.16)).slug).toBe("a");
   expect(townToOpen(towns, "pattikonda", at(15.16)).slug).toBe("pattikonda"); // half way: the choice stands
   expect(townToOpen(towns, "pattikonda", at(15.28))).toEqual({ slug: "a", own: "pattikonda", located: true });
   expect(townToOpen(towns, "b", at(16)).slug).toBe("b");
   expect(townToOpen(towns, "draft", null).slug).toBe("pattikonda");
   expect(townToOpen(null, "b", null).slug).toBe("b"); // offline
+});
+
+test("coarse GPS and unpublished towns cannot redirect a visit", () => {
+  const towns = [
+    { slug: "pattikonda", latitude: 15, longitude: 77 },
+    { slug: "bengaluru", latitude: 13, longitude: 77 },
+    { slug: "draft", latitude: 12, longitude: 77, status: "draft" },
+  ] as Ooru[];
+  const here = { latitude: 13, longitude: 77 };
+  expect(townToOpen(towns, null, { ...here, accuracy: 50000 }).slug).toBe("pattikonda");
+  expect(townToOpen(towns, "draft", null).slug).toBe("pattikonda");
+  expect(nearestTown({ ...here, latitude: 12 }, towns)).toBeNull();
+  expect(townToOpen(towns, null, { ...here, accuracy: 100 }).slug).toBe("bengaluru");
+});
+
+test("a town saved before gives way to the town the phone is in, unless the reader went back", () => {
+  const towns = [
+    { slug: "pattikonda", latitude: 15.4, longitude: 77.51 }, { slug: "gooty", latitude: 15.12, longitude: 77.63 },
+    { slug: "bengaluru", latitude: 12.97, longitude: 77.59 }, { slug: "hyderabad", latitude: 17.39, longitude: 78.49 },
+  ] as Ooru[];
+  const inBengaluru = { latitude: 12.98, longitude: 77.68, accuracy: 1500 };
+  const nearGooty = { latitude: 15.14, longitude: 77.65, accuracy: 1500 };
+  expect(townToOpen(towns, "pattikonda", inBengaluru)).toEqual({ slug: "bengaluru", own: "pattikonda", located: true });
+  expect(townToOpen(towns, "hyderabad", nearGooty)).toEqual({ slug: "gooty", own: "hyderabad", located: true });
+  expect(townToOpen(towns, "hyderabad", { ...nearGooty, accuracy: 60000 }).slug).toBe("hyderabad"); // could be anywhere: the choice stands
 });
