@@ -14,7 +14,7 @@ Repeat on a Pixel 9 and a lower-cost Android phone. Use an approved test profile
 
 | Task | Expected result |
 | --- | --- |
-| Install, then reopen | The first launch offers a town. A saved town stays selected. |
+| Install, then reopen | The first launch offers a town. A saved town opens again, unless the phone is in another published town: then that one opens, with a way back. |
 | Upgrade an existing installation | Preferences survive. Run `python android/check_release.py --device` with one authorised phone. |
 | Travel to Bengaluru with Pattikonda saved | Keep Pattikonda. Offer a switch after a reliable location fix. Confirm Switch and Stay separately. |
 | Deny location or go offline | Town picker remains usable without a GPS prompt. A previously saved page can be reopened offline. |

@@ -2631,7 +2631,7 @@ These replace the figures first published with PR #306. That script stopped earl
 
 ## 31 December 2026 · 04–05 · Travel and market switching · local verification
 
-- M4. Previously a location fix could replace a deliberately saved town. A saved choice now wins on home and Android shortcuts. A reliable nearby fix can suggest a switch. Uncertain positions and explicit draft entries cannot trigger automatic selection. Shared town links still open directly.
+- M4. The first version let a saved town win over the phone’s location. The owner asked to keep #424 and #426: the published town the phone is in opens by itself, with a way back that is remembered. Uncertain positions and explicit draft entries cannot trigger automatic selection. Shared town links still open directly.
 - M8. Reproduced the previous price remaining available under a new market address while the next report loaded. A pending selection now uses a neutral heading and withholds the quote, calculator and sharing actions until its own report arrives.
-- Two location checks and the delayed-market check failed before the fixes. The frontend production build and 22 Chromium phone tests passed locally with synthetic API responses using first-town, home-town and price-opening. No production data or physical devices were used in these tests.
+- The uncertain-location check and the delayed-market check failed before the fixes. The frontend production build and 22 Chromium phone tests passed locally with synthetic API responses using first-town, home-town and price-opening. No production data or physical devices were used in these tests.
 - Next checks after deployment approval include a phone on mobile data and Wi-Fi, five crop and market pairs per pilot city where reports exist, and separate town-level counts for market opens, missing reports and nearby substitutions. No database migration or new Android build.

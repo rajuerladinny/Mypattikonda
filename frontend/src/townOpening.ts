@@ -3,8 +3,8 @@ import { DEFAULT_OORU, askForTown, chosenTown, kmBetween, ooruSlug, type Ooru } 
 
 /* Which town opens at an address that names none: the plain home page and the Android app's shortcuts. One rule for every
    town, from the server's list of published towns, so a new town needs nothing here:
-     1. the town its reader chose, if still published;
-     2. or a nearby town when the phone already allows location and the reading is reliable;
+     1. the published town nearest to the phone, when the phone already allows location and the reading is reliable;
+     2. or the town its reader chose, if still published;
      3. or the default town.
    Reading a town's page is not choosing it. Addresses that name a town always open that town. The location is compared
    on the phone, never sent or stored, and never asked for here. */
@@ -56,11 +56,8 @@ export async function knownPosition(timeout = 10_000): Promise<Point | null> {
 
 /** The rule itself. `towns` is null when the list can't be read (offline): the chosen town is then trusted. */
 export function townToOpen(towns: Ooru[] | null, chosen: string | null, me: Point | null): { slug: string; own: string; located: boolean } {
-  if (chosen && (!towns || towns.some((t) => t.slug === chosen && t.status !== "draft"))) {
-    return { slug: chosen, own: chosen, located: false };
-  }
-  const own = DEFAULT_OORU;
-  const near = me && towns ? nearestTown(me, towns) : null;
+  const own = chosen && (!towns || towns.some((t) => t.slug === chosen && t.status !== "draft")) ? chosen : DEFAULT_OORU;
+  const near = me && towns ? nearestTown(me, towns, own === chosen ? towns.find((t) => t.slug === own) : undefined) : null;
   return near && !staysWith(own, near.town.slug) ? { slug: near.town.slug, own, located: near.town.slug !== own } : { slug: own, own, located: false };
 }
 
@@ -88,10 +85,8 @@ export function openRightTown(): false | Promise<boolean> {
   return (async () => {
     const chosen = chosenTown();
     const late = new Promise<null>((done) => setTimeout(done, WAIT_MS, null));
-    // A saved home needs no GPS wait. TownSuggest can still offer a switch after the page opens.
-    if (chosen === DEFAULT_OORU) return false;
-    const me = !chosen && navigator.onLine ? await Promise.race([knownPosition(WAIT_MS), late]) : null;
-    if (!me && !chosen) { stillLooking(); return false; }
+    const me = navigator.onLine ? await Promise.race([knownPosition(WAIT_MS), late]) : null;
+    if (!me && (!chosen || chosen === DEFAULT_OORU)) { stillLooking(); return false; }
     const { slug, own, located } = townToOpen(await Promise.race([publishedTowns(), late]), chosen, me);
     if (slug === DEFAULT_OORU) return false;
     leaveFor(slug, located ? own : null);
@@ -115,7 +110,7 @@ function stillLooking() {
 }
 /** The phone's answer came late: goes to the town it is near, if nothing on this page has been touched. */
 export function openLate(slug: string): boolean {
-  if (!untouched || chosenTown() || ooruSlug() !== DEFAULT_OORU) return false;
+  if (!untouched || ooruSlug() !== DEFAULT_OORU) return false;
   untouched = false;
   leaveFor(slug, DEFAULT_OORU);
   return true;

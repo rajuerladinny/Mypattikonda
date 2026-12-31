@@ -4,7 +4,7 @@ This log tracks website changes on the main branch in merge order. Use the compa
 
 ## Unreleased
 
-- [#457](https://github.com/rajuerladinny/Mypattikonda/pull/457) · A saved town now stays selected when travelling. The phone can suggest a nearby town. An uncertain reading no longer chooses between two towns.
+- [#457](https://github.com/rajuerladinny/Mypattikonda/pull/457) · The town you are in still opens by itself, with a way back to the town you saved. An uncertain reading no longer chooses between two towns.
 - Switching markets or crops hides the previous quote, sharing controls and calculator until the matching report loads.
 
 - NTR Bharosa pensions link directly to the Andhra Pradesh department’s eligibility rules in the app and Play descriptions.

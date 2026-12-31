@@ -9,7 +9,7 @@ The goal is for residents to find a useful, trustworthy answer and take an actio
 See [progress](PROGRESS.md) for evidence and [Alpha checks](ALPHA_CHECKS.md) for device tests. This sequence uses the existing milestones.
 
 - **01–03** · M25 Alpha 6 is in Google review. Finish M14 on devices, confirm M1 alarm receipt and separate M12 service traffic from resident activity.
-- **04–05** · M4 should respect a chosen town and offer a nearby switch. M8 should show only the requested market and crop while prices load. Test both with delayed responses.
+- **04–05** · M4 opens the published town the phone is in, with a way back that is remembered, and never guesses from an uncertain reading (owner’s decision, 31 December). M8 should show only the requested market and crop while prices load. Test both with delayed responses.
 - **06–10** · M3 audit listings, M17 review Google discovery, M24 test reminders, M22 pilot with shops, then M23 assess city readiness. Hyderabad was published on 30 December. Check Gurugram before making a publication decision.
 
 ## Phase 1 · Reliability and search
