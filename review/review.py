@@ -100,6 +100,16 @@ async def smoke():
         for route,header,key in [("owner/me","owner",owner),("society","society",society),("society/space","member",member)]:
             check(await client.get("/api/"+route,headers={"X-"+header+"-Key":key}),200,route)
         check(await client.get("/?lang=en"),200,"resident")
+        for town, slug, source in [
+            ("pattikonda", "ntr-bharosa-pensions", "https://sspensions.ap.gov.in/ssp/home/about"),
+            ("bengaluru", "national-scholarships", "https://scholarships.gov.in/Students"),
+            ("hyderabad", "national-scholarships", "https://scholarships.gov.in/Students"),
+        ]:
+            result = await client.get("/api/schemes/" + slug, headers={"X-Location": town})
+            check(result, 200, "review source " + town)
+            if result.json()["official_url"] != source:
+                raise RuntimeError("Unexpected review source for " + town)
+        print("Review sources verified for Pattikonda, Bengaluru and Hyderabad")
         check(await client.post("/review/logout"),303,"logout")
         check(await client.get("/api/society"),401,"session ended")
         print("Review smoke passed: gate, four roles, logout")

@@ -120,7 +120,7 @@ test("scheme pages identify the independent guide and link directly to public so
   await page.goto(asApp("/schemes?lang=en"));
   await expect(page.getByRole("note").filter({ hasText: "does not represent any government body" })).toBeVisible();
   for (const [path, label, url] of [
-    ["/schemes/ntr-bharosa-pensions?lang=en", "Official source", "https://eluru.ap.gov.in/scheme/ntr-bharosa-pension-scheme/"],
+    ["/schemes/ntr-bharosa-pensions?lang=en", "Official source", "https://sspensions.ap.gov.in/ssp/home/about"],
     ["/schemes/national-scholarships?lang=te", "అధికారిక మూలం", "https://scholarships.gov.in/Students"],
     ["/bengaluru/schemes/national-scholarships?lang=kn", "ಅಧಿಕೃತ ಮೂಲ", "https://scholarships.gov.in/Students"],
   ]) {

@@ -159,7 +159,7 @@ def test_scheme_source_repair_preserves_editor_changes(db, client):
     from app.round8_content import _LEGACY_SOURCES, seed_round8
 
     targets = {
-        "ntr-bharosa-pensions": "https://eluru.ap.gov.in/scheme/ntr-bharosa-pension-scheme/",
+        "ntr-bharosa-pensions": "https://sspensions.ap.gov.in/ssp/home/about",
         "national-scholarships": "https://scholarships.gov.in/Students",
     }
     for slug, url in targets.items():
@@ -208,3 +208,17 @@ def test_national_scholarship_is_visible_across_states_after_bootstrap(db, clien
     seed_round8(db)
     db.commit()
     assert row.state == "Andhra Pradesh"
+
+
+def test_pension_district_link_uses_state_eligibility_page(db):
+    from app.models import Scheme
+    from app.round8_content import seed_round8
+
+    row = db.scalar(select(Scheme).where(Scheme.slug == "ntr-bharosa-pensions"))
+    row.official_url = "https://eluru.ap.gov.in/scheme/ntr-bharosa-pension-scheme/"
+    row.how_en = "Local editor's directions"
+    db.commit()
+    seed_round8(db)
+    db.commit()
+    assert row.official_url == "https://sspensions.ap.gov.in/ssp/home/about"
+    assert row.how_en == "Local editor's directions"
