@@ -82,10 +82,31 @@ def pictures(lang):
     return {"phoneScreenshots": shots, "icon": [STORE / "graphics/icon-512.png"], "featureGraphic": [STORE / "graphics/feature-1024x500.png"]}
 
 
+# Recheck destinations on a phone before updating this list. This offline check only catches drift.
+REVIEWED_SOURCES = (
+    "https://sspensions.ap.gov.in/ssp/home/about",
+    "https://scholarships.gov.in/Students",
+    "https://www.pmuy.gov.in/",
+    "https://nrega.dord.gov.in/",
+    "https://www.mha.gov.in/emergency-response-support-system-erss/",
+    "https://nta.ac.in/",
+    "https://www.indianrail.gov.in/enquiry/StaticPages/StaticEnquiry.jsp?StaticPage=index.html",
+    "https://www.data.gov.in/resource/current-daily-price-various-commodities-various-markets-mandi",
+)
+
+
+def check_sources(lang, description):
+    links = re.findall(r"https?://\S+", description, re.IGNORECASE)
+    if sorted(links) != sorted(REVIEWED_SOURCES):
+        raise PlayError(f"store/{lang}/full.txt must list each reviewed official link exactly once")
+
+
 def check_store():
     for lang in LANGS:
         for name in LIMITS:
-            words(lang, name)
+            value = words(lang, name)
+            if name == "full":
+                check_sources(lang, value)
         for files in pictures(lang).values():
             for f in files:
                 if not f.is_file():

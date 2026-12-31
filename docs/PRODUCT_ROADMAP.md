@@ -4,6 +4,14 @@ Updated after [#282](https://github.com/rajuerladinny/Mypattikonda/pull/282). M5
 
 The goal is for residents to find a useful, trustworthy answer and take an action in their own language. Track searches leading to a call, directions or save, alongside no matches, corrections and repeat visits. Count a tap as intent, never as a completed purchase. Establish a baseline by town before setting targets. Use aggregate data and avoid storing precise locations or raw personal queries.
 
+## Current work · 31 December 2026
+
+See [progress](PROGRESS.md) for evidence and [Alpha checks](ALPHA_CHECKS.md) for device tests. This sequence uses the existing milestones.
+
+- **01–03** · M25 Alpha 6 is in Google review. Finish M14 on devices, confirm M1 alarm receipt and separate M12 service traffic from resident activity.
+- **04–05** · M4 should respect a chosen town and offer a nearby switch. M8 should show only the requested market and crop while prices load. Test both with delayed responses.
+- **06–10** · M3 audit listings, M17 review Google discovery, M24 test reminders, M22 pilot with shops, then M23 assess city readiness. Hyderabad was published on 30 December. Check Gurugram before making a publication decision.
+
 ## Phase 1 · Reliability and search
 
 ### M1 · Keep services available and recoverable
@@ -292,7 +300,7 @@ Introduction, photo, stations and its own road distances. Live (#439); published
 
 - **M21 · Real local timings** (part 1, the bus times screen, released, #346; part 2, help from residents, released, #347; part 3, timings from temples and clinics, released, #348) Bus times from the bus stands and residents, trains from the official January 2027 timetable, temple hours from the temples, and the 2027 holidays from the official orders.
 - **M22 · First real shops** (part 1, from the call to a live page, released, #349; part 2, hours by buttons, enquiries and a progress list, released, #350; then 3 to 5 real shops on one Pattikonda street) One town, a few real shops: claim a page, answer an enquiry, and answer the price question (M11). Fix what gets in their way.
-- **M23 · Open the big Telugu cities** (Vijayawada and Visakhapatnam published by the owner; Hyderabad still a draft; review tools merged in #353, Vijayawada prepared in #355, Hyderabad and Visakhapatnam previews merged in #356, expanded lists for Visakhapatnam in #358 and Hyderabad in #361; the owner publishes each) Hyderabad, Vijayawada and Visakhapatnam: a native speaker's check of area names, tidied lists, then publish one at a time.
+- **M23 · Open the big Telugu cities** (Vijayawada and Visakhapatnam published by the owner; Hyderabad published on 30 December 2026; review tools merged in #353, Vijayawada prepared in #355, Hyderabad and Visakhapatnam previews merged in #356, expanded lists for Visakhapatnam in #358 and Hyderabad in #361; the owner publishes each) Hyderabad, Vijayawada and Visakhapatnam: a native speaker's check of area names, tidied lists, then publish one at a time.
 - **M24 · Reasons to come back** (part 1, "This week" writes itself every Monday; part 2, a Sunday evening message people can choose; part 3, real events from organisers' own pages, as drafts; part 4, a count of whether people come back, first answer on 11 January 2027; weekly digest already available, opt-in event reminders and daily in-portal stock review merged in #353, next-stop suggestions merged in #356, shareable city day plans merged in #359) A reminder the evening before an event, a weekly summary to share on WhatsApp, and a daily "is this still in stock?" question for shops.
 - **M25 · Android app on the Play Store** (release checker merged in #353, device verification tooling merged in #356, part 1, name, icon, store page and answers, and the posting rules and hiding a person's posts, which Google asks for, 23 December 2026; next: part 2, the app in Play Console; live app association outstanding) Tests on real phones (M14), a signed release and app links.
   - 30 December 2026. The isolated demo and public site have #455. The Play drafts now use the pension department eligibility page. Verify the same link in the app before sending for review.

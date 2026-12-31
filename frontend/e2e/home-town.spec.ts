@@ -3,7 +3,7 @@ import { askForEverything, watchErrors } from "./helpers";
 import { nearestTown, townToOpen } from "../src/townOpening";
 import type { Ooru } from "../src/ooru";
 
-/* Which town the plain address opens: the one near the phone, or the one its reader chose, or the default. Never one that was only read. */
+/* Which town the plain address opens: the one its reader chose, or the one near the phone, or the default. Never one that was only read. */
 type Live = Ooru & { latitude: number; longitude: number };
 const near = async (context: BrowserContext, t: { latitude: number; longitude: number }, off = 0.03) => {
   await context.grantPermissions(["geolocation"]);
@@ -28,7 +28,7 @@ test("every published town opens on a phone near it, with a way back", async ({ 
   await page.close();
 });
 
-test("near Gooty after reading about Hyderabad: Gooty opens, and going back is remembered", async ({ page, context, request }) => {
+test("a shared town link does not choose a town and a saved town survives travel", async ({ page, context, request }) => {
   const log = watchErrors(page);
   const towns = await (await request.get("/api/locations")).json() as Live[];
   await page.goto("/hyderabad?lang=en"); // read, not chosen
@@ -38,7 +38,6 @@ test("near Gooty after reading about Hyderabad: Gooty opens, and going back is r
   await expect(page.locator('meta[name="ooru"]')).toHaveAttribute("content", "pattikonda");
 
   await near(context, towns.find((t) => t.slug === "gooty")!);
-  await page.evaluate(() => localStorage.setItem("mana-town-chosen", "adoni"));
   await page.goto("/?lang=en");
   const line = page.getByTestId("town-opened");
   await expect(line).toContainText("Opened Gooty, the town nearest to you.");
@@ -47,10 +46,11 @@ test("near Gooty after reading about Hyderabad: Gooty opens, and going back is r
   await expect(line).toHaveCount(0);
 
   await page.goto("/?lang=en");
-  await line.getByRole("button", { name: "Go back to Adoni" }).click();
-  await expect(page).toHaveURL(/\/adoni\/$/);
+  await expect(line).toContainText("Opened Gooty");
+  await page.evaluate(() => localStorage.setItem("mana-town-chosen", "adoni"));
   await page.goto("/?lang=en"); // still near Gooty, but the reader said which town they want
   await expect(page).toHaveURL(/\/adoni\/\?/);
+  await expect(page.getByRole("button", { name: "Switch to Gooty" })).toBeVisible();
   await page.goto("/gooty?lang=en"); // an address that names a town always opens it
   await expect(page).toHaveURL(/\/gooty\/?\?/);
   await expect(line).toHaveCount(0);
@@ -147,7 +147,8 @@ test("staying with a town near Gooty says nothing about Kurnool", async ({ page,
   await expect(page).toHaveURL(/:\d+\/\?lang=en/);
   await near(context, towns.find((t) => t.slug === "kurnool")!);
   await page.goto("/?lang=en");
-  await expect(page).toHaveURL(/\/kurnool\/\?/);
+  await page.getByRole("button", { name: "Switch to Kurnool" }).click();
+  await expect(page).toHaveURL(/\/kurnool\/$/);
   // What phones saved before: no town beside the date. It no longer holds them in one town everywhere.
   await page.evaluate(() => { localStorage.clear(); localStorage.setItem("mana-town-suggest:pattikonda", String(Date.now() + 1e9)); });
   await page.goto("/?lang=en");
@@ -206,16 +207,47 @@ test("a town published later needs no code: the server's list decides", async ({
   await expect(page).toHaveURL(/\/newtown\/$/);
 });
 
-test("the rule: nearest within 40 km, and only when clearly closer than the chosen town", () => {
+test("the rule: prefer the saved town, auto-open nearby only without a choice", () => {
   const town = (slug: string, latitude: number) => ({ slug, latitude, longitude: 77 }) as Ooru;
   const towns = [town("pattikonda", 15), town("a", 15.3), town("b", 17)]; // a is 33 km from the first
   const at = (latitude: number) => ({ latitude, longitude: 77 });
   expect(nearestTown(at(15.28), towns)?.town.slug).toBe("a");
   expect(nearestTown(at(16), towns)).toBeNull();
+  expect(nearestTown({ ...at(15.16), accuracy: 2000 }, towns)).toBeNull();
   expect(townToOpen(towns, null, at(15.16)).slug).toBe("a");
   expect(townToOpen(towns, "pattikonda", at(15.16)).slug).toBe("pattikonda"); // half way: the choice stands
-  expect(townToOpen(towns, "pattikonda", at(15.28))).toEqual({ slug: "a", own: "pattikonda", located: true });
+  expect(townToOpen(towns, "pattikonda", at(15.28))).toEqual({ slug: "pattikonda", own: "pattikonda", located: false });
   expect(townToOpen(towns, "b", at(16)).slug).toBe("b");
   expect(townToOpen(towns, "draft", null).slug).toBe("pattikonda");
   expect(townToOpen(null, "b", null).slug).toBe("b"); // offline
+});
+
+test("coarse GPS and unpublished towns cannot redirect a visit", () => {
+  const towns = [
+    { slug: "pattikonda", latitude: 15, longitude: 77 },
+    { slug: "bengaluru", latitude: 13, longitude: 77 },
+    { slug: "draft", latitude: 12, longitude: 77, status: "draft" },
+  ] as Ooru[];
+  const here = { latitude: 13, longitude: 77 };
+  expect(townToOpen(towns, null, { ...here, accuracy: 50000 }).slug).toBe("pattikonda");
+  expect(townToOpen(towns, "draft", null).slug).toBe("pattikonda");
+  expect(nearestTown({ ...here, latitude: 12 }, towns)).toBeNull();
+  expect(townToOpen(towns, null, { ...here, accuracy: 100 }).slug).toBe("bengaluru");
+});
+
+test("a delayed location never redirects a saved Pattikonda or Android shortcut", async ({ page, context, request }) => {
+  const towns = await (await request.get("/api/locations")).json() as Live[];
+  await near(context, towns.find((t) => t.slug === "bengaluru")!);
+  await chose(page, "pattikonda");
+  await page.addInitScript(() => {
+    const read = navigator.geolocation.getCurrentPosition.bind(navigator.geolocation);
+    navigator.geolocation.getCurrentPosition = (...args) => { setTimeout(() => read(...args), 1800); };
+  });
+  await page.goto("/?lang=en");
+  await expect(page.getByRole("button", { name: "Switch to Bengaluru" })).toBeVisible();
+  await expect(page).toHaveURL(/:\d+\/\?lang=en/);
+  await page.goto("/shops?source=android-shortcut&lang=en");
+  await page.getByRole("button", { name: "Stay on Pattikonda" }).click();
+  await expect(page).toHaveURL(/:\d+\/shops/);
+  expect(await page.evaluate(() => localStorage.getItem("mana-town-chosen"))).toBe("pattikonda");
 });
