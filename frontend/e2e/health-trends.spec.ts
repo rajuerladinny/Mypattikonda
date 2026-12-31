@@ -72,7 +72,7 @@ test("a hosting bill is saved and can be removed", async ({ page }) => {
   await freshStart(page);
   await signIn(page);
   await page.goto("/admin?tab=Stats&lang=en");
-  await panel(page).getByLabel("Month").fill("2026-02");
+  await panel(page).getByLabel("Month", { exact: true }).fill("2026-02");
   await panel(page).getByLabel("Total (₹)").fill("1234");
   await panel(page).getByRole("button", { name: "Save bill" }).click();
   const row = panel(page).getByRole("row", { name: /February 2026/ });
