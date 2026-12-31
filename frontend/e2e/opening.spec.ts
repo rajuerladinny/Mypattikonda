@@ -57,3 +57,26 @@ test("the list of a town's places waits for a scroll, however slow the line", as
   await expect(page.getByTestId("city-home")).toBeVisible();
   expect(code.filter((c) => /leaflet/.test(c))).toEqual([]); // the map's code only comes with a map
 });
+
+test("the footer waits for a late city lookup and skips the unused town price", async ({ page }) => {
+  // Simulate a saved shell with no embedded town or query results.
+  await page.route("**/bengaluru/about?lang=en", async route => {
+    const response = await route.fetch();
+    const body = (await response.text()).replace('id="ooru-town"', 'id="old-town"').replace('id="page-data"', 'id="old-data"');
+    await route.fulfill({ response, body });
+  });
+  const prices: string[] = [];
+  page.on("request", r => {
+    if (new URL(r.url()).pathname === "/api/market-prices") prices.push(r.url());
+  });
+  const lookup = page.waitForResponse(r => new URL(r.url()).pathname === "/api/location");
+  await page.route("**/api/location", async route => {
+    await page.locator(".mana-footer").waitFor({ state: "attached" });
+    await route.continue();
+  });
+  await page.goto("/bengaluru/about?lang=en");
+  expect((await lookup).ok()).toBeTruthy();
+  await expect(page.locator(".mana-footer-brand")).toContainText("Bengaluru");
+  await page.waitForLoadState("networkidle");
+  expect(prices).toEqual([]);
+});

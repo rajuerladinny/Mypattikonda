@@ -15,6 +15,11 @@ const reducedMotion = () => typeof window !== "undefined" && window.matchMedia?.
  *  for wide pictures such as two old photos side by side. */
 export type HeroSlide = Pick<Slide, "photo" | "place_path" | "title_en" | "title_te" | "caption"> & { fit?: "whole" };
 
+function blurUrl(photo: HeroSlide["photo"]) {
+  const original = { width: photo.width, height: photo.height, url: photo.src };
+  return photo.variants.reduce((smallest, v) => v.width < smallest.width ? v : smallest, original).url;
+}
+
 export function HeroSlides({ slides }: { slides: HeroSlide[] }) {
   const { t, pick } = useLang();
   const [index, setIndex] = useState(0);
@@ -66,7 +71,7 @@ export function HeroSlides({ slides }: { slides: HeroSlide[] }) {
       <div ref={photos} className="hero-photos" aria-hidden="true">
         {slides.map((s, i) => (
           <div key={s.place_path + s.photo.id} className={`hero-photo${i === index ? " active" : ""}${s.fit === "whole" ? " whole" : ""}`}>
-            {(i === index || wanted.has(i)) && <>{s.fit === "whole" && <div className="hero-photo-blur" style={{ backgroundImage: `url(${s.photo.variants.reduce((a, b) => a.width < b.width ? a : b, { width: s.photo.width, height: s.photo.height, url: s.photo.src }).url})` }} />}
+            {(i === index || wanted.has(i)) && <>{s.fit === "whole" && <div className="hero-photo-blur" style={{ backgroundImage: `url(${blurUrl(s.photo)})` }} />}
               <Picture photo={s.photo} alt="" priority={i === 0} sizes={SIZES} /></>}
           </div>
         ))}

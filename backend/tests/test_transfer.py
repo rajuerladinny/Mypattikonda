@@ -1,7 +1,7 @@
 """Meter only the bytes sent, without logging request data."""
 import asyncio
 
-from app.transfer import BodyMeter, GROUPS
+from app.transfer import BodyMeter, GROUPS, group
 
 
 def test_fixed_groups_and_streamed_bytes():
@@ -28,3 +28,9 @@ def test_fixed_groups_and_streamed_bytes():
     call("/api/health", b"application/json")
     call("/unknown/example", b"text/html")
     assert recorded == [("market_pages", 5), ("images", 5), ("market", 0), ("search", 0), ("pages", 5)]
+
+
+def test_directory_details_and_town_prefixes():
+    for path in ("/shops/sample", "/example/near/area", "/places/example", "/example/shops"):
+        assert group(path, "text/html") == "directory_pages"
+    assert group("/api/places", "application/json") == "directory"

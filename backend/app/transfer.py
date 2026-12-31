@@ -28,7 +28,7 @@ def group(path: str, content_type: str) -> str:
         return "market_pages"
     if "buses" in parts:
         return "bus_pages"
-    if "places" in parts or "nearby" in parts:
+    if any(p in ("places", "shops", "near", "nearby") for p in parts):
         return "directory_pages"
     return "pages"
 
