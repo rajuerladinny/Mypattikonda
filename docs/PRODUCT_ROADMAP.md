@@ -1,6 +1,6 @@
 # Mana Ooru 2.0 delivery plan
 
-Updated 31 December 2026 after [#464](https://github.com/rajuerladinny/Mypattikonda/pull/464). Start with M45–M50. The original delivery plan remains below for reference.
+Updated 31 December 2026 after [#464](https://github.com/rajuerladinny/Mypattikonda/pull/464). After M45–M47, complete M51–M57 before M48. Keep milestone numbers stable. The original delivery plan remains below for reference.
 
 The goal is for residents to find a useful, trustworthy answer and take an action in their own language. Track searches leading to a call, directions or save, alongside no matches, corrections and repeat visits. Count a tap as intent, never as a completed purchase. Establish a baseline by town before setting targets. Use aggregate data and avoid storing precise locations or raw personal queries.
 
@@ -13,7 +13,14 @@ The earlier 01–10 list covered existing features and rollout checks. See [prog
 | M45 | Compare two markets after costs | A higher price can leave less after expenses. Only use the same crop, date and market type. Show the difference for one load. | Implemented on branch |
 | M46 | Compare a farm pickup offer | Calculate the minimum pickup price per kg or quintal that matches the market after costs. Explain who pays for pickup. | Implemented on branch |
 | M47 | Compare a family’s weekly vegetable basket across markets | Carry the same quantities across two markets for one date. Show missing items and refuse to rank incomplete baskets. Keep quantities on the device. | [PR #466](https://github.com/rajuerladinny/Mypattikonda/pull/466) |
-| M48 | Plan the last bus home | Choose a return deadline and time needed at the destination. Show a feasible pair only when both journeys have verified times for the day. Handle holidays and missing return data. | Next |
+| M51 | See where traffic goes | Compare measured bytes and counts for page groups, files and APIs. Preserve gaps in old records. | Awaiting rollout |
+| M52 | Download only useful photo sizes | Use responsive WebP variants, keep the first photo eager and pause the slideshow off screen. | In review |
+| M53 | Evaluate free CDN delivery | Consider only fingerprinted public files. Check potential savings and document rollback before touching DNS. | [Evaluated, deferred](HOSTING_COSTS.md) |
+| M54 | Avoid duplicate reads | Skip unused city price requests and share fresh ticker results across navigation. | In review |
+| M55 | Recheck directory and market answers | Unchanged public responses send no body. Changed data, towns and private requests remain separate. | In review |
+| M56 | Protect busy reads | Limit repeated uncached reads per client. Verify ordinary traffic and cached hits still work. | In review |
+| M57 | Forecast monthly cost | Show sample size, editable assumptions and warnings at 90% and 100% in Admin. | In review |
+| M48 | Plan the last bus home | Choose a return deadline and time needed at the destination. Show a feasible pair only when both journeys have verified times for the day. Handle holidays and missing return data. | After M51–M57 |
 | M49 | Find places with step-free access | Pilot an entrance filter for shops and public offices. Show the source and date for each entrance. Keep unknown access separate and accept corrections for review. | Proposed |
 | M50 | Match used schoolbooks locally | Match edition, board, class, language and town. Use moderated adult listings, hide children’s details and expire taken books. Start with a privacy review and synthetic records. | Proposed |
 
@@ -21,7 +28,9 @@ The earlier 01–10 list covered existing features and rollout checks. See [prog
 
 **How to test M47.** On a city market page with a recent vegetable basket, expand “Build my basket”, edit quantities and choose a second market. Check that each selected vegetable has a per-kg price for the same date in both reports. A missing price should name the vegetable and hide the comparison. Set its quantity to zero to compare the remaining basket. A household can see the difference before travel costs.
 
-**Next up, M48.** First check which bus routes have confirmed schedules in both directions. Test the last feasible return, an earlier deadline, an unavailable return timetable and a holiday exception before suggesting journeys.
+**First verify M51–M57.** Compare two matching weeks of usage, response times and errors with the [hosting checklist](HOSTING_COSTS.md). Keep the site usable on slow phones. A CDN switch is optional.
+
+**Then M48.** First check which bus routes have confirmed schedules in both directions. Test the last feasible return, an earlier deadline, an unavailable return timetable and a holiday exception before suggesting journeys.
 
 ## Phase 1 · Reliability and search
 

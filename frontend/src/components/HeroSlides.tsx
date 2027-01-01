@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import type { Slide } from "../api";
 import { useLang } from "../i18n";
@@ -15,28 +15,52 @@ const reducedMotion = () => typeof window !== "undefined" && window.matchMedia?.
  *  for wide pictures such as two old photos side by side. */
 export type HeroSlide = Pick<Slide, "photo" | "place_path" | "title_en" | "title_te" | "caption"> & { fit?: "whole" };
 
+function blurUrl(photo: HeroSlide["photo"]) {
+  const original = { width: photo.width, height: photo.height, url: photo.src };
+  return photo.variants.reduce((smallest, v) => v.width < smallest.width ? v : smallest, original).url;
+}
+
 export function HeroSlides({ slides }: { slides: HeroSlide[] }) {
   const { t, pick } = useLang();
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(reducedMotion);
   const [hover, setHover] = useState(false);
   const count = slides.length;
+  const photos = useRef<HTMLDivElement>(null);
+  const [visible, setVisible] = useState(false);
+  useEffect(() => {
+    const el = photos.current;
+    if (!el) return;
+    let inView = !("IntersectionObserver" in window);
+    const update = () => setVisible(inView && !document.hidden);
+    const observer = inView ? null : new IntersectionObserver(([entry]) => {
+      inView = entry.isIntersecting;
+      update();
+    });
+    observer?.observe(el);
+    document.addEventListener("visibilitychange", update);
+    update();
+    return () => {
+      document.removeEventListener("visibilitychange", update);
+      observer?.disconnect();
+    };
+  }, [count]);
   // Photos already shown, and the next one a little before its turn: a visitor who scrolls on never pays for the rest.
   const [wanted, setWanted] = useState<ReadonlySet<number>>(() => new Set([0]));
 
   useEffect(() => {
     setWanted((w) => (w.has(index) ? w : new Set(w).add(index)));
-    if (count < 2 || paused) return;
+    if (count < 2 || paused || !visible) return;
     const next = (index + 1) % count;
     const id = window.setTimeout(() => setWanted((w) => (w.has(next) ? w : new Set(w).add(next))), INTERVAL - 3000);
     return () => window.clearTimeout(id);
-  }, [index, count, paused]);
+  }, [index, count, paused, visible]);
 
   useEffect(() => {
-    if (count < 2 || paused || hover) return;
+    if (count < 2 || paused || hover || !visible) return;
     const id = window.setInterval(() => setIndex((i) => (i + 1) % count), INTERVAL);
     return () => window.clearInterval(id);
-  }, [count, paused, hover]);
+  }, [count, paused, hover, visible]);
 
   if (count === 0) return null;
   const slide = slides[Math.min(index, count - 1)];
@@ -44,10 +68,10 @@ export function HeroSlides({ slides }: { slides: HeroSlide[] }) {
 
   return (
     <>
-      <div className="hero-photos" aria-hidden="true">
+      <div ref={photos} className="hero-photos" aria-hidden="true">
         {slides.map((s, i) => (
           <div key={s.place_path + s.photo.id} className={`hero-photo${i === index ? " active" : ""}${s.fit === "whole" ? " whole" : ""}`}>
-            {(i === index || wanted.has(i)) && <>{s.fit === "whole" && <div className="hero-photo-blur" style={{ backgroundImage: `url(${s.photo.src})` }} />}
+            {(i === index || wanted.has(i)) && <>{s.fit === "whole" && <div className="hero-photo-blur" style={{ backgroundImage: `url(${blurUrl(s.photo)})` }} />}
               <Picture photo={s.photo} alt="" priority={i === 0} sizes={SIZES} /></>}
           </div>
         ))}

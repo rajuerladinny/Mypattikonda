@@ -36,3 +36,5 @@ GitHub → Actions → Outage alarm → Run workflow → tick "Test the alarm". 
 ## Over time
 
 **Health and cost over time**, below the panel, shows one line of totals per India day (`health_days`). The site adds its counts every 15 minutes and when it stops; a crash loses at most the last 15 minutes. If the database refuses, the counts wait in memory. A gap means nothing was recorded. The nightly backup adds its size. Storage growth needs at least seven days of readings and is a straight-line estimate, not a promise. Hosting bills are typed in by an administrator.
+
+The **Traffic and monthly cost** panel uses the same daily records and range selector. See [how to interpret the estimate](HOSTING_COSTS.md) before comparing it with an invoice.

@@ -10,6 +10,8 @@ from zoneinfo import ZoneInfo
 
 from sqlalchemy import text
 
+from .transfer import SIZE
+
 WINDOW = 900
 MAX_SAMPLES = 2000
 SPEEDS_MS = (50, 100, 200, 300, 500, 750, 1000, 1500, 2000, 3000, 5000, 10000)  # one count per limit, plus slower
@@ -25,7 +27,7 @@ class RuntimeHealth:
 
     def _today(self):
         return self.pending.setdefault(datetime.now(IST).date(), {"requests": 0, "errors": 0, "job_failures": 0,
-                                                                  "speeds": [0] * (len(SPEEDS_MS) + 1)})
+                                                                  "speeds": [0] * (len(SPEEDS_MS) + 1), "transfer": [0] * SIZE})
 
     def take_pending(self):
         with self.lock:
@@ -37,8 +39,14 @@ class RuntimeHealth:
             for day, old in taken.items():
                 new = self.pending.get(day)
                 if new:
-                    old = {k: [a + b for a, b in zip(v, new[k])] if k == "speeds" else v + new[k] for k, v in old.items()}
+                    old = {k: [a + b for a, b in zip(v, new[k])] if k in ("speeds", "transfer") else v + new[k] for k, v in old.items()}
                 self.pending[day] = old
+
+    def record_transfer(self, bucket, size):
+        with self.lock:
+            counts = self._today()["transfer"]
+            counts[2 * bucket] += 1
+            counts[2 * bucket + 1] += size
 
     def record(self, elapsed, status):
         with self.lock:

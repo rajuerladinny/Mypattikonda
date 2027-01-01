@@ -838,6 +838,7 @@ class HealthDay(Base):
     connections_peak: Mapped[int] = mapped_column(Integer, server_default="0")
     db_bytes: Mapped[int | None] = mapped_column(BigInteger)
     backup_bytes: Mapped[int | None] = mapped_column(BigInteger)
+    transfer: Mapped[list[int] | None] = mapped_column(ARRAY(BigInteger))
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 

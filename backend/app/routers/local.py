@@ -786,7 +786,7 @@ def set_place_town(slug: str, data: PlaceTownIn, db: Session = Depends(get_db)):
 
 # ======================= daily price card =======================
 
-@router.get("/market-prices/week")
+@router.get("/market-prices/week", dependencies=[Depends(limit("market-read", 120, 60))])
 def price_week(market: str | None = None, db: Session = Depends(get_db)):
     """Every crop's average this week (last 7 days) against the 7 days before, with the week's high and low."""
     from .. import locations, mandi, price_trends
@@ -806,14 +806,14 @@ def price_options():
             "crops": [market_page._crop(c) for c in mandi.COMMODITIES]}
 
 
-@router.get("/market-prices/page")
+@router.get("/market-prices/page", dependencies=[Depends(limit("market-read", 120, 60))])
 def price_page(market: str | None = Query(None, max_length=80), crop: str | None = Query(None, max_length=40), db: Session = Depends(get_db)):
     """Everything the market price page shows for one market and crop (market_page.py)."""
     from .. import market_page
     return market_page.data(db, market, crop)
 
 
-@router.get("/market-prices/summary")
+@router.get("/market-prices/summary", dependencies=[Depends(limit("market-read", 120, 60))])
 def price_summary(market: str | None = None, db: Session = Depends(get_db)):
     """Newest price of every crop at a market (last 3 days), for the shareable daily price card."""
     from .. import locations

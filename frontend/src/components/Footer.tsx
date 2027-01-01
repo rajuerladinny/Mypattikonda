@@ -76,10 +76,10 @@ function useTiles(ok: (to: string) => boolean): string[] {
  *  price: it matters in a market town, not in a city. */
 function TodayStrip() {
   const { lang, locale, pick } = useLang();
-  const { town } = useOoru();
+  const { town, ready } = useOoru();
   const say = (en: string, te: string, kn: string) => (lang === "kn" ? kn : pick(en, te));
   const wx = useWeather().data;
-  const pr = useQuery({ queryKey: ["market-prices", 7], queryFn: () => api.marketPrices(7), staleTime: 30 * 60_000 }).data;
+  const pr = useQuery({ queryKey: ["market-prices", 7], enabled: ready && town.kind !== "city", queryFn: () => api.marketPrices(7), staleTime: 30 * 60_000 }).data;
   const tm = useQuery({ queryKey: ["timings", 1], staleTime: 3_600_000,
     queryFn: () => request<{ days: { rahu: { start: string; end: string }; sunrise: string; sunset: string }[] }>("/timings", { params: { days: 1 } }) }).data;
   const items: { to: string; icon: string; label: string; value: string }[] = [];

@@ -204,3 +204,40 @@ def test_a_long_job_gives_its_place_to_others():
         assert seen == [("/read", 200), ("/photo", 200)] and not line.slots.locked()
 
     asyncio.run(run())
+
+
+@pytest.mark.parametrize("path", ["/api/places", "/api/market-prices/page"])
+def test_recheck_public_data_after_a_write(counted, path):
+    first = _ask(counted, *_get(path))[0]
+    tag = first.headers["etag"]
+    assert tag.startswith('W/"') and first.headers["cache-control"] == "private, no-cache"
+    headers = {"if-none-match": '"another", ' + tag[2:]}
+    same = _ask(counted, *_get(path), **headers)[0]
+    assert same.status_code == 304 and same.content == b"" and same.headers["etag"] == tag
+    assert "content-encoding" not in same.headers and "content-length" not in same.headers
+    assert same.headers["vary"] == "Accept-Encoding"
+    plain = _ask(counted, *_get(path), **{"accept-encoding": "identity"})[0]
+    assert plain.json() == first.json() and plain.headers["etag"] == tag
+    assert _ask(counted, *_get(path + "?page=2"), **headers)[0].status_code == 200
+    private = _ask(counted, *_get(path), authorization="Bearer example", **headers)[0]
+    assert private.status_code == 200 and "etag" not in private.headers
+    _ask(counted, ("POST", path, {}))
+    changed = _ask(counted, *_get(path), **headers)[0]
+    assert changed.status_code == 200 and changed.headers["etag"] != tag
+
+
+@pytest.mark.parametrize("path,bucket", [("/api/places", "directory-read"), ("/api/market-prices/week", "market-read")])
+def test_excessive_read_misses_do_not_block_cache_hits(client, monkeypatch, path, bucket):
+    from app import ratelimit
+
+    monkeypatch.setattr(ratelimit, "client_ip", lambda _: "test-reader")
+    cached = path + "?example=one"
+    assert client.get(cached).status_code == 200
+    check = ratelimit.limit(bucket, 120, 60)
+    for _ in range(119):
+        check(None)
+    assert client.get(cached).status_code == 200
+    blocked = client.get(path + "?example=two")
+    assert blocked.status_code == 429 and int(blocked.headers["retry-after"]) >= 1
+    monkeypatch.setattr(ratelimit, "client_ip", lambda _: "other-reader")
+    assert client.get(path + "?example=two").status_code == 200

@@ -72,11 +72,30 @@ test("a hosting bill is saved and can be removed", async ({ page }) => {
   await freshStart(page);
   await signIn(page);
   await page.goto("/admin?tab=Stats&lang=en");
-  await panel(page).getByLabel("Month").fill("2026-02");
+  await panel(page).getByLabel("Month", { exact: true }).fill("2026-02");
   await panel(page).getByLabel("Total (₹)").fill("1234");
   await panel(page).getByRole("button", { name: "Save bill" }).click();
   const row = panel(page).getByRole("row", { name: /February 2026/ });
   await expect(row).toContainText("₹1,234");
   await row.getByRole("button", { name: /Remove/ }).click();
   await expect(row).toHaveCount(0);
+});
+
+test("traffic projection ignores today and missing days and warns at the budget", async ({ page }) => {
+  await freshStart(page);
+  const d = sample(30);
+  await page.route(TRENDS, r => r.fulfill({ json: { ...d, days: d.days.map((row, i) => ({
+    ...row, traffic: i === 0 ? null : { images: { count: 1200, bytes: row.day === d.to ? 0 : 2_000_000_000 } },
+  })) } }));
+  await signIn(page);
+  await page.goto("/admin?tab=Stats&lang=en");
+  const box = panel(page).getByTestId("traffic-budget");
+  await expect(box).toContainText("17 measured days");
+  await expect(box).toContainText("62.00 GB");
+  await expect(box.getByRole("alert")).toContainText("Budget reached");
+  await box.getByLabel("Monthly budget ₹").fill("2500");
+  await expect(box.getByRole("alert")).toContainText("Near budget");
+  await box.getByLabel("Included GB").fill("62");
+  await expect(box.getByRole("alert")).toHaveCount(0);
+  await expect(box).toContainText("₹1,500");
 });
