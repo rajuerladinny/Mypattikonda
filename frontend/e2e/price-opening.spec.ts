@@ -103,11 +103,17 @@ test("missing reports keep first-price opt-in and hide export", async ({ page })
   await expect(page.locator(".tell-card")).toHaveAttribute("href", /market=Pattikonda&crop=tomato&first=1/);
 });
 
+const onion = { ...tomato, slug: "onion", name: ["Onion", "ఉల్లిపాయ", "ಈರುಳ್ಳಿ"] };
+const potato = { ...tomato, slug: "potato", name: ["Potato", "బంగాళాదుంప", "ಆಲೂಗಡ್ಡೆ"] };
+const cityBasket = {
+  ...base, city: true, basket: { crops: ["tomato", "onion", "potato"], total: 60, last_week: null },
+  crops: [{ ...tomato, ...price(14) }, { ...onion, ...price(20) }, { ...potato, ...price(26) }],
+  markets: [...base.markets, { ...market("Retail", 4), rythu: true, now: price(9), sells: [tomato.name] }],
+};
+const nearbyBasket = { ...base, market: alur, crops: [{ ...tomato, ...price(16) }, { ...onion, ...price(16) }, { ...potato, ...price(26) }] };
+
 test("basket quantities use only crops from the report date", async ({ page }) => {
-  const onion = { ...tomato, slug: "onion", name: ["Onion", "ఉల్లిపాయ", "ಈರುಳ್ಳಿ"] };
-  const potato = { ...tomato, slug: "potato", name: ["Potato", "బంగాళాదుంప", "ಆಲೂಗಡ್ಡೆ"] };
-  await open(page, () => ({ ...base, city: true, basket: { crops: ["tomato", "onion", "potato"], total: 60, last_week: null },
-    crops: [{ ...tomato, ...price(14) }, { ...onion, ...price(20) }, { ...potato, ...price(26) }] }));
+  await open(page, () => cityBasket);
   await page.getByText(/Build my basket/).click();
   await page.getByLabel(/Onion/).fill("0");
   await page.getByLabel(/Potato/).fill("0.5");
@@ -208,4 +214,75 @@ test("a farm pickup offer uses the crop unit, actual weight and entered costs", 
   await expect(box.locator(".net-result")).toContainText("₹525.50 more");
   await page.getByRole("spinbutton", { name: "Kg in each" }).fill("");
   await expect(box).toHaveCount(0);
+});
+
+test("same basket compares on demand, handles a tie and keeps quantities local", async ({ page }) => {
+  const requests: string[] = [];
+  await open(page, q => {
+    if (!q.has("market")) return cityBasket;
+    requests.push(q.toString());
+    return nearbyBasket;
+  });
+  await page.getByText(/Build my basket/).click();
+  const box = page.getByTestId("basket-compare"), totals = page.getByTestId("basket-totals");
+  await expect(box.locator("option")).toHaveCount(3); // prompt, Alur and Kodumur, excluding self and retail
+  expect(requests).toEqual([]);
+  await box.getByRole("combobox").selectOption("Alur");
+  await expect(totals).toContainText("₹2 less at Alur");
+  const qty = page.getByRole("spinbutton", { name: /Tomato/ });
+  await qty.fill("2");
+  await expect(totals).toContainText("Same total at both markets");
+  await qty.fill("2.5");
+  await expect(totals).toContainText("₹81");
+  await expect(totals).toContainText("₹82");
+  await expect(totals).toContainText("₹1 less at Pattikonda");
+  expect(requests).toEqual(["market=Alur"]);
+  for (const name of [/Tomato/, /Onion/, /Potato/]) await page.getByRole("spinbutton", { name }).fill("0");
+  await expect(totals).toHaveCount(0);
+  await expect(page.getByText("Add a quantity to compare.")).toBeVisible();
+});
+
+test("one missing or older price prevents a basket ranking", async ({ page }) => {
+  const incomplete = { ...nearbyBasket, crops: [{ ...tomato, ...price(16) }, { ...onion, ...price(16, 1) }] };
+  await open(page, q => q.has("market") ? incomplete : cityBasket);
+  await page.getByText(/Build my basket/).click();
+  await page.getByTestId("basket-compare").getByRole("combobox").selectOption("Alur");
+  const missing = page.locator(".basket-missing"), totals = page.getByTestId("basket-totals");
+  await expect(missing).toContainText("Onion, Potato");
+  await expect(totals).toHaveCount(0);
+  await page.getByRole("spinbutton", { name: /Onion/ }).fill("0");
+  await expect(missing).toContainText("Potato");
+  await expect(missing).not.toContainText("Onion");
+  await expect(totals).toHaveCount(0);
+  await page.getByRole("spinbutton", { name: /Potato/ }).fill("0");
+  await expect(totals).toContainText("₹2 less at Pattikonda");
+  await page.getByRole("spinbutton", { name: /Onion/ }).fill("0.5");
+  await expect(totals).toHaveCount(0);
+});
+
+test("changing basket markets hides the last result and rejects a fallback report", async ({ page }) => {
+  await open(page, q => q.has("market") ? nearbyBasket : cityBasket);
+  await page.getByText(/Build my basket/).click();
+  const box = page.getByTestId("basket-compare"), totals = page.getByTestId("basket-totals");
+  await box.getByRole("combobox").selectOption("Alur");
+  await expect(totals).toBeVisible();
+  let release!: () => void;
+  const hold = new Promise<void>(resolve => { release = resolve; });
+  await page.route(/\/api\/market-prices\/page\?market=Kodumur/, async route => {
+    await hold;
+    await route.fulfill({ json: nearbyBasket }); // server fell back to Alur
+  });
+  try {
+    await box.getByRole("combobox").selectOption("Kodumur");
+    await expect(box).toContainText("Checking prices");
+    await expect(totals).toHaveCount(0);
+  } finally { release(); }
+  await expect(box).toContainText("Report unavailable");
+  await expect(totals).toHaveCount(0);
+  await page.route(/\/api\/market-prices\/page\?market=Kodumur/, route => route.fulfill({ json: {
+    ...nearbyBasket, market: market("Kodumur", 48), crops: [{ ...tomato, ...price(1000), unit: "quintal" }, ...nearbyBasket.crops.slice(1)],
+  } }));
+  await box.getByRole("button", { name: "Try again" }).click();
+  await expect(box.locator(".basket-missing")).toContainText("Tomato");
+  await expect(totals).toHaveCount(0);
 });

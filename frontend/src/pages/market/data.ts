@@ -1,3 +1,4 @@
+import { request } from "../../api";
 import type { T3 } from "../../components/useT3";
 
 /* What backend/app/market_page.py sends. Prices are already in the crop's own unit: rupees per kg or per quintal. */
@@ -18,3 +19,12 @@ export type MarketPage = {
 
 export const PER: Record<Crop["unit"], T3> = { kg: ["per kg", "కిలోకు", "ಕೆಜಿಗೆ"], quintal: ["per quintal", "క్వింటాలుకు", "ಕ್ವಿಂಟಲ್‌ಗೆ"] };
 export const PER_SHORT: Record<Crop["unit"], T3> = { kg: ["/kg", "/కిలో", "/ಕೆಜಿ"], quintal: ["/qtl", "/క్వి", "/ಕ್ವಿಂ"] };
+
+// The crop page and basket comparison can reuse the same published report.
+export function marketPageQuery(market: string, crop: string) {
+  return {
+    queryKey: ["market-page", market, crop],
+    staleTime: 5 * 60_000,
+    queryFn: () => request<MarketPage>("/market-prices/page", { params: { market: market || undefined, crop: crop || undefined } }),
+  };
+}

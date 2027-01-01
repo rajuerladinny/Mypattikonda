@@ -4,6 +4,7 @@ This log tracks website changes on the main branch in merge order. Use the compa
 
 ## Unreleased
 
+- [#466](https://github.com/rajuerladinny/Mypattikonda/pull/466) · Compare the same vegetable basket across two markets. See the difference for one date or which prices are missing.
 - [#465](https://github.com/rajuerladinny/Mypattikonda/pull/465) · Compare what one load would bring after expenses at two markets or with a buyer who collects it at the farm.
 - [#464](https://github.com/rajuerladinny/Mypattikonda/pull/464) · Kannada and Telugu area pages write the area beside each place in that language.
 - [#463](https://github.com/rajuerladinny/Mypattikonda/pull/463) · The site tells Bing about new and changed pages by itself; Admin → Stats shows how many.
