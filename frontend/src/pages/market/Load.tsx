@@ -2,7 +2,8 @@ import { trackTap } from "../../components/shareCount";
 import { useRef, useState } from "react";
 import { useT3, type T3 } from "../../components/useT3";
 import { inr } from "../../util";
-import type { Crop } from "./data";
+import { CompareLoad } from "./CompareLoad";
+import type { MarketPage } from "./data";
 
 function Stepper({ label, value, step, set }: { label: string; value: number; step: number; set: (n: number) => void }) {
   const say = useT3();
@@ -12,10 +13,11 @@ function Stepper({ label, value, step, set }: { label: string; value: number; st
     <button type="button" aria-label={say([`More: ${label}`, `పెంచు: ${label}`, `ಹೆಚ್ಚು: ${label}`])} onClick={() => set(Math.min(9999, value + step))}>+</button></div>;
 }
 
-/** What a load of this crop comes to at the price shown: a plain sum, nothing taken off. */
-export function Load({ crop, price, market, date }: { crop: Crop; price: number; market: string; date: string }) {
+/** Gross, then optional costs and alternatives for this report only. */
+export function Load({ report, price, date }: { report: MarketPage; price: number; date: string }) {
   const say = useT3();
-  const veg = crop.unit === "kg";
+  const market = say(report.market.name);
+  const veg = report.crop.unit === "kg";
   const [n, setN] = useState(veg ? 40 : 20), [kg, setKg] = useState(veg ? 25 : 50);
   const touched = useRef(false);
   const [costs, setCosts] = useState(["", "", ""]);
@@ -39,12 +41,14 @@ export function Load({ crop, price, market, date }: { crop: Crop; price: number;
         <strong>{inr(gross)}</strong></p>
       <details className="load-costs">
         <summary>{say(["Estimate net proceeds", "ఖర్చులు తీస్తే మిగిలేది", "ಖರ್ಚಿನ ನಂತರ ಉಳಿಯುವುದು"])}</summary>
+        <small>{market} · {say(["Blank costs count as zero.", "ఖాళీగా ఉంచిన ఖర్చులు సున్నాగా లెక్కిస్తాం.", "ಖಾಲಿ ವೆಚ್ಚಗಳನ್ನು ಶೂನ್ಯವೆಂದು ಎಣಿಸಲಾಗುತ್ತದೆ."])}</small>
         {fields.map((label, i) => <label key={i}>{say(label)}
           <input type="number" inputMode="decimal" min={0} max={i === 2 ? 100 : 10000000} step="0.01" placeholder="0" value={costs[i]}
             onChange={(e) => { const next = [...costs]; next[i] = e.target.value === "" ? "" : String(Math.max(0, Math.min(i === 2 ? 100 : 10000000, Number(e.target.value)))); setCosts(next); }} />
         </label>)}
         <div>{say(["Gross", "మొత్తం", "ಒಟ್ಟು"])} {inr(gross)} · {say(["Costs", "ఖర్చులు", "ಖರ್ಚು"])} {inr(fees)}</div>
         <output>{say(["Estimated net", "నికర అంచనా", "ಅಂದಾಜು ನಿವ್ವಳ"])} {inr(gross - fees)}</output>
+        <CompareLoad key={JSON.stringify(report.side.map(x => [x.market, x.date, x.price]))} report={report} kg={all} net={gross - fees} date={date} />
       </details>
       <small>{say(["Uses the displayed rate. Actual sales may differ.", "చూపిన ధరతో అంచనా. అమ్మకం ధర మారవచ్చు.", "ತೋರಿಸಿದ ದರದ ಅಂದಾಜು. ಮಾರಾಟದ ದರ ಬದಲಾಗಬಹುದು."])}</small>
     </div>

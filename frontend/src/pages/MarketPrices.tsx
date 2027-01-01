@@ -147,7 +147,7 @@ export function MarketPrices() {
         })}</ul>
       </section>}
 
-      {!basket && c && <Load key={c.unit} crop={d.crop} price={c.price} market={market} date={day(c.date)} />}
+      {!basket && c && <Load key={viewed + "/" + c.date} report={d} price={c.price} date={day(c.date)} />}
 
       {others.length > 0 && <section className="page-part" id="week" aria-labelledby="crops-h" data-testid="all-crops">
         <h2 id="crops-h">{basket ? say(["Each vegetable and crop", "ఒక్కో కూరగాయ, పంట", "ಪ್ರತಿ ತರಕಾರಿ, ಬೆಳೆ"]) : say(["Other crops here", "ఇక్కడి ఇతర పంటలు", "ಇಲ್ಲಿನ ಇತರ ಬೆಳೆಗಳು"])}</h2>

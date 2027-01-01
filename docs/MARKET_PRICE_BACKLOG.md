@@ -1,6 +1,6 @@
 # Market price backlog
 
-Follow-up to [M20](PRODUCT_ROADMAP.md) and the [December market release](../CHANGELOG.md). The implementation is in review. Check production coverage and usage after deployment.
+Follow-up to [M20](PRODUCT_ROADMAP.md) and the [December market release](../CHANGELOG.md). The December implementation is on main. Continue checking coverage and usage separately. See M45–M47 in the [delivery plan](PRODUCT_ROADMAP.md) for comparisons after costs, farm pickup and household baskets.
 
 ## Delivery notes · 30 December 2026
 

@@ -83,3 +83,11 @@ details.page-part summary { min-height:44px; font-weight:600; cursor:pointer }
 .load-costs output, .basket-edit strong { display:block; font-size:1.25rem; font-weight:800; margin:10px 0; color:#104e39 }
 .lots div { padding:10px 0; border-top:1px solid #c6e0d2 }
 .lots p { margin:4px 0 }
+.load-compare { background:white; padding:14px; border:1px solid #e4d5a8; border-radius:16px; overflow-wrap:anywhere; margin-bottom:10px }
+.load-compare label:first-child { display:grid; grid-template-columns:minmax(0,1fr); font-weight:700; padding-top:0 }
+.load-compare select { width:100%; min-height:44px; padding:8px; font:inherit; color:#104e39; background:#eef7f2; border:1px solid #92a69c; border-radius:10px }
+.load-compare small { display:block; margin:5px 0; line-height:1.45 }
+.match-rate, .net-result div { display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; padding:5px 0 }
+.match-rate b { color:#10563e }
+.net-result { margin-top:8px; padding:12px; background:#104e39; color:white; border-radius:12px }
+.net-result strong { display:block; border-top:1px solid #ffffff5e; padding-top:8px; margin-top:6px; color:#ffe396 }
