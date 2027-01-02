@@ -12,7 +12,8 @@ const PAGES: { name: string; path: string; js: number; total: number }[] = [
   { name: "Kodigehalli page", path: "/bengaluru/neighbourhood?lang=en", js: 450, total: 760 },
   { name: "map", path: "/bengaluru/map?lang=en", js: 390, total: 580 },
   { name: "search", path: "/search?lang=en", js: 205, total: 340 },
-  { name: "market prices", path: "/market-prices?lang=en", js: 205, total: 360 },
+  // 205.4 KB before the village pages and 205.5 with them: every new page adds its file names to the main code.
+  { name: "market prices", path: "/market-prices?lang=en", js: 206, total: 360 },
 ];
 
 test.use({ serviceWorkers: "block" }); // the first visit only, not what is saved for later
