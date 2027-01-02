@@ -4,6 +4,7 @@ This log tracks website changes on the main branch in merge order. Use the compa
 
 ## Unreleased
 
+- [#471](https://github.com/rajuerladinny/Mypattikonda/pull/471) · Villages near Pattikonda: each has a page with its road distance, hospitals, schools, temples, buses and shops, and the home page lists the near ones.
 - [#470](https://github.com/rajuerladinny/Mypattikonda/pull/470) · The sample shop page and its link preview are in Telugu for Telugu readers.
 - [#469](https://github.com/rajuerladinny/Mypattikonda/pull/469) · Admin: one Inbox for every town, and an alert on the phone when someone writes.
 - [#468](https://github.com/rajuerladinny/Mypattikonda/pull/468) · “See how a shop page looks” opens the sample shop from every town.

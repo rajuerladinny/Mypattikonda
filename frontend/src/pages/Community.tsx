@@ -26,6 +26,8 @@ import { formatDate, telHref, todayIST, useTitle } from "../util";
 import { ReportButton, ShareButton } from "../components/Share";
 import { dailyNeeds } from "../components/dailyNeeds";
 import { ooruSlug } from "../ooru";
+import { useVillages, VillageGrid, type Village } from "../components/villages";
+import { VillagePage, type Around } from "./village/VillagePage";
 
 /* Round 8 pages: community board, blood donors, schemes, exams, towns and the shop owner page.
    Text is written inline in English and Telugu with pick(). */
@@ -405,25 +407,25 @@ export function SchemePage() {
 
 /* ---------------- towns ---------------- */
 
-interface Town { slug: string; name_en: string; name_te: string | null; kind: string; mandal: string | null; summary_en: string | null; summary_te: string | null; road_km: number | null }
-
 export function Towns() {
   const { pick } = useLang();
   const title = pick("Nearby towns and villages", "చుట్టుపక్కల ఊళ్లు");
   useTitle(title);
-  const q = useQuery({ queryKey: ["towns"], queryFn: () => request<Town[]>("/towns") });
+  const q = useVillages();
+  const villages = (q.data ?? []).filter((v) => v.kind !== "area"), areas = (q.data ?? []).filter((v) => v.kind === "area");
   return (
     <div className="wrap" style={{ maxWidth: 900 }}>
       <Crumbs>{title}</Crumbs>
       <h1>{title}</h1>
       <p>{pick("Shops, services and news from the mandals and villages around {town}. More towns are added as local editors join.",
         "{townTe} చుట్టుపక్కల మండలాలు, గ్రామాల దుకాణాలు, సేవలు. స్థానిక ఎడిటర్లు చేరేకొద్దీ మరిన్ని ఊళ్లు చేరుస్తాం.")}</p>
-      <ul className="tiles">
-        {q.data?.map((tw) => (
+      {villages.length > 0 && <VillageGrid rows={villages} />}
+      {areas.length > 0 && <ul className="tiles">
+        {areas.map((tw) => (
           <li key={tw.slug}><Link className="tile" to={`/towns/${tw.slug}`}><span className="tile-icon" aria-hidden="true">🏘️</span>
             <span>{pick(tw.name_en, tw.name_te)}{tw.road_km && <small className="muted"> · {tw.road_km} km</small>}</span></Link></li>
         ))}
-      </ul>
+      </ul>}
       <p className="small muted">{pick("Want your village on the site? ", "మీ ఊరు సైట్‌లో కావాలా? ")}<Link to="/contact?type=other">{pick("Become a local editor", "స్థానిక ఎడిటర్‌గా చేరండి")}</Link></p>
     </div>
   );
@@ -437,6 +439,11 @@ export function TownPage() {
   useTitle(tw ? pick(tw.name_en, tw.name_te) : pick("Nearby towns", "చుట్టుపక్కల ఊళ్లు"));
   if (q.isError) return <div className="wrap"><p className="error-box">{q.error.message}</p></div>;
   if (!tw) return <div className="wrap skeleton" style={{ height: 240, marginTop: 32 }} />;
+  if (tw.kind !== "area") { // a village or town near this one; a city's areas keep their own page below
+    const d = q.data!, name = pick(tw.name_en, tw.name_te);
+    return <VillagePage key={tw.slug} v={tw} around={d.around} feed={hasFeed(d) && <TownFeed d={d} name={name} />}
+      listings={d.places.length > 0 && <section className="page-part"><h2>{pick("Listings", "జాబితా")}</h2><Listings rows={d.places} /></section>} />;
+  }
   return (
     <div className="wrap" style={{ maxWidth: 860 }}>
       <Crumbs><Link to="/towns">{pick("Nearby towns", "చుట్టుపక్కల ఊళ్లు")}</Link> / {pick(tw.name_en, tw.name_te)}</Crumbs>
@@ -446,23 +453,30 @@ export function TownPage() {
       <TownFeed d={q.data!} name={pick(tw.name_en, tw.name_te)} />
       <h2>{pick("Listings", "జాబితా")}</h2>
       {q.data!.places.length === 0 ? <p className="panel panel-mist">{pick("No listings here yet.", "ఇక్కడ ఇంకా జాబితాలు లేవు.")} <Link to="/list-your-shop">{pick("List your shop", "మీ దుకాణం చేర్చండి")}</Link></p> : (
-        <ul className="link-list">{q.data!.places.map((p) => <li key={p.slug}><Link to={p.path}>{pick(p.name_en, p.name_te)}</Link> <span className="small muted">· {pick(p.category_en, p.category_te)}</span></li>)}</ul>
+        <Listings rows={q.data!.places} />
       )}
     </div>
   );
 }
 
+function Listings({ rows }: { rows: TownData["places"] }) {
+  const { pick } = useLang();
+  return <ul className="link-list">{rows.map((p) => <li key={p.slug}><Link to={p.path}>{pick(p.name_en, p.name_te)}</Link> <span className="small muted">· {pick(p.category_en, p.category_te)}</span></li>)}</ul>;
+}
+
 interface TownData {
-  town: Town; places: { slug: string; name_en: string; name_te: string | null; path: string; category_en: string; category_te: string | null }[];
+  town: Village; around: Around[]; places: { slug: string; name_en: string; name_te: string | null; path: string; category_en: string; category_te: string | null }[];
   notices: Notice[]; events: { title_en: string; title_te: string | null; venue: string | null; starts_at: string; all_day: boolean }[];
   news: { id: number; title: string; place: string | null; published_at: string | null }[];
   board: { id: number; kind: string; title: string; area: string | null; contact_name: string; contact_phone: string }[];
 }
 
+const hasFeed = (d: TownData) => d.notices.length + d.events.length + d.news.length + d.board.length > 0;
+
 /** A nearby town's own notices, events, news and board posts, kept by its local editor. */
 function TownFeed({ d, name }: { d: TownData; name: string }) {
   const { pick, locale } = useLang();
-  const empty = !d.notices.length && !d.events.length && !d.news.length && !d.board.length;
+  const empty = !hasFeed(d);
   const when = (iso: string) => new Intl.DateTimeFormat(locale, { timeZone: "Asia/Kolkata", weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }).format(new Date(iso));
   return (
     <section className="my-6 grid gap-4" aria-label={pick(`What's happening in ${name}`, `${name}లో విశేషాలు`)}>

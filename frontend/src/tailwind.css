@@ -131,6 +131,14 @@
 @layer components {
   /* editor tables scroll sideways on phones instead of squashing columns */
   .table-scroll > .admin-table { @apply min-w-[640px]; }
+  /* a short table ("stacks"): on a phone each row is a block, so its status and buttons are never off the screen */
+  @media (max-width: 680px) {
+    .table-scroll > .admin-table.stacks { @apply block min-w-0; }
+    .admin-table.stacks thead { @apply sr-only; }
+    .admin-table.stacks tbody, .admin-table.stacks tr, .admin-table.stacks td { @apply block; }
+    .admin-table.stacks tr { @apply border-b border-clay py-2; }
+    .admin-table.stacks td { @apply border-0 px-4 py-1; }
+  }
 }
 
 /* Shared surfaces follow the device. Keep white text on solid action buttons

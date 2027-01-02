@@ -1,6 +1,16 @@
 # Mana Ooru progress
 
-## The sample shop page in Telugu · 2 January 2027 · in review
+## Pages for the villages around a town · 2 January 2027 · in review (#471)
+- `/towns/<village>` said little more than the village's name. It now shows the road distance, the mandal, hospitals, schools, temples, bus stops, petrol bunks and shops with their distance from the village centre, directions, a share button, a way to add a shop to that village, and the other villages. Notices, events, news and listings of a village show when there are any. Adoni's page leads to its own site. The areas of cities keep their page.
+- Pattikonda's home page has "Villages near Pattikonda": published villages within 30 km by road, closest first. "Nearby towns" shows all of them as cards.
+- Hosur, Kodumur and Dhone are added as drafts, at the owner's request: an admin publishes them (Admin → Towns). Nandyal, Tadipatri and Yemmiganur, also asked for, are big enough for their own sites and are not in this change.
+- The places are in `data/places/villages/pattikonda.json`, made by `scripts/village_places.py` from OpenStreetMap and Overture (release 2026-12-16.0). What was left out, and why, is in the file: some wait for the owner's word. Distances are used only where two route planners agree within 5%. Not visited; no phone numbers or hours. Place names are in English until the owner has approved Telugu ones.
+- Code: `backend/app/villages.py` (an editor's own words and distance win over the file), `frontend/src/pages/village/VillagePage.tsx`, `components/villages.tsx`. Another town gets all this from a file of its own.
+- Search engines get the distance, the list and links to the other villages in the page's text, in both languages. No address or page title changed. No migration.
+- Admin → Towns: on a phone the status and the buttons were off the screen; each town is a block now (`admin-table stacks`, for any short table).
+- Tests: `test_villages.py`, `villages.spec.ts`.
+
+## The sample shop page in Telugu · 2 January 2027 · live (#470)
 - `/shops/demo/?lang=te`, which shop owners open from the offer, had its description, goods and address in English, and so had its link preview. Both are in Telugu now, with the wording the owner approved (`app/sample_shop.py`). English and Kannada readers see the English page as before.
 - If an editor changes the sample's text, the changed text shows instead. No migration.
 

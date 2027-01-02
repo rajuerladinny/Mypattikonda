@@ -26,7 +26,7 @@ from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session, selectinload
 
-from .. import locations, osm_import
+from .. import locations, osm_import, villages
 from .. import services as svc
 from ..db import get_db
 from ..auth import require_editor
@@ -157,6 +157,7 @@ class AddPlaceIn(BaseModel):
     phone: str | None = Field(default=None, max_length=20)
     latitude: float | None = Field(default=None, ge=-90, le=90)
     longitude: float | None = Field(default=None, ge=-180, le=180)
+    town: str | None = Field(default=None, max_length=80)  # a village of this town (its slug)
     website: str | None = None  # a trap for bots: people never see this field
 
 
@@ -181,12 +182,14 @@ def add_place(data: AddPlaceIn, request: Request, db: Session = Depends(get_db))
             raise HTTPException(422, "Enter a 10-digit mobile number, or a landline with its STD code.")
         phone = _display(digits, data.phone)
     here = locations.here()
-    if data.latitude is not None and data.longitude is not None and here.latitude is not None:
+    village = db.scalar(select(Town).where(Town.slug == data.town, Town.kind != "area", Town.status == "published")) if data.town else None
+    centre = (villages.spot(village) if village else None) or (here.latitude, here.longitude)
+    if data.latitude is not None and data.longitude is not None and centre[0] is not None:
         # A location far from the town (or none) is dropped rather than shown on the wrong map.
-        if abs(data.latitude - here.latitude) > 0.15 or abs(data.longitude - here.longitude) > 0.15:
+        if abs(data.latitude - centre[0]) > 0.15 or abs(data.longitude - centre[1]) > 0.15:
             data.latitude = data.longitude = None
     key = osm_import._norm(name)
-    for p in db.scalars(select(Place).where(Place.status.in_(("published", "draft")))).all():
+    for p in db.scalars(select(Place).where(Place.status.in_(("published", "draft")), *([Place.town_id == village.id] if village else []))).all():
         if osm_import._norm(p.name_en) == key and (p.category_id == cat.id or p.status == "published"):
             if p.status == "published":
                 return {"result": "exists", "slug": p.slug}
@@ -200,7 +203,7 @@ def add_place(data: AddPlaceIn, request: Request, db: Session = Depends(get_db))
     base, taken = slug, set(db.scalars(select(Place.slug)).all())
     while slug in taken:
         slug, i = f"{base}-{i}", i + 1
-    place = Place(slug=slug, name_en=name, category=cat, locality=here.name_en, landmark=landmark, phone=phone,
+    place = Place(slug=slug, name_en=name, category=cat, locality=village.name_en if village else here.name_en, town_id=village.id if village else None, landmark=landmark, phone=phone,
                   latitude=data.latitude if data.longitude is not None else None,
                   longitude=data.longitude if data.latitude is not None else None,
                   status="draft", source=RESIDENT_SOURCE)

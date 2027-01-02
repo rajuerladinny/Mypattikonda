@@ -20,7 +20,7 @@ from sqlalchemy.orm import Session
 
 from .brand import urls as brand_urls
 from .ooru import details as town_details
-from .. import locations, main_copy, mandi, page_data, page_facts, seo, tell_bing, titles
+from .. import locations, main_copy, mandi, page_data, page_facts, seo, tell_bing, titles, villages
 from .. import services as svc
 from ..config import get_settings
 from ..db import get_db
@@ -358,7 +358,7 @@ def _town_pages(db: Session) -> list[tuple[str, str | None]]:
     for sc in db.scalars(select(Scheme).where(Scheme.status == "published")).all():
         urls.append((f"/schemes/{sc.slug}", sc.updated_at.date().isoformat()))
     for t in db.scalars(select(Town).where(Town.status == "published")).all():
-        urls.append((f"/towns/{t.slug}", t.updated_at.date().isoformat()))
+        urls.append((f"/towns/{t.slug}", max(t.updated_at.date().isoformat(), villages.checked() or "")))
     # a page per crop that has had a price at the town's market in the last 30 days
     from .. import market_page
     from ..models import MarketPrice
