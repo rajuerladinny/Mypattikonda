@@ -176,6 +176,8 @@ DELETE /api/admin/market-prices/{price_date}  editor
 PUT /api/admin/market-prices/{price_date}  editor
 GET /api/admin/me  editor
 POST /api/admin/me/password  editor
+POST /api/admin/messages/alerts  admin
+GET /api/admin/messages/waiting  admin
 GET /api/admin/metro  editor
 PUT /api/admin/metro  admin
 GET /api/admin/missing  editor

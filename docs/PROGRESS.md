@@ -1,6 +1,12 @@
 # Mana Ooru progress
 
-## The sample shop opens from every town · 2 January 2027 · in review
+## Somebody wrote: a phone alert and one Inbox for every town · 2 January 2027 · in review
+- Nothing told the owner that a message had come, and each town had its own Inbox. An admin of all towns now sees every town's messages in one list (Admin → Inbox), answers each in its own town, and sees what else waits: feedback with a note, "this is my shop", shops sent by owners, plans asked for, delete requests and offers to be an editor.
+- "Tell this phone when someone writes": within about 15 minutes, 7 am to 9 pm; night messages are told in the morning. Several messages make one alert. It names the town only, never the sender or the text. If no phone could be reached, it tries again. A first alert comes at once, to show that it works.
+- Code: `app/message_alerts.py` (one list of every way people write to us), `app/staff_phones.py` and `admin/PhoneSwitch.tsx` (shared with the contest's photo reminder), `admin/Inbox.tsx` (cards instead of a table that was cut off on phones). No migration, no new scheduled job.
+- Tests: `test_message_alerts.py`, `all-towns-inbox.spec.ts`.
+
+## The sample shop opens from every town · 2 January 2027 · live (#468)
 - "See how a shop page looks" (Shops) and "See the demo shop" (List your shop) opened "page not found" in every town but Pattikonda, where the sample is kept. Both now open Pattikonda's sample (`components/SampleShopLink.tsx`), in Telugu or English.
 - Test: `shops-page.spec.ts` opens it from three other towns. No migration.
 - #465, #466 and #467 (M45 to M47, M51 to M57) are live since 1 January; migration 0126 ran and a repeated price or place request gets an empty 304 answer. The owner keeps the site running until the end of January without new features; M48 to M50 wait.

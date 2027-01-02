@@ -537,7 +537,15 @@ class ListingRef(BaseModel):
     status: str
 
 
+class TownRef(Schema):
+    slug: str
+    name_en: str
+    name_te: str | None = None
+    second_lang: str
+
+
 class SubmissionAdminOut(Schema):
+    town: TownRef | None = None  # only in the list of every town's messages
     photo: PhotoOut | None = None
     # "Suggest a listing" messages that name a listing already on the site, in any spelling or script.
     possibly_listed: list[ListingRef] = []

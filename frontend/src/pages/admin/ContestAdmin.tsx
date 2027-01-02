@@ -1,10 +1,8 @@
 /* The weekly photo contest: approve photos before they are shown. Themes, voting and winners are automatic. */
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
-import { api, request } from "../../api";
-import { useLang } from "../../i18n";
+import { request } from "../../api";
 import { useOoru } from "../../ooru";
-import { currentPush, phonePush, pushSupported } from "../../push";
+import { PhoneSwitch } from "./PhoneSwitch";
 import { auth, ErrorLine, useAct } from "./Admin";
 import { ta } from "./adminLang";
 
@@ -21,37 +19,6 @@ function Elsewhere() {
   return <div className="panel" data-testid="contest-elsewhere" style={{ marginBottom: 16 }}>
     <p style={{ marginTop: 0 }}><strong>{ta("Photos waiting in other towns")}</strong></p>
     <div className="btn-row">{rows.map((t) => <a key={t.slug} className="btn btn-small btn-secondary" href={t.path}>{t.name_en} · {t.count}</a>)}</div>
-  </div>;
-}
-
-/** "Photos waiting" messages on this phone, for every town, while someone's photo waits for a check. */
-function PhotoReminder() {
-  const { lang } = useLang();
-  const [on, setOn] = useState<boolean | null>(null), [note, setNote] = useState("");
-  const ask = (sub: PushSubscription, want?: boolean) => {
-    const { endpoint, keys } = sub.toJSON();
-    return request<{ on: boolean }>("/admin/contest/reminder", { ...auth, body: { endpoint, p256dh: keys!.p256dh, auth: keys!.auth, lang, on: want } });
-  };
-  useEffect(() => {
-    if (!pushSupported()) return;
-    currentPush().then(async (sub) => setOn(sub ? (await ask(sub)).on : false)).catch(() => setOn(false));
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the tab opens
-  }, []);
-  const flip = async () => {
-    setNote("");
-    try {
-      const sub = on ? await currentPush() : await phonePush(await api.pushConfig());
-      if (!sub) return setOn(false);
-      if (typeof sub === "string") return setNote(ta("Notifications are blocked for this site in this phone's settings."));
-      setOn((await ask(sub, !on)).on);
-    } catch (e) { setNote((e as Error).message); }
-  };
-  return <div className="panel" data-testid="photo-reminder" style={{ marginBottom: 16 }}>
-    <p style={{ marginTop: 0 }}><strong>🔔 {ta("Remind me about waiting photos")}</strong></p>
-    <p className="small muted">{ta("A message on this phone at noon and 7 pm, only when a photo is waiting in any town.")}</p>
-    {!pushSupported() ? <p className="small">{ta("This browser can't show notifications.")}</p>
-      : <button type="button" className={`btn btn-small${on ? " btn-quiet" : ""}`} disabled={on === null} onClick={flip}>{on ? `✓ ${ta("On. Tap to stop")}` : ta("Turn on for this phone")}</button>}
-    {note && <p className="small" role="alert">{note}</p>}
   </div>;
 }
 
@@ -85,7 +52,8 @@ export function ContestAdmin({ isAdmin }: { isAdmin: boolean }) {
           : <button type="button" className="btn btn-small" onClick={() => act.mutate(() => request("/admin/contest", { ...auth, method: "PUT", body: { on: true } }))}>{ta("Switch it on")}</button>)}
         <ErrorLine error={act.error} />
       </div>
-      {isAdmin && <><PhotoReminder /><Elsewhere /></>}
+      {isAdmin && <><PhoneSwitch path="/admin/contest/reminder" testid="photo-reminder" title={ta("Remind me about waiting photos")}
+        help={ta("A message on this phone at noon and 7 pm, only when a photo is waiting in any town.")} /><Elsewhere /></>}
       <h3>{ta("Waiting for a check")} <span className="small muted">({d.pending.length})</span></h3>
       {d.pending.length === 0 ? <p className="muted small">{ta("Nothing waiting.")}</p>
         : <ul style={{ listStyle: "none", padding: 0, display: "grid", gap: 12, gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))" }}>{d.pending.map((e) => card(e, true))}</ul>}

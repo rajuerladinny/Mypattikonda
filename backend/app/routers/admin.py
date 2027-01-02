@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session, selectinload
 from .. import schemas as s
 from .. import locations, textkit, towns
 from .. import services as svc
-from ..auth import check_shared, hash_password, issue_token, require_admin, require_editor, shared_admin, verify_password
+from ..auth import check_shared, hash_password, issue_token, require_admin, require_editor, require_every_town, shared_admin, verify_password
 from ..ratelimit import limit, stranger_failed, stranger_locked_for
 from ..db import get_db
 from ..hours import HoursError, parse_spec
@@ -589,13 +589,34 @@ def _submission_admin(sub: Submission) -> s.SubmissionAdminOut:
 
 
 @router.get("/submissions", response_model=list[s.SubmissionAdminOut], dependencies=[editor])
-def inbox(status_filter: str | None = None, db: Session = Depends(get_db)):
+def inbox(status_filter: str | None = None, everywhere: bool = False, user: AdminUser = Depends(require_editor), db: Session = Depends(get_db)):
+    """This town's messages, or (``everywhere``, for an admin of all towns) every town's, the newest 500."""
+    if everywhere:
+        require_every_town(require_admin(user))
+        return _inbox_everywhere(db, status_filter)
     q = select(Submission).options(selectinload(Submission.place), selectinload(Submission.photo)).order_by(Submission.created_at.desc())
     if status_filter:
         q = q.where(Submission.status == status_filter)
     out = [_submission_admin(x) for x in db.scalars(q).all()]
     _possibly_listed(db, [x for x in out if x.kind == "new_listing" and x.status in ("new", "in_review")])
     return out
+
+
+def _inbox_everywhere(db: Session, status_filter: str | None) -> list[s.SubmissionAdminOut]:
+    q = select(Submission).options(selectinload(Submission.place), selectinload(Submission.photo)).order_by(Submission.created_at.desc()).limit(500)
+    if status_filter:
+        q = q.where(Submission.status == status_filter)
+    with locations.all_towns():
+        rows = [(x.location_id, _submission_admin(x)) for x in db.scalars(q)]
+    for town_id in {i for i, _ in rows}:
+        town = locations.by_id(town_id)
+        mine = [x for i, x in rows if i == town_id]
+        for x in mine:
+            x.town = s.TownRef(slug=town.slug, name_en=town.name_en, name_te=town.name_te, second_lang=town.second_lang) if town else None
+        if town:
+            with locations.using(town):
+                _possibly_listed(db, [x for x in mine if x.kind == "new_listing" and x.status in ("new", "in_review")])
+    return [x for _, x in rows]
 
 
 def _possibly_listed(db: Session, subs: list[s.SubmissionAdminOut]) -> None:

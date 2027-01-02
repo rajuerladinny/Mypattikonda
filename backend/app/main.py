@@ -47,7 +47,7 @@ from .routers import data_requests as data_request_routes
 from .routers import invites as invite_routes
 from .routers import safety as safety_routes
 from .routers import city_transit
-from .routers import earnings, confirm, league, quiz, contest, ask, banks, games, deadlines, brand, campaigns, clinic, digest, growth, holidays, imports, ooru, bot, directory, buses, community2, income, live, m4, local, merchant, metro, search_index, owner, panchang, site, societies, tirumala, trains, wishes
+from .routers import earnings, confirm, league, quiz, contest, ask, banks, games, deadlines, messages, brand, campaigns, clinic, digest, growth, holidays, imports, ooru, bot, directory, buses, community2, income, live, m4, local, merchant, metro, search_index, owner, panchang, site, societies, tirumala, trains, wishes
 
 from . import page_data
 from .found import CrawlerReads
@@ -265,6 +265,7 @@ app.include_router(panchang.router)
 app.include_router(metro.router)
 app.include_router(games.router)
 app.include_router(contest.router)
+app.include_router(messages.router)
 app.include_router(quiz.router)
 app.include_router(league.router)
 app.include_router(confirm.router)

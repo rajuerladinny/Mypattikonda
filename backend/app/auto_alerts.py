@@ -285,6 +285,13 @@ def run_all_towns() -> None:
             remind(db, svc.local_now())
     except Exception:  # noqa: BLE001
         log.exception("photo reminder failed")
+    try:
+        from .message_alerts import send_new
+
+        with locations.using(locations.default()), SessionLocal() as db:
+            send_new(db, svc.local_now())
+    except Exception:  # noqa: BLE001
+        log.exception("new message alert failed")
 
 
 async def loop(every_seconds: int = 900) -> None:

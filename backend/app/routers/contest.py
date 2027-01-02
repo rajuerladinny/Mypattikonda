@@ -22,11 +22,11 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
-from .. import contest_alerts, crowd, locations, push, sankranti
+from .. import contest_alerts, crowd, locations, sankranti, staff_phones
 from .. import services as svc
 from ..auth import require_admin, require_editor
 from ..db import current_location_id, get_db
-from ..models import AdminUser, ContestEntry, ContestVote, PushSubscription, SiteSetting
+from ..models import AdminUser, ContestEntry, ContestVote, SiteSetting
 from ..ratelimit import client_ip, limit
 from ..security import author_tag, lookup_hash
 from ..storage import get_storage, og_key, process_in_turn
@@ -358,38 +358,10 @@ def waiting_everywhere(db: Session = Depends(get_db)):
              "path": locations.path("/admin?tab=Photo%20contest", t)} for t, n in contest_alerts.waiting(db, svc.local_today())]
 
 
-class ReminderIn(BaseModel):
-    endpoint: str = Field(max_length=1000)
-    p256dh: str = Field(min_length=20, max_length=200)
-    auth: str = Field(min_length=8, max_length=100)
-    lang: str = Field(default="en", max_length=10)
-    on: bool | None = None  # empty: only say whether it is on
-
-
 @router.post("/admin/contest/reminder", dependencies=[Depends(require_admin)])
-def reminder(data: ReminderIn, db: Session = Depends(get_db)):
+def reminder(data: staff_phones.PhoneIn, db: Session = Depends(get_db)):
     """"Photos waiting" messages on this admin's phone, for every town."""
-    if not push.allowed_endpoint(data.endpoint):
-        raise HTTPException(422, "This browser's push service isn't supported.")
-    key = contest_alerts.CHECKERS
-    with locations.all_towns():
-        rows = db.scalars(select(PushSubscription).where(PushSubscription.endpoint == data.endpoint)).all()
-        on = any(key in s.topics for s in rows)
-        if data.on is False:
-            for s in rows:
-                s.topics = [t for t in s.topics if t != key]
-                if not s.topics:
-                    db.delete(s)
-            db.commit()
-            return {"on": False}
-    if data.on and not on:
-        s = db.scalar(select(PushSubscription).where(PushSubscription.endpoint == data.endpoint))
-        if not s:
-            s = PushSubscription(endpoint=data.endpoint, topics=[], lang=data.lang if data.lang in ("en", "te", "kn") else "en")
-            db.add(s)
-        s.p256dh, s.auth, s.topics = data.p256dh, data.auth, [*s.topics, key]
-        db.commit()
-    return {"on": on or bool(data.on)}
+    return {"on": staff_phones.switch(db, data, contest_alerts.CHECKERS)[0]}
 
 
 class DecisionIn(BaseModel):
