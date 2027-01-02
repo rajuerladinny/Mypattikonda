@@ -200,8 +200,11 @@ def _upi_link(place: Place) -> str | None:
 def place_detail(place: Place, *, include_drafts: bool = False) -> s.PlaceDetail:
     card = place_card(place, include_drafts=include_drafts)
     now = local_now()
+    from .sample_shop import telugu
+
     return s.PlaceDetail(
         **card.model_dump(),
+        in_telugu=telugu(place),
         field_checks=public_checks(place, now.date()),
         alt_names=place.alt_names or [],
         upi_id=place.upi_id,

@@ -35,8 +35,9 @@ const WORSHIP = new Set(["pattikonda-temples", "places-of-worship"]); // nobody'
 const PUBLIC_OFFICES = new Set(["government-offices", "police", "post-offices", "sachivalayam"]);
 
 /** The single listing template used by every place page and by the owner's private preview. */
-export function PlaceView({ place, preview = false }: { place: PlaceDetail; preview?: boolean }) {
+export function PlaceView({ place: given, preview = false }: { place: PlaceDetail; preview?: boolean }) {
   const { t, pick, lang, locale } = useLang();
+  const place = lang === "te" && given.in_telugu ? { ...given, ...given.in_telugu } : given;
   const say = (en: string, te: string, kn: string) => (lang === "kn" ? kn : pick(en, te));
   const section = place.category.slug === "pattikonda-temples" ? { key: "nav.temples" as const, to: "/temples" } : SECTION[place.category.group];
   const tr = place.travel;
