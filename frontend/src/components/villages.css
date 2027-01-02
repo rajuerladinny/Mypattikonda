@@ -1,0 +1,39 @@
+/* Village cards (villages.tsx) and one village's page (pages/village/VillagePage.tsx) */
+.village-row { display:flex; gap:10px; margin:0 auto; max-width:var(--max); padding:2px var(--gutter) 6px; list-style:none; overflow-x:auto; scrollbar-width:none; scroll-snap-type:x proximity; scroll-padding:0 var(--gutter) }
+.village-row::-webkit-scrollbar { display:none }
+.village-row li { flex:none; width:152px; scroll-snap-align:start }
+.village-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:10px; margin:0; padding:0; list-style:none }
+.village-row a, .village-grid a { display:flex; flex-direction:column; height:100%; padding:14px; border:1px solid #dcebe3; border-radius:20px; background:#fff; color:var(--ink); line-height:1.3; text-decoration:none }
+.village-row a:hover, .village-grid a:hover { background:#f1f8f4; border-color:#9ccab3 }
+.village-row a:focus-visible, .village-grid a:focus-visible, .village-jump a:focus-visible, .village-list a:focus-visible { outline:3px solid #ffd36b; outline-offset:-3px }
+.village-row i, .village-grid i, .village-list i { display:grid; place-items:center; flex:none; width:42px; height:42px; border-radius:13px; font-size:1.35rem; font-style:normal; line-height:1 }
+.village-row i, .village-grid i { margin-bottom:10px }
+.village-row b, .village-grid b { font-size:1.0625rem; overflow-wrap:anywhere }
+.village-row em, .village-grid em { color:var(--ink-2); font-size:.9rem; font-style:normal }
+.village-row strong, .village-grid strong { margin-top:8px; color:#146145; font-size:1.25rem; font-weight:800 }
+.village-row strong small, .village-grid strong small { color:var(--ink-2); font-size:.8125rem; font-weight:600; white-space:nowrap }
+.village-row a > span, .village-grid a > span { margin-top:6px; color:var(--ink-2); font-size:.875rem }
+
+.village-facts { display:grid; grid-template-columns:1fr 1fr; border:1px solid #dcebe3; border-radius:22px; background:#fff; box-shadow:0 10px 26px rgb(4 38 28 / .1); overflow:hidden }
+.village-facts div { padding:14px 16px }
+.village-facts div + div { border-left:1px solid #e8f2ec }
+.village-facts div:only-of-type { grid-column:1 / -1 }
+.village-facts small { display:block; color:var(--ink-2); font-size:.875rem }
+.village-facts b { color:#146145; font-size:1.2rem; overflow-wrap:anywhere }
+.village-facts p { grid-column:1 / -1; margin:0; padding:13px 16px; border-top:1px solid #e8f2ec; line-height:1.5 }
+.village-acts { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-top:12px }
+.village-jump { display:flex; gap:8px; margin:20px calc(var(--gutter) * -1) 0; padding:0 var(--gutter); overflow-x:auto; scrollbar-width:none }
+.village-jump::-webkit-scrollbar { display:none }
+.village-jump a { display:inline-flex; align-items:center; gap:6px; flex:none; min-height:44px; padding:0 15px; border:1px solid #dcebe3; border-radius:99px; background:#fff; color:var(--ink); font-weight:600; text-decoration:none }
+.village-jump a:hover { background:#f1f8f4 }
+.village-list { margin:8px 0 0; padding:0 16px; list-style:none; border:1px solid #dcebe3; border-radius:20px; background:#fff }
+.village-list li, .page-part > h2 { scroll-margin-top:150px }
+.village-list li + li { border-top:1px solid #edf4f0 }
+.village-list a { display:flex; align-items:center; gap:12px; padding:13px 0; color:var(--ink); line-height:1.3; text-decoration:none }
+.village-list a > span { flex:1; min-width:0 }
+.village-list b, .village-list small { display:block; overflow-wrap:anywhere }
+.village-list small { color:var(--ink-2); font-size:.875rem }
+.village-list a:hover b { text-decoration:underline }
+.village-list strong { color:#146145; font-size:.9375rem; white-space:nowrap }
+.village-others .village-row { margin:0 calc(var(--gutter) * -1) }
+@media (min-width:760px) { .village-two { display:grid; grid-template-columns:1fr 1fr; gap:0 24px; align-items:start } }

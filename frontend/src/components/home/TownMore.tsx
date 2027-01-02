@@ -1,3 +1,4 @@
+import { VillagesNear } from "../villages";
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { useLang } from "../../i18n";
@@ -35,6 +36,7 @@ export default function TownMore({ mine, sections }: { mine: boolean; sections: 
     <>
       <div id={AROUND} className="scroll-mt-20">{town.city_list && <OnApproach ahead="60px"><Suspense fallback={wait}><NearCard /></Suspense></OnApproach>}</div>
       <Places roads={glance?.roads ?? []} />
+      <VillagesNear />
       <About glance={glance} />
       <News />
       <Family />

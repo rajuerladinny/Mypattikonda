@@ -251,7 +251,7 @@ export function TownsAdmin() {
       <p><button className="btn" onClick={() => setEdit(blank)}>{ta("Add town or village")}</button></p>
       <ErrorLine error={act.error} />
       <OnlyOneArea rows={q.data} onAct={(fn) => act.mutate(fn)} />
-      <div className="table-scroll"><table className="admin-table"><thead><tr><th>{ta("Town")}</th><th>{ta("Mandal")}</th><th>{ta("Status")}</th><th /></tr></thead>
+      <div className="table-scroll"><table className="admin-table stacks"><thead><tr><th>{ta("Town")}</th><th>{ta("Mandal")}</th><th>{ta("Status")}</th><th /></tr></thead>
         <tbody>{q.data?.map((tw) => (
           <tr key={tw.id}><td><strong>{tw.name_en}</strong> {tw.name_te}<div className="small muted">{tw.kind} · /towns/{tw.slug}</div></td><td>{tw.mandal}</td><td>{tw.status}</td>
             <td><div className="btn-row"><button className="btn btn-quiet" onClick={() => setEdit(tw)}>{ta("Edit")}</button><Toggle path={`/admin/towns/${tw.id}`} status={tw.status} onAct={(fn) => act.mutate(fn)} /></div></td></tr>))}</tbody></table></div>

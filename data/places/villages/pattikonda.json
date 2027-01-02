@@ -1,0 +1,1422 @@
+{
+ "town": "pattikonda",
+ "release": "2026-12-16.0",
+ "checked": "2027-01-02",
+ "notes": [
+  "OpenStreetMap © OpenStreetMap contributors (ODbL).",
+  "Overture Maps Places (CDLA-Permissive-2.0; Apache-2.0 / CC0 for some records).",
+  "Positions only; not visited or verified by Mana Ooru."
+ ],
+ "kinds": {
+  "ovt-d8e0615a-98d4-4812-81d8-07132294e964": "office",
+  "ovt-29179c53-c4b6-4e68-a775-2a0e12d26e8c": "grocery",
+  "ovt-45fe9d40-5617-4b26-a1c3-e788e28e1408": "vehicles",
+  "ovt-3aae86a1-2087-4688-8aae-43f360d63f5a": "vehicles",
+  "ovt-f522511a-e78b-4305-892e-6f281e39c660": "hospital",
+  "ovt-56bd8e87-4924-4a31-b051-d4356b58d725": "bus"
+ },
+ "names": {
+  "ovt-026ea662-35c5-40fc-9bd4-0ca4d014a02c": {
+   "name": "MPP School, Girigetla"
+  },
+  "osm-node-7813207036": {
+   "name": "Dr. G. Devendra's clinic"
+  },
+  "ovt-dfe36f89-6b3c-4df7-a5c2-6d5e406848f3": {
+   "name": "Gidda Anjaneya Swamy Temple"
+  },
+  "osm-way-1493556219": {
+   "name": "AP Model School, Maddikera"
+  },
+  "osm-node-732205621": {
+   "name": "Tuggali railway station"
+  },
+  "osm-node-2526956212": {
+   "name": "Maddikera railway station"
+  },
+  "osm-node-603465494": {
+   "name": "Veldurthi railway station"
+  },
+  "ovt-d57295d9-2a49-41cf-b008-ae0db08ba283": {
+   "name": "ZP High School, Devanakonda"
+  },
+  "ovt-8224b3af-8e3d-49b6-bf7c-6a4359bf6552": {
+   "name": "Indane, Sree Shaurya"
+  },
+  "osm-node-7113913976": {
+   "name": "Government Hospital, Aspari"
+  },
+  "osm-node-13261130113": {
+   "name": "Maremma Avva Temple",
+   "kind": "temple"
+  },
+  "osm-node-13260623357": {
+   "name": "Grama Sachivalayam, Aspari 2"
+  },
+  "osm-node-13260623356": {
+   "name": "Grama Sachivalayam, Aspari 1"
+  },
+  "osm-node-13253830244": {
+   "name": "Kasturba Gandhi School"
+  },
+  "osm-way-1445318125": {
+   "name": "Sai Baba Temple",
+   "kind": "temple"
+  },
+  "ovt-0a6f5a9b-5ca0-45cd-91f6-98ae68e64606": {
+   "name": "Muthoot Money",
+   "kind": "loan"
+  },
+  "ovt-25109059-6697-4eae-b25b-8b99b6041217": {
+   "name": "Indane, Satya Venkateswara"
+  },
+  "ovt-1e70d168-9720-4e2c-80df-1219d84e28dd": {
+   "name": "MPP School, Sankarabanda"
+  },
+  "ovt-29179c53-c4b6-4e68-a775-2a0e12d26e8c": {
+   "name": "Manikanta Supermarket"
+  },
+  "osm-node-11665393839": {
+   "name": "Kasturba Gandhi (KGBV) School"
+  },
+  "osm-node-11665393859": {
+   "name": "AP Model School, Krishnagiri"
+  },
+  "osm-node-13289296626": {
+   "name": "APSRTC Old Bus Stand"
+  },
+  "osm-node-10833449003": {
+   "name": "APSRTC Bus Station"
+  },
+  "ovt-444bea4f-d997-4262-a9f5-bd44937e6355": {
+   "name": "Muthoot FinCorp",
+   "kind": "loan"
+  },
+  "ovt-b60e23ec-ea22-4983-b8f3-8eb532f7ea77": {
+   "name": "Muthoot Finance",
+   "kind": "loan"
+  },
+  "ovt-79cd13d8-c9f4-45f7-b92c-f9a61f841a83": {
+   "name": "Indane, Sampurna"
+  },
+  "ovt-1670d3f7-51bf-4609-9870-4f2e3d8bbb12": {
+   "name": "Indian Oil"
+  },
+  "osm-node-7113914046": {
+   "name": "Community Health Centre"
+  },
+  "ovt-2c159e46-57f8-4624-adce-a46320765422": {
+   "name": "AP Social Welfare Residential School"
+  },
+  "ovt-45fe9d40-5617-4b26-a1c3-e788e28e1408": {
+   "name": "TVS Lakshmi Motors"
+  },
+  "ovt-3aae86a1-2087-4688-8aae-43f360d63f5a": {
+   "name": "MRF Tyres, Siddhivinayaka"
+  },
+  "ovt-63f9480f-8622-49cc-b465-28ee1858e97c": {
+   "name": "Yellamma Temple"
+  },
+  "osm-node-13253830243": {
+   "name": "Ramathirtham",
+   "kind": "temple"
+  },
+  "osm-node-13253830219": {
+   "name": "Hanuman Temple",
+   "kind": "temple"
+  },
+  "ovt-56bd8e87-4924-4a31-b051-d4356b58d725": {
+   "name": "Kodumur Old Bus Stand"
+  },
+  "ovt-4aa32d34-2d3c-46c8-ab12-c312803c3e14": {
+   "name": "Muthoot Finance",
+   "kind": "loan"
+  },
+  "osm-node-13261051815": {
+   "name": "APSRTC Bus Station"
+  },
+  "ovt-2c15e4c5-6ffb-47e1-bdd8-84ba57f469ad": {
+   "name": "Noor Dhaba"
+  },
+  "osm-node-8778040768": {
+   "name": "Viswabharathi Hospital"
+  },
+  "osm-node-7813417226": {
+   "name": "Sangamitra Hospital"
+  },
+  "osm-node-7113914081": {
+   "name": "Community Health Centre"
+  },
+  "osm-node-7813417218": {
+   "name": "Dr. Shaik Sha Vali's clinic"
+  },
+  "ovt-3d8b1f81-5a8f-46ba-8b1a-09b0eaad4622": {
+   "name": "MPUP School, Kallapari"
+  },
+  "ovt-07b7f46e-e69b-465d-bb58-249463ac6a2c": {
+   "name": "Sri Srinivasa High School"
+  },
+  "ovt-582424fd-d98e-4851-b832-244b7d41d354": {
+   "name": "Nagarjuna Vidya Nilayam"
+  },
+  "ovt-e019e727-8d3b-4884-b174-1504075b19e4": {
+   "name": "Gunthakanti Venkatareddy ZP High School"
+  },
+  "osm-way-1493556210": {
+   "name": "AP Model School, Kodumur"
+  },
+  "ovt-6e8f23f5-ee11-4c7d-8a33-11feb172561b": {
+   "name": "Muthoot FinCorp",
+   "kind": "loan"
+  },
+  "ovt-5f74b882-8849-4e61-a0fc-665c4dc3b38a": {
+   "name": "Muthoot Finance",
+   "kind": "loan"
+  },
+  "ovt-1bf2eec9-fba8-4c56-8a46-a9c5357cc717": {
+   "name": "IIFL Gold Loan",
+   "kind": "loan"
+  },
+  "ovt-133093af-b178-4eaa-b197-a75c20dc8fb8": {
+   "name": "Axis Bank"
+  },
+  "osm-node-10833449004": {
+   "name": "APSRTC Bus Station"
+  },
+  "osm-node-7813417236": {
+   "name": "Dr. Balasubbhaiya's clinic"
+  },
+  "ovt-9c1b86bc-eb72-42e8-adf9-0ab67ea0ba57": {
+   "name": "Indian Oil"
+  },
+  "ovt-335a502a-832f-4753-a82b-7aa073da1871": {
+   "name": "Apollo Pharmacy"
+  },
+  "ovt-a82682eb-fd91-4078-81bb-b92ac7d7647a": {
+   "name": "Apollo Pharmacy"
+  },
+  "ovt-95513681-286a-4871-8246-533625c373bf": {
+   "name": "Nalanda High School"
+  },
+  "ovt-49b3d01e-c61e-42f7-b7fc-87bbae0f8ba0": {
+   "name": "MPP School, Indira Nagar"
+  },
+  "ovt-13367f03-59c9-4d9e-9717-50e31df93dd1": {
+   "name": "ZP High School, Kothapeta"
+  },
+  "ovt-5dcb8f1d-4c59-4095-8e4b-d96e53b553b1": {
+   "name": "Kendriya Vidyalaya"
+  },
+  "osm-node-11665393793": {
+   "name": "AP Social Welfare Residential School"
+  },
+  "osm-node-11665393810": {
+   "name": "AP Model School and Junior College"
+  },
+  "osm-node-603465469": {
+   "name": "Dhone Junction railway station"
+  },
+  "ovt-9aee86cb-a3b3-443e-a5fa-0a7c722e4ba9": {
+   "name": "Sri Vasavi Honda"
+  },
+  "ovt-5b6c838f-bd99-4dba-809c-38bd1f4caedf": {
+   "name": "Royal Enfield, Sandhya Automotives"
+  }
+ },
+ "out": {
+  "ovt-d8dcf8e8-131f-42ce-b0b9-4df9618bbc69": "waiting for the owner to say whether it is there",
+  "ovt-0be86720-7826-4e42-b22a-cd07afeed782": "waiting for the owner to say whether it is there",
+  "ovt-b2135239-2082-4f09-9a9d-6e399a4a5060": "waiting for the owner to say whether it is there",
+  "ovt-992ecee2-b686-4ce9-b153-d88187337260": "waiting for the owner to say whether it is there",
+  "osm-node-13261130114": "the map gives no name, only 'temple'",
+  "osm-node-11665393845": "the same school as Kasturba Gandhi (KGBV) School",
+  "osm-node-11665393860": "the hostel of AP Model School, Krishnagiri",
+  "osm-way-1254895998": "the same school as Kasturba Gandhi (KGBV) School",
+  "ovt-1670d3f7-51bf-4609-9870-4f2e3d8bbb12": "probably the Indian Oil bunk OpenStreetMap has nearby",
+  "ovt-c30b2c33-0b8f-4e66-95b4-6fca8b7a5868": "waiting for the owner to say whether it is a temple or a dargah",
+  "ovt-157537c0-e419-46d6-9d45-0f079d8ce5a6": "a loan company, not a bank",
+  "ovt-db225a71-40e1-4485-bc97-cdaf187b4944": "a loan company, not a bank",
+  "ovt-e516f4d5-8ab8-452a-92f6-fa1662f24639": "a loan company, not a bank",
+  "ovt-0f44df08-8472-4a78-92d1-37a57f43eabf": "a loan company, not a bank",
+  "ovt-07032337-2884-4a91-a5b3-d50a5f42dae2": "a loan company, not a bank",
+  "ovt-db84348a-a4a1-4d48-addd-3d1185cdcfbc": "a loan company, not a bank",
+  "ovt-90be9eff-a72a-4333-9326-93340fc827b3": "a loan company, not a bank",
+  "ovt-22a534d2-0c49-4517-b072-6f653d1416ef": "a loan company, not a bank",
+  "ovt-9e516701-6ea4-4a9f-8c60-a4a6c065cbaa": "a loan company, not a bank",
+  "osm-node-7813207082": "at Putchakayalamada, not Hosur",
+  "osm-way-1445318103": "in Pattikonda",
+  "osm-node-7813417223": "probably Dr. Shakeer Basha Nursing Home, which the map has nearby",
+  "osm-node-13682496001": "the map gives no bank's name",
+  "ovt-ec6cc3a7-258e-4fdb-93e7-7345b1dbc165": "a second Axis Bank 2 km out: probably a wrong point",
+  "ovt-7a5650b0-11e3-4853-a977-4f6a10a3838a": "the same school as OpenStreetMap's AP Model School",
+  "osm-node-11665393824": "probably the same campus as AP Social Welfare Residential School",
+  "osm-way-1254895993": "the same school as another entry in this list",
+  "osm-way-1254895995": "the same school as another entry in this list"
+ },
+ "villages": {
+  "tuggali": {
+   "lat": 15.313354,
+   "lon": 77.543903,
+   "mandal_te": "తుగ్గలి",
+   "km": 11,
+   "checks": [
+    11.2,
+    11.0
+   ],
+   "places": [
+    {
+     "id": "osm-node-7813207076",
+     "name": "Venkata Ranga Clinic",
+     "kind": "clinic",
+     "lat": 15.31323,
+     "lon": 77.54473
+    },
+    {
+     "id": "osm-node-7813207109",
+     "name": "Primary Health Centre",
+     "kind": "hospital",
+     "lat": 15.31379,
+     "lon": 77.54225
+    },
+    {
+     "id": "ovt-18266a55-ab14-497d-94e5-e1c35480664b",
+     "name": "Novy English Medium High School",
+     "kind": "school",
+     "lat": 15.32196,
+     "lon": 77.53964
+    },
+    {
+     "id": "ovt-026ea662-35c5-40fc-9bd4-0ca4d014a02c",
+     "name": "MPP School, Girigetla",
+     "kind": "school",
+     "lat": 15.30284,
+     "lon": 77.54841
+    },
+    {
+     "id": "osm-node-732205621",
+     "name": "Tuggali railway station",
+     "kind": "train",
+     "lat": 15.31104,
+     "lon": 77.53024
+    }
+   ]
+  },
+  "jonnagiri": {
+   "lat": 15.230205,
+   "lon": 77.571346,
+   "mandal_te": "తుగ్గలి",
+   "stories": true,
+   "km": 21,
+   "checks": [
+    21.3,
+    21.1
+   ],
+   "places": [
+    {
+     "id": "osm-node-7813207036",
+     "name": "Dr. G. Devendra's clinic",
+     "kind": "clinic",
+     "lat": 15.23081,
+     "lon": 77.5711
+    },
+    {
+     "id": "ovt-bfe2fb0a-42e0-4214-a781-0e5970855f93",
+     "name": "Hindustan Petroleum",
+     "kind": "fuel",
+     "lat": 15.23718,
+     "lon": 77.56847
+    },
+    {
+     "id": "osm-way-1545315181",
+     "name": "Yerragudi Ashoka Rock Edict",
+     "kind": "heritage",
+     "lat": 15.21001,
+     "lon": 77.577
+    }
+   ]
+  },
+  "maddikera": {
+   "lat": 15.249251,
+   "lon": 77.415905,
+   "mandal_te": "మద్దికెర తూర్పు",
+   "km": 21,
+   "checks": [
+    20.8,
+    20.4
+   ],
+   "places": [
+    {
+     "id": "ovt-61b0c1d9-463b-4e8f-b207-67b9bb881d5e",
+     "name": "Maddamma Temple",
+     "kind": "temple",
+     "lat": 15.24998,
+     "lon": 77.41285
+    },
+    {
+     "id": "ovt-dfe36f89-6b3c-4df7-a5c2-6d5e406848f3",
+     "name": "Gidda Anjaneya Swamy Temple",
+     "kind": "temple",
+     "lat": 15.2519,
+     "lon": 77.41405
+    },
+    {
+     "id": "osm-node-13544870161",
+     "name": "Maddikera Bus Stop",
+     "kind": "bus",
+     "lat": 15.2484,
+     "lon": 77.41238
+    },
+    {
+     "id": "ovt-f2da231f-fdb4-4e7e-934d-459df7e283f9",
+     "name": "India1 ATM",
+     "kind": "atm",
+     "lat": 15.25276,
+     "lon": 77.41528
+    },
+    {
+     "id": "osm-node-7813207096",
+     "name": "Government Hospital",
+     "kind": "hospital",
+     "lat": 15.25366,
+     "lon": 77.41461
+    },
+    {
+     "id": "ovt-8b6c4a83-1e4b-4c10-b0f8-75917d84b275",
+     "name": "Hindustan Petroleum",
+     "kind": "fuel",
+     "lat": 15.24413,
+     "lon": 77.41305
+    },
+    {
+     "id": "osm-way-1493556219",
+     "name": "AP Model School, Maddikera",
+     "kind": "school",
+     "lat": 15.25094,
+     "lon": 77.42326
+    },
+    {
+     "id": "osm-node-2526956212",
+     "name": "Maddikera railway station",
+     "kind": "train",
+     "lat": 15.25639,
+     "lon": 77.41216
+    },
+    {
+     "id": "osm-node-13544911443",
+     "name": "Maddikera Agraharam Bus Stop",
+     "kind": "bus",
+     "lat": 15.26569,
+     "lon": 77.43374
+    },
+    {
+     "id": "osm-node-7813207079",
+     "name": "V Chalapathi Rao Clinic",
+     "kind": "clinic",
+     "lat": 15.26329,
+     "lon": 77.43606
+    }
+   ]
+  },
+  "devanakonda": {
+   "lat": 15.538222,
+   "lon": 77.548737,
+   "mandal_te": "దేవనకొండ",
+   "km": 17,
+   "checks": [
+    17.5,
+    17.5
+   ],
+   "places": [
+    {
+     "id": "ovt-d8e0615a-98d4-4812-81d8-07132294e964",
+     "name": "Devanakonda Post Office",
+     "kind": "office",
+     "lat": 15.53866,
+     "lon": 77.54952
+    },
+    {
+     "id": "ovt-8224b3af-8e3d-49b6-bf7c-6a4359bf6552",
+     "name": "Indane, Sree Shaurya",
+     "kind": "gas",
+     "lat": 15.53952,
+     "lon": 77.54905
+    },
+    {
+     "id": "ovt-d57295d9-2a49-41cf-b008-ae0db08ba283",
+     "name": "ZP High School, Devanakonda",
+     "kind": "school",
+     "lat": 15.53872,
+     "lon": 77.54677
+    },
+    {
+     "id": "osm-node-11365636517",
+     "name": "Devanakonda Bus Stop",
+     "kind": "bus",
+     "lat": 15.54014,
+     "lon": 77.54639
+    },
+    {
+     "id": "osm-node-12098336334",
+     "name": "Bharat Petroleum",
+     "kind": "fuel",
+     "lat": 15.54499,
+     "lon": 77.54656
+    },
+    {
+     "id": "ovt-2db06386-2813-4e78-9610-763f268eff22",
+     "name": "Hindustan Petroleum",
+     "kind": "fuel",
+     "lat": 15.55899,
+     "lon": 77.54791
+    },
+    {
+     "id": "osm-node-13544933484",
+     "name": "Kottapeta Bus Stop",
+     "kind": "bus",
+     "lat": 15.56211,
+     "lon": 77.55311
+    }
+   ]
+  },
+  "aspari": {
+   "lat": 15.476444,
+   "lon": 77.388149,
+   "mandal_te": "ఆస్పరి",
+   "km": 16,
+   "checks": [
+    16.3,
+    16.2
+   ],
+   "places": [
+    {
+     "id": "ovt-29179c53-c4b6-4e68-a775-2a0e12d26e8c",
+     "name": "Manikanta Supermarket",
+     "kind": "grocery",
+     "lat": 15.47702,
+     "lon": 77.38921
+    },
+    {
+     "id": "ovt-5c65b2bd-aaad-4ca6-b33e-ef505e201d7f",
+     "name": "Indian Overseas Bank",
+     "kind": "bank",
+     "lat": 15.47759,
+     "lon": 77.38725
+    },
+    {
+     "id": "ovt-37fe8cd9-ac1a-4dd5-916b-d31ef5e37ee6",
+     "name": "Shiva Shankar Family Dhaba",
+     "kind": "food",
+     "lat": 15.47593,
+     "lon": 77.38957
+    },
+    {
+     "id": "ovt-9624f5c0-22fe-4cbf-b8ad-ecf4e31468b4",
+     "name": "HDFC Bank",
+     "kind": "bank",
+     "lat": 15.47589,
+     "lon": 77.39014
+    },
+    {
+     "id": "osm-node-13261130125",
+     "name": "Sanjeevayya Hospital",
+     "kind": "hospital",
+     "lat": 15.47765,
+     "lon": 77.38993
+    },
+    {
+     "id": "osm-node-7113913976",
+     "name": "Government Hospital, Aspari",
+     "kind": "hospital",
+     "lat": 15.47851,
+     "lon": 77.3871
+    },
+    {
+     "id": "ovt-02cc7c8d-daec-4dd5-b158-1057799f4dda",
+     "name": "Deepak Pharmacy",
+     "kind": "pharmacy",
+     "lat": 15.47647,
+     "lon": 77.39068
+    },
+    {
+     "id": "ovt-0a6f5a9b-5ca0-45cd-91f6-98ae68e64606",
+     "name": "Muthoot Money",
+     "kind": "loan",
+     "lat": 15.47565,
+     "lon": 77.39059
+    },
+    {
+     "id": "osm-node-13261130113",
+     "name": "Maremma Avva Temple",
+     "kind": "temple",
+     "lat": 15.47529,
+     "lon": 77.38572
+    },
+    {
+     "id": "osm-node-13260623357",
+     "name": "Grama Sachivalayam, Aspari 2",
+     "kind": "office",
+     "lat": 15.47926,
+     "lon": 77.38752
+    },
+    {
+     "id": "osm-node-13260623356",
+     "name": "Grama Sachivalayam, Aspari 1",
+     "kind": "office",
+     "lat": 15.47958,
+     "lon": 77.38765
+    },
+    {
+     "id": "osm-node-13253830244",
+     "name": "Kasturba Gandhi School",
+     "kind": "school",
+     "lat": 15.48252,
+     "lon": 77.38508
+    },
+    {
+     "id": "osm-node-11698728293",
+     "name": "Indian Oil",
+     "kind": "fuel",
+     "lat": 15.47823,
+     "lon": 77.39721
+    },
+    {
+     "id": "osm-node-13253830243",
+     "name": "Ramathirtham",
+     "kind": "temple",
+     "lat": 15.48343,
+     "lon": 77.37893
+    },
+    {
+     "id": "osm-way-1445318125",
+     "name": "Sai Baba Temple",
+     "kind": "temple",
+     "lat": 15.47735,
+     "lon": 77.40354
+    },
+    {
+     "id": "ovt-25109059-6697-4eae-b25b-8b99b6041217",
+     "name": "Indane, Satya Venkateswara",
+     "kind": "gas",
+     "lat": 15.47097,
+     "lon": 77.37085
+    },
+    {
+     "id": "osm-way-1445318107",
+     "name": "Grama Sachivalayam, Sankarabanda",
+     "kind": "office",
+     "lat": 15.49293,
+     "lon": 77.37982
+    },
+    {
+     "id": "ovt-1e70d168-9720-4e2c-80df-1219d84e28dd",
+     "name": "MPP School, Sankarabanda",
+     "kind": "school",
+     "lat": 15.49349,
+     "lon": 77.37884
+    },
+    {
+     "id": "ovt-13b274ae-9670-4426-acc3-a6fb7bcf5702",
+     "name": "Hindustan Petroleum",
+     "kind": "fuel",
+     "lat": 15.49609,
+     "lon": 77.37174
+    },
+    {
+     "id": "osm-node-13253830219",
+     "name": "Hanuman Temple",
+     "kind": "temple",
+     "lat": 15.49994,
+     "lon": 77.36882
+    }
+   ]
+  },
+  "krishnagiri": {
+   "lat": 15.555127,
+   "lon": 77.83049,
+   "mandal_te": "కృష్ణగిరి",
+   "km": 59,
+   "checks": [
+    58.6,
+    59.0
+   ],
+   "places": [
+    {
+     "id": "osm-node-11665393839",
+     "name": "Kasturba Gandhi (KGBV) School",
+     "kind": "school",
+     "lat": 15.55624,
+     "lon": 77.82754
+    },
+    {
+     "id": "osm-node-7813417256",
+     "name": "Primary Health Centre",
+     "kind": "hospital",
+     "lat": 15.5558,
+     "lon": 77.8259
+    },
+    {
+     "id": "osm-node-12098336343",
+     "name": "Indian Oil",
+     "kind": "fuel",
+     "lat": 15.55085,
+     "lon": 77.83976
+    },
+    {
+     "id": "osm-node-11665393859",
+     "name": "AP Model School, Krishnagiri",
+     "kind": "school",
+     "lat": 15.54834,
+     "lon": 77.84539
+    }
+   ]
+  },
+  "veldurthi": {
+   "lat": 15.553262,
+   "lon": 77.929203,
+   "mandal_te": "వెల్దుర్తి",
+   "km": 77,
+   "checks": [
+    77.0,
+    77.2
+   ],
+   "places": [
+    {
+     "id": "osm-node-13289296626",
+     "name": "APSRTC Old Bus Stand",
+     "kind": "bus",
+     "lat": 15.55381,
+     "lon": 77.92938
+    },
+    {
+     "id": "ovt-444bea4f-d997-4262-a9f5-bd44937e6355",
+     "name": "Muthoot FinCorp",
+     "kind": "loan",
+     "lat": 15.55451,
+     "lon": 77.92935
+    },
+    {
+     "id": "ovt-b60e23ec-ea22-4983-b8f3-8eb532f7ea77",
+     "name": "Muthoot Finance",
+     "kind": "loan",
+     "lat": 15.55285,
+     "lon": 77.93081
+    },
+    {
+     "id": "osm-node-603465494",
+     "name": "Veldurthi railway station",
+     "kind": "train",
+     "lat": 15.55356,
+     "lon": 77.92745
+    },
+    {
+     "id": "ovt-e21e530c-530e-4c61-b73f-60be77af023f",
+     "name": "Apollo Pharmacy",
+     "kind": "pharmacy",
+     "lat": 15.55383,
+     "lon": 77.92699
+    },
+    {
+     "id": "ovt-f522511a-e78b-4305-892e-6f281e39c660",
+     "name": "Sri Lakshmi Nursing Home",
+     "kind": "hospital",
+     "lat": 15.55264,
+     "lon": 77.92651
+    },
+    {
+     "id": "ovt-45fe9d40-5617-4b26-a1c3-e788e28e1408",
+     "name": "TVS Lakshmi Motors",
+     "kind": "vehicles",
+     "lat": 15.55608,
+     "lon": 77.92939
+    },
+    {
+     "id": "ovt-3aae86a1-2087-4688-8aae-43f360d63f5a",
+     "name": "MRF Tyres, Siddhivinayaka",
+     "kind": "vehicles",
+     "lat": 15.55645,
+     "lon": 77.92973
+    },
+    {
+     "id": "ovt-79cd13d8-c9f4-45f7-b92c-f9a61f841a83",
+     "name": "Indane, Sampurna",
+     "kind": "gas",
+     "lat": 15.55671,
+     "lon": 77.92874
+    },
+    {
+     "id": "ovt-5336b152-8e97-41ed-9925-e08fd39ecfba",
+     "name": "Hindustan Petroleum",
+     "kind": "fuel",
+     "lat": 15.54964,
+     "lon": 77.928
+    },
+    {
+     "id": "osm-node-10833449003",
+     "name": "APSRTC Bus Station",
+     "kind": "bus",
+     "lat": 15.54854,
+     "lon": 77.92785
+    },
+    {
+     "id": "ovt-8af6edfc-a8ef-4180-a871-0f14f4adc05a",
+     "name": "Limras Function Hall",
+     "kind": "hall",
+     "lat": 15.54835,
+     "lon": 77.9264
+    },
+    {
+     "id": "ovt-63f9480f-8622-49cc-b465-28ee1858e97c",
+     "name": "Yellamma Temple",
+     "kind": "temple",
+     "lat": 15.55958,
+     "lon": 77.93343
+    },
+    {
+     "id": "osm-node-7113914046",
+     "name": "Community Health Centre",
+     "kind": "hospital",
+     "lat": 15.54498,
+     "lon": 77.92771
+    },
+    {
+     "id": "osm-node-12098336341",
+     "name": "Indian Oil",
+     "kind": "fuel",
+     "lat": 15.55097,
+     "lon": 77.93773
+    },
+    {
+     "id": "ovt-2c159e46-57f8-4624-adce-a46320765422",
+     "name": "AP Social Welfare Residential School",
+     "kind": "school",
+     "lat": 15.54995,
+     "lon": 77.94057
+    }
+   ]
+  },
+  "hosur": {
+   "lat": 15.380165,
+   "lon": 77.460224,
+   "mandal_te": "పత్తికొండ",
+   "km": 4.5,
+   "checks": [
+    4.5,
+    4.5
+   ],
+   "places": [
+    {
+     "id": "osm-node-13544911445",
+     "name": "Hosur Bus Stop",
+     "kind": "bus",
+     "lat": 15.3809,
+     "lon": 77.45784
+    }
+   ]
+  },
+  "kodumur": {
+   "lat": 15.683169,
+   "lon": 77.771976,
+   "mandal_te": "కోడుమూరు",
+   "km": 48,
+   "checks": [
+    47.9,
+    47.9
+   ],
+   "places": [
+    {
+     "id": "ovt-e1e67c13-fb1f-4833-a48d-ed2c24a6fc7f",
+     "name": "Neelakantheswara Swamy Temple",
+     "kind": "temple",
+     "lat": 15.68216,
+     "lon": 77.77165
+    },
+    {
+     "id": "ovt-56bd8e87-4924-4a31-b051-d4356b58d725",
+     "name": "Kodumur Old Bus Stand",
+     "kind": "bus",
+     "lat": 15.68484,
+     "lon": 77.77202
+    },
+    {
+     "id": "osm-node-7813417177",
+     "name": "Srinivasa Clinic",
+     "kind": "clinic",
+     "lat": 15.68407,
+     "lon": 77.7704
+    },
+    {
+     "id": "osm-node-7813417241",
+     "name": "Vijaya Clinic",
+     "kind": "clinic",
+     "lat": 15.68468,
+     "lon": 77.77099
+    },
+    {
+     "id": "osm-node-7813417218",
+     "name": "Dr. Shaik Sha Vali's clinic",
+     "kind": "clinic",
+     "lat": 15.68128,
+     "lon": 77.77297
+    },
+    {
+     "id": "ovt-c6c630ff-e1ea-4efc-a027-e24cb8d0f4fd",
+     "name": "India1 ATM",
+     "kind": "atm",
+     "lat": 15.68515,
+     "lon": 77.77353
+    },
+    {
+     "id": "osm-node-8778040768",
+     "name": "Viswabharathi Hospital",
+     "kind": "hospital",
+     "lat": 15.68585,
+     "lon": 77.77146
+    },
+    {
+     "id": "osm-node-7813417214",
+     "name": "Vishwashanti Hospital",
+     "kind": "hospital",
+     "lat": 15.68279,
+     "lon": 77.76872
+    },
+    {
+     "id": "osm-node-7813417200",
+     "name": "Bhavani Clinic",
+     "kind": "clinic",
+     "lat": 15.68275,
+     "lon": 77.76858
+    },
+    {
+     "id": "osm-node-7813417250",
+     "name": "Dr. Shakeer Basha Nursing Home",
+     "kind": "hospital",
+     "lat": 15.68654,
+     "lon": 77.77098
+    },
+    {
+     "id": "osm-node-7813417226",
+     "name": "Sangamitra Hospital",
+     "kind": "hospital",
+     "lat": 15.68727,
+     "lon": 77.77112
+    },
+    {
+     "id": "ovt-fb0c0042-4773-449e-8e1d-c013963331e8",
+     "name": "Sri Venkateswara High School",
+     "kind": "school",
+     "lat": 15.68086,
+     "lon": 77.76786
+    },
+    {
+     "id": "osm-node-13261051815",
+     "name": "APSRTC Bus Station",
+     "kind": "bus",
+     "lat": 15.68339,
+     "lon": 77.76683
+    },
+    {
+     "id": "ovt-a36f7ea8-45f3-4c09-bbab-9ae2a9a63c27",
+     "name": "Apollo Pharmacy",
+     "kind": "pharmacy",
+     "lat": 15.68745,
+     "lon": 77.77463
+    },
+    {
+     "id": "ovt-3d8b1f81-5a8f-46ba-8b1a-09b0eaad4622",
+     "name": "MPUP School, Kallapari",
+     "kind": "school",
+     "lat": 15.68394,
+     "lon": 77.76663
+    },
+    {
+     "id": "ovt-07b7f46e-e69b-465d-bb58-249463ac6a2c",
+     "name": "Sri Srinivasa High School",
+     "kind": "school",
+     "lat": 15.68613,
+     "lon": 77.76751
+    },
+    {
+     "id": "ovt-4aa32d34-2d3c-46c8-ab12-c312803c3e14",
+     "name": "Muthoot Finance",
+     "kind": "loan",
+     "lat": 15.68423,
+     "lon": 77.76603
+    },
+    {
+     "id": "ovt-3c4dd4cf-e514-4897-8537-2b6a05ad03c2",
+     "name": "India1 ATM",
+     "kind": "atm",
+     "lat": 15.68466,
+     "lon": 77.76508
+    },
+    {
+     "id": "ovt-582424fd-d98e-4851-b832-244b7d41d354",
+     "name": "Nagarjuna Vidya Nilayam",
+     "kind": "school",
+     "lat": 15.68493,
+     "lon": 77.76513
+    },
+    {
+     "id": "ovt-e019e727-8d3b-4884-b174-1504075b19e4",
+     "name": "Gunthakanti Venkatareddy ZP High School",
+     "kind": "school",
+     "lat": 15.68226,
+     "lon": 77.76472
+    },
+    {
+     "id": "ovt-df4198ef-1d20-41e1-8c1d-ae2538ce76e8",
+     "name": "Hindustan Petroleum",
+     "kind": "fuel",
+     "lat": 15.68879,
+     "lon": 77.77681
+    },
+    {
+     "id": "ovt-c8a959bf-8577-4718-b25e-985eb855b564",
+     "name": "Bharat Petroleum",
+     "kind": "fuel",
+     "lat": 15.68908,
+     "lon": 77.7773
+    },
+    {
+     "id": "ovt-cfa1991a-d824-4385-bdd5-b5b10963a116",
+     "name": "Reddy's Inn",
+     "kind": "food",
+     "lat": 15.68942,
+     "lon": 77.7771
+    },
+    {
+     "id": "ovt-2c15e4c5-6ffb-47e1-bdd8-84ba57f469ad",
+     "name": "Noor Dhaba",
+     "kind": "food",
+     "lat": 15.68148,
+     "lon": 77.76197
+    },
+    {
+     "id": "ovt-7f446fdc-a3a2-4dbb-a6d9-1becda51f1e0",
+     "name": "Hindustan Petroleum",
+     "kind": "fuel",
+     "lat": 15.68221,
+     "lon": 77.78311
+    },
+    {
+     "id": "osm-node-7113914081",
+     "name": "Community Health Centre",
+     "kind": "hospital",
+     "lat": 15.68023,
+     "lon": 77.76121
+    },
+    {
+     "id": "osm-way-1493556210",
+     "name": "AP Model School, Kodumur",
+     "kind": "school",
+     "lat": 15.69757,
+     "lon": 77.77732
+    },
+    {
+     "id": "ovt-08ddc26a-4cbc-45da-80d0-f0a6d3592609",
+     "name": "Hindustan Petroleum",
+     "kind": "fuel",
+     "lat": 15.69548,
+     "lon": 77.78385
+    },
+    {
+     "id": "osm-node-13545819111",
+     "name": "Lingamdinne Bus Stop",
+     "kind": "bus",
+     "lat": 15.67488,
+     "lon": 77.74972
+    }
+   ]
+  },
+  "dhone": {
+   "lat": 15.396973,
+   "lon": 77.871845,
+   "mandal_te": "డోన్",
+   "district": [
+    "Nandyal",
+    "నంద్యాల"
+   ],
+   "km": 61,
+   "checks": [
+    60.6,
+    60.8
+   ],
+   "places": [
+    {
+     "id": "ovt-5d5a7422-5424-4c5d-8a78-9f0e5b5d5130",
+     "name": "SKP High School",
+     "kind": "school",
+     "lat": 15.3973,
+     "lon": 77.87164
+    },
+    {
+     "id": "ovt-95513681-286a-4871-8246-533625c373bf",
+     "name": "Nalanda High School",
+     "kind": "school",
+     "lat": 15.39684,
+     "lon": 77.87109
+    },
+    {
+     "id": "ovt-6e8f23f5-ee11-4c7d-8a33-11feb172561b",
+     "name": "Muthoot FinCorp",
+     "kind": "loan",
+     "lat": 15.39629,
+     "lon": 77.87227
+    },
+    {
+     "id": "osm-node-7813417193",
+     "name": "Yashoda Hospital",
+     "kind": "hospital",
+     "lat": 15.39587,
+     "lon": 77.87247
+    },
+    {
+     "id": "ovt-5f74b882-8849-4e61-a0fc-665c4dc3b38a",
+     "name": "Muthoot Finance",
+     "kind": "loan",
+     "lat": 15.39576,
+     "lon": 77.87228
+    },
+    {
+     "id": "osm-node-7813417204",
+     "name": "Vaishnavi Eye Hospital",
+     "kind": "hospital",
+     "lat": 15.39571,
+     "lon": 77.87254
+    },
+    {
+     "id": "ovt-14a20ac4-5ca5-412f-8063-16a0f14840ee",
+     "name": "Raghu's Hyderabad Dum Biryani",
+     "kind": "food",
+     "lat": 15.39672,
+     "lon": 77.87373
+    },
+    {
+     "id": "osm-node-7813417255",
+     "name": "Revathi Hospital",
+     "kind": "hospital",
+     "lat": 15.39765,
+     "lon": 77.87364
+    },
+    {
+     "id": "ovt-feb0e768-80e3-4a61-a939-07efe2b36b8d",
+     "name": "Eidgah Masjid",
+     "kind": "worship",
+     "lat": 15.39713,
+     "lon": 77.87398
+    },
+    {
+     "id": "ovt-49b3d01e-c61e-42f7-b7fc-87bbae0f8ba0",
+     "name": "MPP School, Indira Nagar",
+     "kind": "school",
+     "lat": 15.39909,
+     "lon": 77.87214
+    },
+    {
+     "id": "ovt-1bf2eec9-fba8-4c56-8a46-a9c5357cc717",
+     "name": "IIFL Gold Loan",
+     "kind": "loan",
+     "lat": 15.39767,
+     "lon": 77.87423
+    },
+    {
+     "id": "ovt-335a502a-832f-4753-a82b-7aa073da1871",
+     "name": "Apollo Pharmacy",
+     "kind": "pharmacy",
+     "lat": 15.39419,
+     "lon": 77.87246
+    },
+    {
+     "id": "osm-node-13688126501",
+     "name": "State Bank of India",
+     "kind": "bank",
+     "lat": 15.3986,
+     "lon": 77.87443
+    },
+    {
+     "id": "osm-node-7813417188",
+     "name": "Sahurudaya Clinic",
+     "kind": "clinic",
+     "lat": 15.39969,
+     "lon": 77.87319
+    },
+    {
+     "id": "osm-node-7813417189",
+     "name": "K.V.S. Hospital",
+     "kind": "hospital",
+     "lat": 15.39774,
+     "lon": 77.87502
+    },
+    {
+     "id": "osm-node-7813417254",
+     "name": "Praja Vydyasala",
+     "kind": "hospital",
+     "lat": 15.39985,
+     "lon": 77.87348
+    },
+    {
+     "id": "ovt-da80dd0c-97a7-46e7-97d7-0a9269444ca0",
+     "name": "HDFC Bank ATM",
+     "kind": "atm",
+     "lat": 15.39866,
+     "lon": 77.87492
+    },
+    {
+     "id": "ovt-6c990449-f1c3-4606-8337-0289506c00ab",
+     "name": "HDFC Bank",
+     "kind": "bank",
+     "lat": 15.39866,
+     "lon": 77.87492
+    },
+    {
+     "id": "ovt-472d114a-f3fc-41a8-897d-68acb600f8de",
+     "name": "Nawabs Biryani",
+     "kind": "food",
+     "lat": 15.39866,
+     "lon": 77.87512
+    },
+    {
+     "id": "ovt-57616b15-dca7-4fcf-986d-5e8574c8bd1b",
+     "name": "Oneiro Concept School",
+     "kind": "school",
+     "lat": 15.39354,
+     "lon": 77.87304
+    },
+    {
+     "id": "osm-node-7813417235",
+     "name": "Manidhar Hospital",
+     "kind": "hospital",
+     "lat": 15.39336,
+     "lon": 77.87084
+    },
+    {
+     "id": "ovt-75ab0b08-6230-47c3-a525-7bff8f524073",
+     "name": "ICICI Bank",
+     "kind": "bank",
+     "lat": 15.3996,
+     "lon": 77.8747
+    },
+    {
+     "id": "ovt-133093af-b178-4eaa-b197-a75c20dc8fb8",
+     "name": "Axis Bank",
+     "kind": "bank",
+     "lat": 15.39814,
+     "lon": 77.87569
+    },
+    {
+     "id": "ovt-d545648d-3f23-4eb3-9055-9175ba26a11f",
+     "name": "Axis Bank ATM",
+     "kind": "atm",
+     "lat": 15.3934,
+     "lon": 77.8701
+    },
+    {
+     "id": "osm-node-603465469",
+     "name": "Dhone Junction railway station",
+     "kind": "train",
+     "lat": 15.39533,
+     "lon": 77.86807
+    },
+    {
+     "id": "osm-node-7813417210",
+     "name": "Government General Hospital",
+     "kind": "hospital",
+     "lat": 15.39324,
+     "lon": 77.8734
+    },
+    {
+     "id": "ovt-13367f03-59c9-4d9e-9717-50e31df93dd1",
+     "name": "ZP High School, Kothapeta",
+     "kind": "school",
+     "lat": 15.39334,
+     "lon": 77.87002
+    },
+    {
+     "id": "osm-node-7813417209",
+     "name": "Navya Hospital",
+     "kind": "hospital",
+     "lat": 15.39898,
+     "lon": 77.87549
+    },
+    {
+     "id": "osm-node-7813417236",
+     "name": "Dr. Balasubbhaiya's clinic",
+     "kind": "clinic",
+     "lat": 15.39277,
+     "lon": 77.87215
+    },
+    {
+     "id": "ovt-5dcb8f1d-4c59-4095-8e4b-d96e53b553b1",
+     "name": "Kendriya Vidyalaya",
+     "kind": "school",
+     "lat": 15.39425,
+     "lon": 77.86774
+    },
+    {
+     "id": "ovt-9be9ae10-52f6-4efb-bb79-705cb632ae21",
+     "name": "Axis Bank ATM",
+     "kind": "atm",
+     "lat": 15.39789,
+     "lon": 77.87701
+    },
+    {
+     "id": "ovt-1984d1ce-345e-4f4e-a3bc-ce6b86a3daeb",
+     "name": "Balaji Family Restaurant",
+     "kind": "food",
+     "lat": 15.40187,
+     "lon": 77.87006
+    },
+    {
+     "id": "ovt-88023625-e4fe-42cc-85c1-029e0d36fc03",
+     "name": "Vasavi Kanyaka Parameswari Temple",
+     "kind": "temple",
+     "lat": 15.39301,
+     "lon": 77.87557
+    },
+    {
+     "id": "osm-node-7813417232",
+     "name": "Sri Mahalakshmi Hospital",
+     "kind": "hospital",
+     "lat": 15.4005,
+     "lon": 77.87602
+    },
+    {
+     "id": "ovt-9aee86cb-a3b3-443e-a5fa-0a7c722e4ba9",
+     "name": "Sri Vasavi Honda",
+     "kind": "vehicles",
+     "lat": 15.3941,
+     "lon": 77.86668
+    },
+    {
+     "id": "ovt-5b6c838f-bd99-4dba-809c-38bd1f4caedf",
+     "name": "Royal Enfield, Sandhya Automotives",
+     "kind": "vehicles",
+     "lat": 15.40251,
+     "lon": 77.8757
+    },
+    {
+     "id": "ovt-a82682eb-fd91-4078-81bb-b92ac7d7647a",
+     "name": "Apollo Pharmacy",
+     "kind": "pharmacy",
+     "lat": 15.40269,
+     "lon": 77.8759
+    },
+    {
+     "id": "ovt-f62fb00b-7dd3-4203-a4a1-72a1f51bef5b",
+     "name": "Hindustan Petroleum",
+     "kind": "fuel",
+     "lat": 15.40304,
+     "lon": 77.87627
+    },
+    {
+     "id": "ovt-08f13e1a-3a5d-4219-95ba-c63a95e20b51",
+     "name": "Lakshmi Function Hall",
+     "kind": "hall",
+     "lat": 15.40267,
+     "lon": 77.87709
+    },
+    {
+     "id": "osm-node-10833449004",
+     "name": "APSRTC Bus Station",
+     "kind": "bus",
+     "lat": 15.40369,
+     "lon": 77.87593
+    },
+    {
+     "id": "osm-node-7813417199",
+     "name": "Vani Poly Clinic",
+     "kind": "clinic",
+     "lat": 15.40334,
+     "lon": 77.87698
+    },
+    {
+     "id": "osm-node-7813417258",
+     "name": "KR Speciality Clinic",
+     "kind": "clinic",
+     "lat": 15.4054,
+     "lon": 77.87554
+    },
+    {
+     "id": "ovt-477a719c-f73c-4bd4-9c60-9fa7bbc28fde",
+     "name": "TVS Bajaj Service Centre",
+     "kind": "vehicles",
+     "lat": 15.40504,
+     "lon": 77.87715
+    },
+    {
+     "id": "osm-node-7813417212",
+     "name": "Vyshnavi Hospital",
+     "kind": "hospital",
+     "lat": 15.40686,
+     "lon": 77.8672
+    },
+    {
+     "id": "ovt-c1f996e4-56b4-43ab-b6d0-c7a9430964d6",
+     "name": "Bank of Baroda",
+     "kind": "bank",
+     "lat": 15.40688,
+     "lon": 77.87668
+    },
+    {
+     "id": "ovt-f5e4b99b-4b11-4c6f-9302-dbd75ac0dfd8",
+     "name": "Apollo Pharmacy",
+     "kind": "pharmacy",
+     "lat": 15.39501,
+     "lon": 77.86019
+    },
+    {
+     "id": "ovt-b30bb3c3-30bd-40c1-b736-773bdf857297",
+     "name": "Shivalayam YSR Nagar",
+     "kind": "temple",
+     "lat": 15.40206,
+     "lon": 77.86058
+    },
+    {
+     "id": "ovt-25a8777e-6105-4907-aa96-d3c0d270763d",
+     "name": "Hindustan Petroleum",
+     "kind": "fuel",
+     "lat": 15.39104,
+     "lon": 77.85772
+    },
+    {
+     "id": "ovt-7c2c7377-3bc2-4627-be48-a2045f779f61",
+     "name": "Maax4 multi cuisine family restaurant",
+     "kind": "food",
+     "lat": 15.41211,
+     "lon": 77.87637
+    },
+    {
+     "id": "ovt-9c1b86bc-eb72-42e8-adf9-0ab67ea0ba57",
+     "name": "Indian Oil",
+     "kind": "fuel",
+     "lat": 15.37785,
+     "lon": 77.88117
+    },
+    {
+     "id": "osm-node-11665393793",
+     "name": "AP Social Welfare Residential School",
+     "kind": "school",
+     "lat": 15.41575,
+     "lon": 77.88511
+    },
+    {
+     "id": "ovt-db620595-efab-4c80-b830-59caf00966a7",
+     "name": "Bharat Hotel",
+     "kind": "food",
+     "lat": 15.42019,
+     "lon": 77.88091
+    },
+    {
+     "id": "osm-node-11665393810",
+     "name": "AP Model School and Junior College",
+     "kind": "school",
+     "lat": 15.42004,
+     "lon": 77.88928
+    }
+   ]
+  },
+  "adoni": {
+   "site": "adoni"
+  }
+ }
+}

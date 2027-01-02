@@ -158,6 +158,9 @@ TOWNS: list[dict] = [
     dict(slug="adoni", name_en="Adoni", name_te="ఆదోని", kind="town", mandal="Adoni", sort_order=8,
          summary_en="Large market town with one of the region's main cotton and groundnut markets. Prices are on the Market prices page.",
          summary_te="ప్రాంతంలోని ప్రధాన పత్తి, వేరుశనగ మార్కెట్లలో ఒకటి ఉన్న పెద్ద వ్యాపార పట్టణం. ధరలు మార్కెట్ ధరల పేజీలో."),
+    dict(slug="hosur", name_en="Hosur", name_te="హోసూరు", kind="village", mandal="Pattikonda", sort_order=9),
+    dict(slug="kodumur", name_en="Kodumur", name_te="కోడుమూరు", kind="mandal", mandal="Kodumur", sort_order=10),
+    dict(slug="dhone", name_en="Dhone", name_te="డోన్", kind="town", mandal="Dhone", sort_order=11),
 ]
 
 
@@ -204,5 +207,5 @@ def seed_round8(db: Session) -> None:
             db.add(row)
     for d in TOWNS:
         if not db.scalar(select(Town).where(Town.slug == d["slug"])):
-            db.add(Town(**d, source="Mandal names: Government of Andhra Pradesh, Kurnool district. Check details locally.",
+            db.add(Town(**d, source="Mandal names: Government of Andhra Pradesh. Check details locally.",
                         status="published" if d.get("summary_en") else "draft"))

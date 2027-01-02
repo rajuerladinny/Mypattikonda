@@ -16,6 +16,7 @@ Bengaluru pilot: Kodigehalli, measured from Sowmya Sankalp (13.004874, 77.730565
 - Market prices: `frontend/src/pages/MarketPrices.tsx` + `pages/market/` from `backend/app/market_page.py`; markets, names and road distances in `data/markets.json` (`scripts/market_roads.py`).
 - Places to visit: `frontend/src/pages/visit/TownVisit.tsx` from `backend/app/visit_list.py`; one place's page is `visit/PlacePage.tsx` from `backend/app/visit_near.py`.
   Shared look of town pages: `components/TownPageTop.tsx` + `town-page.css`.
+- Villages around a town (`/towns/<slug>`, home page row): `frontend/src/pages/village/VillagePage.tsx`, `components/villages.tsx` from `backend/app/villages.py`; data in `data/places/villages/<town>.json` (`scripts/village_places.py`, never places by hand).
 - Area list pages (`/near/<area>/<kind>`): `frontend/src/pages/near/AreaList.tsx` from `near_category` in `backend/app/area_places.py`.
 - Road distances: `data/distances.json` (measured by `scripts/road_distances.py`, never by hand), `backend/app/distances.py`, `frontend/src/pages/distance/`.
 - `data/places/<area>.json` area lists (bundled by the frontend, synced to `area_places` at bootstrap).

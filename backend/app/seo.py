@@ -20,7 +20,7 @@ from datetime import date
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from . import area_answers, bus_page, city_days, distances, exam_timetables, locations, metro_map, metro_stations, news_page, page_facts, police, sample_shop, shivaratri, shop_page, sim_rule, town_facts, train_page, trip_roads, trip_text, ugadi, visit_list, visit_page
+from . import area_answers, bus_page, city_days, distances, exam_timetables, locations, metro_map, metro_stations, news_page, page_facts, police, sample_shop, shivaratri, shop_page, sim_rule, town_facts, train_page, trip_roads, trip_text, ugadi, villages, visit_list, visit_page
 from . import services as svc
 from .config import get_settings
 from .models import Article, BusDeparture, BusRoute, Category, Doctor, HistoryEntry, MarketPrice, Place
@@ -1399,11 +1399,16 @@ def build(path: str, db: Session, lang: str, *, market: str | None = None, crop:
             return _not_found(lang)
         page.title = _pick(lang, f"{t.name_en} near {locations.here().name_en}", f"{t.name_te or t.name_en} ({locations.here().name_te} దగ్గర)")
         page.description = _pick(lang, t.summary_en, t.summary_te) or page.description
+        if t.kind != "area":  # a village: how far it is, what is there and the other villages
+            page.description = villages.description(t, lang) or page.description
+            others = db.scalars(select(Town).where(Town.status == "published", Town.id != t.id).order_by(Town.sort_order)).all()
+            page.body = villages.body(t, lang) + "<ul>" + "".join(f"<li>{_link('/towns/' + x.slug, _pick(lang, x.name_en, x.name_te), lang)}</li>" for x in others) + "</ul>"
         page.crumbs.append((_pick(lang, t.name_en, t.name_te), "/" + path.strip("/")))
     elif head == "towns":
         from .models import Town
         rows = db.scalars(select(Town).where(Town.status == "published").order_by(Town.sort_order)).all()
-        page.body = "<ul>" + "".join(f"<li>{_link('/towns/' + t.slug, _pick(lang, t.name_en, t.name_te), lang)}</li>" for t in rows) + "</ul>"
+        km = lambda t: f" ({villages.road_km(t):g} {'కి.మీ.' if lang == 'te' else 'km'})" if villages.road_km(t) else ""  # noqa: E731
+        page.body = "<ul>" + "".join(f"<li>{_link('/towns/' + t.slug, _pick(lang, t.name_en, t.name_te), lang)}{km(t)}</li>" for t in rows) + "</ul>"
     elif head == "wishes" and rest == 1 and parts[1] == "post":
         page.title = _pick(lang, "Post a wish or condolence", "శుభాకాంక్ష / శ్రద్ధాంజలి పెట్టండి")
         page.noindex = True

@@ -58,7 +58,7 @@ HOME: list[Item] = [
     (["studio"], "/studio", lambda db: site.studio(db), None),
     (["countdown"], "/countdown", lambda db: safety.countdown(db), None),
     (["scam-alert"], "/scam-alert", lambda db: safety.scam_alert(), None),
-    (["towns"], "/towns", lambda db: local.towns(db), list[local.TownOut]),
+    (["towns"], "/towns", lambda db: local.towns(db), list[local.VillageOut]),
     (["bus-routes"], "/bus-routes", lambda db: public.list_bus_routes(None, db), list[s.BusRouteOut]),
 ]
 

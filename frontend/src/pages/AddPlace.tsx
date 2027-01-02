@@ -7,6 +7,7 @@ import { contestDevice } from "../components/contest";
 import { useLang } from "../i18n";
 import { useOoru } from "../ooru";
 import { useTitle } from "../util";
+import { useVillages } from "../components/villages";
 import { shareLink } from "../components/shareLink";
 
 type Options = { categories: { slug: string; name_en: string; name_te: string | null }[]; needed: number };
@@ -20,13 +21,16 @@ export function AddPlace() {
   const { town } = useOoru();
   useTitle(say("Add a shop or service", "దుకాణం లేదా సేవను చేర్చండి", "ಅಂಗಡಿ ಅಥವಾ ಸೇವೆ ಸೇರಿಸಿ"));
   const [sp] = useSearchParams();
+  // From a village's page ("/add-place?in=maddikera"): the place is added to that village.
+  const village = (useVillages().data ?? []).find((v) => v.slug === sp.get("in") && v.kind !== "area");
+  const spot = village ?? town;
   const opts = useQuery({ queryKey: ["add-place-options"], queryFn: () => request<Options>("/places/add/options") });
   const [f, setF] = useState({ name: sp.get("name") ?? "", category: town.slug==="bengaluru" && forApp(["kirana","bakeries","fruit-veg-flowers","pharmacies","salons","auto-repair","restaurants","cafes-juice"]).includes(sp.get("category")??"") ? sp.get("category")! : "", landmark: town.slug==="bengaluru"?(sp.get("landmark")??"").slice(0,200):"", phone: "", website: "" });
   const [where, setWhere] = useState<{ latitude: number; longitude: number } | null>(null);
   const [locating, setLocating] = useState(false);
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
   const m = useMutation({
-    mutationFn: () => request<Result>("/places/add", { body: { ...f, device: contestDevice(), landmark: f.landmark || null, phone: f.phone || null, website: f.website || null, ...(where ?? {}) } }),
+    mutationFn: () => request<Result>("/places/add", { body: { ...f, device: contestDevice(), landmark: f.landmark || null, phone: f.phone || null, website: f.website || null, town: village?.slug ?? null, ...(where ?? {}) } }),
   });
   const submit = (e: FormEvent) => { e.preventDefault(); m.mutate(); };
   const locate = () => {
@@ -68,9 +72,9 @@ export function AddPlace() {
     <div className="wrap" style={{ maxWidth: 640 }}>
       <nav className="crumbs" aria-label="Breadcrumb"><Link to="/">{pick("Home", "హోమ్")}</Link> / <Link to="/help-check">{say("Help check", "సరిచూడండి", "ಪರಿಶೀಲಿಸಿ")}</Link> / {say("Add", "చేర్చండి", "ಸೇರಿಸಿ")}</nav>
       <h1>{say("Add a shop or service", "దుకాణం లేదా సేవను చేర్చండి", "ಅಂಗಡಿ ಅಥವಾ ಸೇವೆ ಸೇರಿಸಿ")}</h1>
-      <p className="muted">{say(`Know a shop, caterer, tailor or tent house in ${town.name_en} that isn't on the site? Add it. When ${needed - 1} more people say it's there, it is published, no waiting for an editor.`,
-        `సైట్‌లో లేని దుకాణం, క్యాటరర్, టైలర్, టెంట్ హౌస్ ${town.name_te || town.name_en}లో తెలుసా? చేర్చండి. ఇంకా ${needed - 1} మంది ఉందని చెబితే, ఎడిటర్ కోసం ఆగకుండా సైట్‌లోకి వస్తుంది.`,
-        `ಸೈಟ್‌ನಲ್ಲಿಲ್ಲದ ಅಂಗಡಿ, ಅಡುಗೆಯವರು, ದರ್ಜಿ, ಟೆಂಟ್ ಹೌಸ್ ${town.name_te || town.name_en}ನಲ್ಲಿ ಗೊತ್ತೇ? ಸೇರಿಸಿ. ಇನ್ನೂ ${needed - 1} ಜನ ಇದೆ ಎಂದರೆ, ಸಂಪಾದಕರಿಗೆ ಕಾಯದೆ ಸೈಟ್‌ಗೆ ಬರುತ್ತದೆ.`)}</p>
+      <p className="muted">{say(`Know a shop, caterer, tailor or tent house in ${spot.name_en} that isn't on the site? Add it. When ${needed - 1} more people say it's there, it is published, no waiting for an editor.`,
+        `సైట్‌లో లేని దుకాణం, క్యాటరర్, టైలర్, టెంట్ హౌస్ ${spot.name_te || spot.name_en}లో తెలుసా? చేర్చండి. ఇంకా ${needed - 1} మంది ఉందని చెబితే, ఎడిటర్ కోసం ఆగకుండా సైట్‌లోకి వస్తుంది.`,
+        `ಸೈಟ್‌ನಲ್ಲಿಲ್ಲದ ಅಂಗಡಿ, ಅಡುಗೆಯವರು, ದರ್ಜಿ, ಟೆಂಟ್ ಹೌಸ್ ${spot.name_te || spot.name_en}ನಲ್ಲಿ ಗೊತ್ತೇ? ಸೇರಿಸಿ. ಇನ್ನೂ ${needed - 1} ಜನ ಇದೆ ಎಂದರೆ, ಸಂಪಾದಕರಿಗೆ ಕಾಯದೆ ಸೈಟ್‌ಗೆ ಬರುತ್ತದೆ.`)}</p>
       <form className="form" onSubmit={submit}>
         <div className="field"><label htmlFor="ap-name">{say("Name", "పేరు", "ಹೆಸರು")}</label>
           <input id="ap-name" className="input" required minLength={3} maxLength={120} value={f.name} onChange={set("name")} /></div>

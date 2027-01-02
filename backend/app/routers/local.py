@@ -20,7 +20,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
-from .. import locations, textkit
+from .. import locations, textkit, villages
 from .. import services as svc
 from ..auth import check_shared, require_admin, require_editor, shared_admin
 from ..db import get_db
@@ -604,6 +604,21 @@ class TownOut(Out):
     source: str | None
 
 
+class VillageOut(TownOut):
+    """With what is known about it from the map (villages.py)."""
+    mandal_te: str | None = None
+    district_en: str | None = None  # only where it isn't this town's
+    district_te: str | None = None
+    kinds: list[str] = []
+    site: str | None = None
+    stories: bool = False
+    near: bool = False
+
+
+def village_out(t: Town) -> VillageOut:
+    return VillageOut(**{**TownOut.model_validate(t).model_dump(), **villages.facts(t)})
+
+
 class TownAdminOut(TownOut):
     id: int
     status: str
@@ -625,10 +640,10 @@ class TownIn(BaseModel):
     sort_order: int = 0
 
 
-@router.get("/towns", response_model=list[TownOut])
+@router.get("/towns", response_model=list[VillageOut])
 def towns(db: Session = Depends(get_db)):
     rows = db.scalars(select(Town).where(Town.status == "published").order_by(Town.sort_order, Town.name_en)).all()
-    return [TownOut.model_validate(t) for t in rows]
+    return [village_out(t) for t in rows]
 
 
 @router.get("/towns/{slug}")
@@ -638,7 +653,7 @@ def town(slug: str, db: Session = Depends(get_db)):
         raise HTTPException(404, "Town not found.")
     places = db.scalars(select(Place).where(Place.town_id == t.id, Place.status == "published")
                         .options(selectinload(Place.category)).order_by(Place.name_en)).all()
-    return {"town": TownOut.model_validate(t),
+    return {"town": village_out(t), "around": villages.places(t),
             "places": [{"slug": p.slug, "name_en": p.name_en, "name_te": p.name_te, "path": svc.place_path(p),
                         "category_en": p.category.name_en, "category_te": p.category.name_te} for p in places],
             **town_feed(db, t.id)}
