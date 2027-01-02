@@ -1,6 +1,10 @@
 # Mana Ooru progress
 
-## Somebody wrote: a phone alert and one Inbox for every town · 2 January 2027 · in review
+## The sample shop page in Telugu · 2 January 2027 · in review
+- `/shops/demo/?lang=te`, which shop owners open from the offer, had its description, goods and address in English, and so had its link preview. Both are in Telugu now, with the wording the owner approved (`app/sample_shop.py`). English and Kannada readers see the English page as before.
+- If an editor changes the sample's text, the changed text shows instead. No migration.
+
+## Somebody wrote: a phone alert and one Inbox for every town · 2 January 2027 · live (#469)
 - Nothing told the owner that a message had come, and each town had its own Inbox. An admin of all towns now sees every town's messages in one list (Admin → Inbox), answers each in its own town, and sees what else waits: feedback with a note, "this is my shop", shops sent by owners, plans asked for, delete requests and offers to be an editor.
 - "Tell this phone when someone writes": within about 15 minutes, 7 am to 9 pm; night messages are told in the morning. Several messages make one alert. It names the town only, never the sender or the text. If no phone could be reached, it tries again. A first alert comes at once, to show that it works.
 - Code: `app/message_alerts.py` (one list of every way people write to us), `app/staff_phones.py` and `admin/PhoneSwitch.tsx` (shared with the contest's photo reminder), `admin/Inbox.tsx` (cards instead of a table that was cut off on phones). No migration, no new scheduled job.

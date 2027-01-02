@@ -111,3 +111,16 @@ test("the sample shop opens from every kind of town, in a language it has", asyn
   }
   w.check();
 });
+
+test("the sample shop page is all in Telugu for a Telugu reader, and in English for others", async ({ page }) => {
+  const w = watchErrors(page);
+  await page.goto("/shops/demo/?lang=te");
+  const main = page.locator("main");
+  for (const text of ["షాపు యజమానికి ఎలాంటి పేజీ వస్తుందో", "రోజూ కట్టుకునే చేనేత", "పెళ్లికూతురి చీరలు", "నమూనా గుర్తు: మెయిన్ బస్టాండ్ దగ్గర", "నమూనా చిరునామా, పత్తికొండ"]) await expect(main).toContainText(text);
+  await expect(main).not.toContainText(/fictional|sample|cotton|sarees for/i);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.goto("/shops/demo/?lang=en");
+  await expect(main).toContainText("This demo shows what a shop owner receives");
+  await expect(main).not.toContainText("కాటన్");
+  w.check();
+});

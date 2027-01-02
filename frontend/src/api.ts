@@ -80,6 +80,8 @@ export interface Screening {
   theatre_name_te: string | null;
 }
 export interface PlaceDetail extends PlaceCard {
+  /** The sample shop only: its text in Telugu. A real listing has one text, as its owner typed it. */
+  in_telugu?: { summary: string; description: string; landmark: string; address: string; offerings: Offering[] } | null;
   field_checks?: { field: string; state: string; source: string | null; date: string | null }[];
   alt_names: string[];
   description: string | null;

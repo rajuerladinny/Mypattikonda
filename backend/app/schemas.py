@@ -173,7 +173,16 @@ class NearStation(Schema):
     name_te: str | None
 
 
+class SampleText(Schema):
+    summary: str
+    description: str
+    landmark: str
+    address: str
+    offerings: list[Offering]
+
+
 class PlaceDetail(PlaceCard):
+    in_telugu: SampleText | None = None  # the sample shop only (app/sample_shop.py)
     field_checks: list[FieldCheck] = []
     alt_names: list[str]
     description: str | None

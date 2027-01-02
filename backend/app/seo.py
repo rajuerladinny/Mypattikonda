@@ -20,7 +20,7 @@ from datetime import date
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from . import area_answers, bus_page, city_days, distances, exam_timetables, locations, metro_map, metro_stations, news_page, page_facts, police, shivaratri, shop_page, sim_rule, town_facts, train_page, trip_roads, trip_text, ugadi, visit_list, visit_page
+from . import area_answers, bus_page, city_days, distances, exam_timetables, locations, metro_map, metro_stations, news_page, page_facts, police, sample_shop, shivaratri, shop_page, sim_rule, town_facts, train_page, trip_roads, trip_text, ugadi, visit_list, visit_page
 from . import services as svc
 from .config import get_settings
 from .models import Article, BusDeparture, BusRoute, Category, Doctor, HistoryEntry, MarketPrice, Place
@@ -2103,12 +2103,15 @@ def _place(page: Page, db: Session, slug: str, lang: str) -> bool:
     if place.category.group_key != "visit" and town.lower() not in place.name_en.lower():
         page.title += f", {town}" if lang != "te" else f", {locations.here().name_te}"
     bits = [place.category.name_en if lang != "te" else (place.category.name_te or place.category.name_en)]
-    if place.landmark:
+    sample = sample_shop.telugu(place) if lang == "te" else None
+    if sample:
+        bits += [sample["landmark"], sample["summary"]]
+    elif place.landmark:
         bits.append(f"Near {place.landmark}")
-    if place.summary:
+    if place.summary and not sample:
         bits.append(place.summary)
     if place.is_fictional:
-        bits.insert(0, "Demo (fictional)")
+        bits.insert(0, "నమూనా (కల్పితం)" if sample else "Demo (fictional)")
         page.noindex = True
     page.description = " · ".join(bits)
     page.image = place_image(place)
@@ -2138,13 +2141,13 @@ def _place(page: Page, db: Session, slug: str, lang: str) -> bool:
                        ((page_text(section)[1 if lang == "te" else 0].split(":")[0] if section in PAGES else "") or section, "/" + section),
                        (name, path)]
     body = [f"<p>{e(page.description)}</p>"]
-    body.append(_paras(place.description))
+    body.append(_paras(sample["description"] if sample else place.description))
     if station:
         page.body = "".join(body) + police.body(db, place, phone, lang) + _around(db, place, lang)
         return True
     facts = []
     if place.address or place.landmark:
-        facts.append(("Address" if lang != "te" else "చిరునామా", place.address or place.landmark))
+        facts.append(("Address" if lang != "te" else "చిరునామా", sample["address"] if sample else place.address or place.landmark))
     if place.phone:
         facts.append(("Phone" if lang != "te" else "ఫోన్", place.phone))
     if at := visit_page.hours_text(place.opening_hours, lang):

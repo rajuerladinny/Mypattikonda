@@ -4,6 +4,7 @@ This log tracks website changes on the main branch in merge order. Use the compa
 
 ## Unreleased
 
+- [#470](https://github.com/rajuerladinny/Mypattikonda/pull/470) · The sample shop page and its link preview are in Telugu for Telugu readers.
 - [#469](https://github.com/rajuerladinny/Mypattikonda/pull/469) · Admin: one Inbox for every town, and an alert on the phone when someone writes.
 - [#468](https://github.com/rajuerladinny/Mypattikonda/pull/468) · “See how a shop page looks” opens the sample shop from every town.
 - [#467](https://github.com/rajuerladinny/Mypattikonda/pull/467) · Reduce repeat downloads for photos, market prices and listings. Admin → Stats now estimates monthly cost and flags budget pressure.
