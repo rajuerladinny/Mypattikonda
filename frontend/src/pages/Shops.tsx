@@ -19,6 +19,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { api } from "../api";
 import { AdSlot } from "../components/AdSlot";
 import { PaidNote } from "../components/Paid";
+import { SampleShopLink } from "../components/SampleShopLink";
 import { PlaceCard } from "../components/PlaceCard";
 import { useLang } from "../i18n";
 import { useTitle } from "../util";
@@ -202,7 +203,7 @@ export function Shops() {
         <h2 id="own-h">{say(["Do you own a shop?", "మీకు షాపు ఉందా?", "ನಿಮ್ಮದೊಂದು ಅಂಗಡಿ ಇದೆಯೇ?"])}</h2>
         <p>{say(["Your own page with photos, hours, call and WhatsApp.", "ఫోటోలు, సమయాలు, కాల్, వాట్సాప్‌తో మీ షాపుకు ఒక పేజీ.", "ಫೋಟೋ, ಸಮಯ, ಕರೆ ಮತ್ತು ವಾಟ್ಸಾಪ್ ಇರುವ ನಿಮ್ಮದೇ ಪುಟ."])}</p>
         <Link className="shop-list-it" to="/list-your-shop">{say(["List your shop", "మీ షాపును చేర్చండి", "ನಿಮ್ಮ ಅಂಗಡಿ ಸೇರಿಸಿ"])}</Link>
-        <Link className="shop-demo" to="/shops/demo/">{say(["See how a shop page looks", "షాపు పేజీ ఎలా ఉంటుందో చూడండి", "ಅಂಗಡಿಯ ಪುಟ ಹೇಗಿರುತ್ತದೆ ನೋಡಿ"])} →</Link>
+        <SampleShopLink className="shop-demo">{say(["See how a shop page looks", "షాపు పేజీ ఎలా ఉంటుందో చూడండి", "ಅಂಗಡಿಯ ಪುಟ ಹೇಗಿರುತ್ತದೆ ನೋಡಿ"])} →</SampleShopLink>
       </section>
     </div>
     </>

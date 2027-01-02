@@ -4,6 +4,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { api } from "../api";
+import { SampleShopLink } from "../components/SampleShopLink";
 import { useLang } from "../i18n";
 import { useTitle } from "../util";
 
@@ -91,7 +92,7 @@ export function ListYourShop() {
           </ol>
           <p>{t("ls.offer")}</p>
           <p className="small muted">{t("ls.noBadge")}</p>
-          <Link to="/shops/demo/">{t("ls.seeDemo")}</Link>
+          <SampleShopLink>{t("ls.seeDemo")}</SampleShopLink>
         </aside>
       </div>
     </div>
