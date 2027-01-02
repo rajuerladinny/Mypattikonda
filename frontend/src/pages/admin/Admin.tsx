@@ -5,7 +5,6 @@ import { HealthTrends } from "./HealthTrends";
 import { forgetHealth, kept } from "./healthCache";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
-import { Link } from "react-router-dom";
 import { ApiError, editorToken, request, type Photo, type PlaceDetail, type Slide, type BusRoute, type HistoryEntry, type MarketPrice, type NewsItem, type Article } from "../../api";
 import { formatDate, inr, rupees, todayIST, useTitle } from "../../util";
 import { IncomeAdmin, OffersAdmin } from "./Milestone3";
@@ -22,6 +21,7 @@ import { PanchangAdmin } from "./PanchangAdmin";
 import { MetroAdmin } from "./MetroAdmin";
 import { GamesAdmin } from "./GamesAdmin";
 import { StudioAdmin } from "./StudioAdmin";
+import { Inbox } from "./Inbox";
 import { ContestAdmin } from "./ContestAdmin";
 import { InstagramAdmin } from "./InstagramAdmin";
 import { NinetiesAdmin } from "./NinetiesAdmin";
@@ -58,7 +58,6 @@ interface AdminPlace {
   contact_verified_at: string | null; images_verified_at: string | null; owner_approved_at: string | null;
   preview_token: string | null; terms: Term[]; raw_hours: { label: string; value: string }[]; public: PlaceDetail;
 }
-interface Sub { photo: Photo | null; reference: string; kind: string; place_slug: string | null; message: string; reply_contact: string | null; status: string; created_at: string; public_reply?: string | null; editor_note?: string | null; possibly_listed?: { slug: string; name_en: string; name_te: string | null; status: string }[] }
 interface AdminPhoto extends Photo { place_slug: string | null; permission_recorded: boolean; permission_note: string | null; status: string; sort_order: number; is_static?: boolean; now_photo_id?: number | null }
 interface AdminSlide extends Slide { status: string; permission_recorded: boolean }
 interface AdminCategory { slug: string; group: string; name_en: string; name_te: string | null; status: string; place_count: number }
@@ -106,7 +105,7 @@ export function Admin() {
       <div role="tabpanel">
         {me.data?.role === "editor" && SHARED_TABS.includes(tab) && <p className="notice" data-testid="shared-note">{ta("Other towns show this too. You can add drafts; an admin publishes them and changes what is already live.")}</p>}
         {tab === "Today" && <TodayAdmin onGo={(t) => setTab(t as (typeof TABS)[number])} />}
-        {tab === "Inbox" && <Inbox />}
+        {tab === "Inbox" && me.data && <Inbox isAdmin={isAdmin} />}
         {tab === "Board" && <BoardAdmin />}
         {tab === "Property" && <PropertyAdmin />}
         {tab === "Wishes" && <WishesAdmin />}
@@ -237,69 +236,6 @@ export function useAct(keys: string[][]) {
 
 export function ErrorLine({ error }: { error: Error | null }) {
   return error ? <p className="error-box" role="alert">{error.message}</p> : null;
-}
-
-/* ---------------- inbox ---------------- */
-
-/** What the sender sees when they look up their reference ("Phone number corrected on the listing"). */
-function ReplyBox({ s, onSave }: { s: Sub; onSave: (reply: string) => void }) {
-  const [v, setV] = useState(s.public_reply ?? "");
-  return (
-    <form className="mt-2" onSubmit={(e) => { e.preventDefault(); onSave(v); }}>
-      <input className="input" style={{ minWidth: 180 }} maxLength={300} value={v} onChange={(e) => setV(e.target.value)}
-        placeholder={ta("Reply shown to the sender (optional)")} aria-label={ta("Reply shown to the sender (optional)")} />
-      {v !== (s.public_reply ?? "") && <button className="btn btn-quiet btn-small">{ta("Save")}</button>}
-    </form>
-  );
-}
-
-function Inbox() {
-  const [filter, setFilter] = useState("new");
-  const q = useQuery({ queryKey: ["admin-subs", filter], queryFn: () => request<Sub[]>("/admin/submissions", { ...auth, params: { status_filter: filter || undefined } }) });
-  const act = useAct([["admin-subs"]]);
-  const setStatus = (ref: string, status: string) => act.mutate(() => request(`/admin/submissions/${ref}`, { ...auth, method: "PATCH", body: { status } }));
-  return (
-    <>
-      <p className="muted">{ta("Submissions never change a listing. Edit and publish the listing separately after checking.")}</p>
-      <label className="check" style={{ maxWidth: 280 }}>{ta("Show")}
-        <select value={filter} onChange={(e) => setFilter(e.target.value)}>
-          <option value="new">{ta("New")}</option><option value="in_review">{ta("In review")}</option><option value="resolved">{ta("Resolved")}</option><option value="rejected">{ta("Rejected")}</option><option value="">{ta("All")}</option>
-        </select>
-      </label>
-      <ErrorLine error={act.error} />
-      <div className="table-scroll">
-        <table className="admin-table">
-          <thead><tr><th>{ta("Ref")}</th><th>{ta("Type")}</th><th>{ta("Listing")}</th><th>{ta("Message")}</th><th>{ta("Reply to")}</th><th>{ta("Received")}</th><th>{ta("Action")}</th></tr></thead>
-          <tbody>
-            {q.data?.map((s) => (
-              <tr key={s.reference}>
-                <td><strong>{s.reference}</strong></td><td>{s.kind}</td>
-                <td>{s.place_slug ? <Link to={`/shops/${s.place_slug}`}>{s.place_slug}</Link> : "—"}</td>
-                <td style={{ whiteSpace: "pre-wrap", maxWidth: 360 }}>
-                  {s.photo && <a href={s.photo.src} target="_blank" rel="noreferrer"><img src={s.photo.variants[0]?.url ?? s.photo.src} alt="Contributed photo" width={120} style={{ borderRadius: 8, marginBottom: 8 }} /></a>}
-                  {s.message}
-                  {!!s.possibly_listed?.length && (
-                    <div className="small" role="note" style={{ marginTop: 8, padding: "6px 8px", borderRadius: 8, background: "#fff4e0", color: "#8a5300" }}>
-                      ⚠️ {ta("Already listed? This message names:")}{" "}
-                      {s.possibly_listed.map((p, i) => <span key={p.slug}>{i > 0 && ", "}<Link to={`/shops/${p.slug}`}>{p.name_en}{p.name_te ? ` (${p.name_te})` : ""}</Link>{p.status !== "published" && ` · ${ta("draft")}`}</span>)}
-                    </div>)}
-                  {s.photo && <div className="small muted">Photo #{s.photo.id}: confirm permission and publish it in Photos &amp; slides.</div>}
-                </td>
-                <td>{s.reply_contact ?? "—"}<ReplyBox s={s} onSave={(reply) => act.mutate(() => request(`/admin/submissions/${s.reference}`, { ...auth, method: "PATCH", body: { status: s.status, editor_note: s.editor_note, public_reply: reply } }))} /></td>
-                <td>{new Date(s.created_at).toLocaleString("en-IN")}</td>
-                <td><div className="btn-row">
-                  {s.status !== "in_review" && <button className="btn btn-quiet" onClick={() => setStatus(s.reference, "in_review")}>{ta("Review")}</button>}
-                  {s.status !== "resolved" && <button className="btn btn-quiet" onClick={() => setStatus(s.reference, "resolved")}>{ta("Resolve")}</button>}
-                  {s.status !== "rejected" && <button className="btn btn-quiet" onClick={() => setStatus(s.reference, "rejected")}>{ta("Reject")}</button>}
-                </div></td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      {q.data?.length === 0 && <p>{ta("Nothing here.")}</p>}
-    </>
-  );
 }
 
 /* ---------------- listings ---------------- */

@@ -12,9 +12,9 @@ from .. import services as svc
 from ..auth import require_editor
 from ..db import get_db
 from .. import mandi, price_alerts
-from ..contest_alerts import CHECKERS
 from ..models import PUSH_TOPICS, CivicAlert, PriceAlert, PushSubscription, StockAlert, Town
 from ..ratelimit import limit
+from ..staff_phones import TOPICS as STAFF_TOPICS
 
 router = APIRouter(prefix="/api", tags=["push"])
 
@@ -80,7 +80,7 @@ def subscribe(data: SubscribeIn, db: Session = Depends(get_db)):
     area_id = _area_id(db, data.area)
     if "rentals" in topics and (area_id is None or db.get(Town, area_id).status != "published"):
         raise HTTPException(422, "Choose an area for rental alerts.")
-    kept = [CHECKERS] if sub and CHECKERS in sub.topics else []  # an admin's photo reminder isn't one of these choices
+    kept = [t for t in sub.topics if t in STAFF_TOPICS] if sub else []  # an admin's own messages aren't among these choices
     if not topics:
         if sub:
             if kept:

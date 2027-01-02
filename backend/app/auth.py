@@ -117,6 +117,13 @@ def require_admin(user: AdminUser = Depends(require_editor)) -> AdminUser:
     return user
 
 
+def require_every_town(user: AdminUser = Depends(require_admin)) -> AdminUser:
+    """An admin who looks after all the towns, for what shows people's messages from every one of them."""
+    if user.location_id is not None:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Your account is for one town.")
+    return user
+
+
 # Some content isn't one town's: categories, schemes, guides, holidays, last dates, news and Tirumala show in every
 # town, or every town of a state. An editor works for one town, so they can add drafts and correct them, but only an
 # admin changes what other towns already see.
