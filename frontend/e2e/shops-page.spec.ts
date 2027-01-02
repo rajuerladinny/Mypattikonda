@@ -24,7 +24,7 @@ test("a small town: every shop it knows, what is missing, and the towns nearby",
   await expect(towns.first()).toHaveAttribute("href", "/guntakal/shops");
   // The made-up example shops are only behind their own link.
   await expect(page.locator("main")).not.toContainText(/Demo |Malli Sarees/);
-  await expect(page.getByRole("link", { name: /See how a shop page looks/ })).toHaveAttribute("href", "/shops/demo/");
+  await expect(page.getByRole("link", { name: /See how a shop page looks/ })).toHaveAttribute("href", "/shops/demo/?lang=en");
   expect(asked).toEqual([]); // the page carries this answer itself
   w.check();
 });
@@ -97,4 +97,17 @@ test("every town fits a small phone, in Telugu too, and the app leaves out medic
   await page.reload();
   await expect(page.getByTestId("shops-near").locator(".shop-box")).toHaveCount(3);
   await expect(page.locator("main")).not.toContainText(/medical|pharmacy|medplus/i);
+});
+
+test("the sample shop opens from every kind of town, in a language it has", async ({ page }) => {
+  const w = watchErrors(page);
+  for (const [from, title] of [
+    ["/adoni/shops?lang=te", "మల్లి చీరలు"], ["/guntakal/list-your-shop?lang=en", "Malli Sarees"], ["/bengaluru/list-your-shop?lang=kn", "Malli Sarees"],
+  ] as const) {
+    await page.goto(from);
+    await page.locator('main a[href*="/shops/demo/"]').click();
+    await expect(page).toHaveURL(/^https?:\/\/[^/]+\/shops\/demo\/\?lang=(te|en)$/);
+    await expect(page.locator("h1")).toContainText(title);
+  }
+  w.check();
 });

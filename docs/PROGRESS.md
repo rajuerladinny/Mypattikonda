@@ -1,6 +1,11 @@
 # Mana Ooru progress
 
-## Area names in Kannada and Telugu beside each place · 31 December 2026 · in review
+## The sample shop opens from every town · 2 January 2027 · in review
+- "See how a shop page looks" (Shops) and "See the demo shop" (List your shop) opened "page not found" in every town but Pattikonda, where the sample is kept. Both now open Pattikonda's sample (`components/SampleShopLink.tsx`), in Telugu or English.
+- Test: `shops-page.spec.ts` opens it from three other towns. No migration.
+- #465, #466 and #467 (M45 to M47, M51 to M57) are live since 1 January; migration 0126 ran and a repeated price or place request gets an empty 304 answer. The owner keeps the site running until the end of January without new features; M48 to M50 wait.
+
+## Area names in Kannada and Telugu beside each place · 31 December 2026 · live (#464)
 - Google's report of 28 December has 1,015 pages under "Duplicate, Google chose different canonical than user". Of the 1,000 it lists, 988 are Kannada versions of Bengaluru area pages. Five of them compared with their English pages: 61 to 73% of the words were the same, much of it area names and menu words.
 - The area beside each place is now in the town's own language on its Kannada and Telugu pages, in the text for search engines and on the screen (`area_places.local_name`, `areaOf` in `cityNearby.ts`; every city uses both). The names are the ones an editor checked or the map gives. Where there is none, the English name stays; shop names stay as they are.
 - The plain menu for search engines is wholly in Kannada (`NAV_KN`). On the same five pages 51 to 63% of the words are now the same. Whether Google then keeps the pages apart is its decision: compare the report in late January.
